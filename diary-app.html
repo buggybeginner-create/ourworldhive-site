@@ -948,7 +948,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-11-30.1';
+const APP_VER = '2026-11-30.2';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -5366,7 +5366,9 @@ function Cloud(db,uid){
     /* watchdog: still not connected after 15 s → restart the connection once; after 45 s say why */
     setTimeout(function(){ if(!synced&&navigator.onLine){ try{ db.disableNetwork().then(function(){ return db.enableNetwork(); }).catch(function(){}); }catch(e){} } },15000);
     setTimeout(function(){ if(!synced) badge('off',navigator.onLine?'Cannot reach sync. Your pages are safe on this phone; close and reopen the app.':'Offline. Showing saved pages'); },45000);
-    col.onSnapshot(function(snap){
+    /* includeMetadataChanges: when the server copy equals the phone's copy, Firestore sends no new data, only the change
+       "from cache → from server". Without this option that change is never reported and the badge stays on Connecting… */
+    col.onSnapshot({includeMetadataChanges:true},function(snap){
       var fc=snap.metadata.fromCache;
       if(!fc&&!synced){
         synced=true; var remote={};

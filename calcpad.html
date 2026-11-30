@@ -355,6 +355,8 @@ $('rows').addEventListener('pointerdown',e=>{const other=wantsRef()&&!e.target.c
 $('rows').addEventListener('input',e=>{const t=e.target;if(t.tagName!=='INPUT')return;const i=+t.dataset.i;if(!lockCheck())return;
  /* typed "(" gets its ")" right away; typing ")" in front of that ")" just steps over it */
  const c=t.selectionStart;if(e.inputType==='insertText'&&c!=null&&c===t.selectionEnd){if(e.data==='('&&!/[A-Za-z0-9.]/.test(t.value[c]||'')){t.value=t.value.slice(0,c)+')'+t.value.slice(c);t.setSelectionRange(c,c)}else if(e.data===')'&&t.value[c]===')'&&(t.value.split(')').length-1)>(t.value.split('(').length-1)){t.value=t.value.slice(0,c)+t.value.slice(c+1);t.setSelectionRange(c,c)}}
+ /* * shows as ×, / shows as ÷ (not in notes: rows starting with // ' " or #) */
+ if(/[*\/]/.test(t.value)&&!/^\s*(\/\/|['"#])/.test(t.value)){const lead=/^\s*\/*/.exec(t.value)[0],c2=t.selectionStart,nv=lead+t.value.slice(lead.length).replace(/\*/g,'×').replace(/\//g,'÷');if(nv!==t.value){t.value=nv;if(c2!=null)t.setSelectionRange(c2,c2)}}
  CUR.rows[i]=t.value;touch();paint()});
 $('rows').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT'){LASTIN=e.target;const i=+e.target.dataset.i;if(ACT!==i){ACT=i;paint()}}});
 $('rows').addEventListener('keydown',e=>{const t=e.target;if(t.tagName!=='INPUT')return;const i=+t.dataset.i;

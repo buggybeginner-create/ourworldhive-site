@@ -63,6 +63,24 @@
     return {id:r.id,name:nm,size:body.length};
   }
   async function read(id,tap){var r=await api('files/'+id+'?alt=media',{raw:true},tap);var j=await r.json();return j&&j.data!==undefined?j.data:j}
+  /* one live data file per app (synced between phone, laptop and Drive) */
+  async function fileId(app,fold,name,tap){
+    var key='owh_drv_file_'+app,id=lsGet(key);
+    if(id){try{var f=await api('files/'+id+'?fields=id,trashed',null,tap);if(f&&!f.trashed)return id}catch(e){if(e.code==='need-tap')throw e}}
+    var fo=await folder(fold,tap),l=await api('files?q='+encodeURIComponent("'"+fo+"' in parents and name='"+q(name)+"' and trashed=false")+'&orderBy=modifiedTime desc&fields=files(id)',null,tap);
+    id=l.files&&l.files[0]&&l.files[0].id||'';if(id)lsSet(key,id);return id;
+  }
+  async function pull(o){var id=await fileId(o.app,o.folder,o.file,o.tap);if(!id)return null;var r=await api('files/'+id+'?alt=media',{raw:true},o.tap);try{return await r.json()}catch(e){return null}}
+  async function push(o){
+    var id=await fileId(o.app,o.folder,o.file,o.tap),body=new Blob([JSON.stringify(o.data)],{type:'application/json'});
+    if(id){await api('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media&fields=id',{method:'PATCH',body:body},o.tap)}
+    else{var fo=await folder(o.folder,o.tap),fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name:o.file,parents:[fo]})],{type:'application/json'}));fd.append('file',body);
+      var r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd},o.tap);lsSet('owh_drv_file_'+o.app,r.id)}
+    lsSet('owh_drv_sync_'+o.app,String(Date.now()));return true;
+  }
+  function synced(app){return +(lsGet('owh_drv_sync_'+app)||0)}
+  function linked(){return !!lsGet('owh_drv_email')}
+  function signOut(){try{sessionStorage.removeItem(TK)}catch(e){}try{Object.keys(localStorage).forEach(function(k){if(/^owh_drv_(email|fold_|file_)/.test(k))localStorage.removeItem(k)})}catch(e){}}
   function last(app){return +(lsGet('owh_drv_last_'+app)||0)}
   function auto(app,v){if(v!==undefined)lsSet('owh_drv_auto_'+app,String(v));return +(lsGet('owh_drv_auto_'+app)||0)}
   function due(app){var d=auto(app);return d>0&&Date.now()-last(app)>=d*864e5}
@@ -76,5 +94,5 @@
     if(/network|Failed to fetch/i.test(m))return 'No internet. Check the connection and try again.';
     return m||'Something went wrong.'}
   function ago(t){if(!t)return 'never';var d=Math.floor((Date.now()-t)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'}
-  window.OWHDrive={token:token,backup:backup,list:list,read:read,last:last,auto:auto,due:due,ready:ready,email:email,why:why,ago:ago};
+  window.OWHDrive={pull:pull,push:push,synced:synced,linked:linked,signOut:signOut,token:token,backup:backup,list:list,read:read,last:last,auto:auto,due:due,ready:ready,email:email,why:why,ago:ago};
 })();

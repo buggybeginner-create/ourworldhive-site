@@ -2942,7 +2942,8 @@ function init(){
   reindex();
   if(!TABS.some(t=>t[0]===S.tab)) S.tab='chart';
   render();
-  if(window.claude) dbInit(); else cloudStart();
+  /* Vansh now keeps the tree on the phone and in the user's Google Drive (no Firebase database) */
+  if(window.claude) dbInit(); else {const go=()=>{if(window.driveStart)driveStart()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else setTimeout(go,0)}
   window.addEventListener('beforeunload',()=>{try{persist()}catch(e){}});
 }
 init();
@@ -2950,43 +2951,104 @@ init();
 </script>
 <script>/* content protection note under the Google sign-in button */(function(){var T='© 2026 DukeKrrish. All rights reserved. The design, code and original content of this app may not be copied or republished without permission.',q=0;function put(){q=0;var L=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<L.length;i++){var b=L[i];if(!/(sign in|continue) with google/i.test(b.textContent||'')||!b.offsetParent)continue;var p=b.parentElement;if(!p||(p.nextElementSibling&&p.nextElementSibling.className==='owh-protect')||p.querySelector('.owh-protect'))continue;var d=document.createElement('div');d.className='owh-protect';d.style.cssText='font-size:11px;opacity:.65;text-align:center;margin:10px auto 0;line-height:1.45;max-width:420px;padding:0 8px';d.textContent=T;p.insertAdjacentElement('afterend',d)}}new MutationObserver(function(){if(!q)q=requestAnimationFrame(put)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',put)})()</script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('vansh-sw.js',{scope:'./family-tree.html'}).catch(function(){});</script><script src="owh-drive.js"></script>
 <script>
-/* ===== Google Drive backup for Vansh: Backup Now, Automatic Backup, Restore (the tree is put back; Undo works; a safety copy goes to Drive first) ===== */
+/* ===== Vansh keeps the tree on this phone and in the user's own Google Drive. No Firebase database reads or writes.
+   Live file: "Vansh Family Tree Backup/vansh-data.json". Backups (Backup Now / automatic) sit in the same folder. ===== */
 (function(){
-  var APP='vansh',FOLDER='Vansh Family Tree Backup',D=window.OWHDrive;if(!D)return;
-  var busy=false,LIST=[];
+  var APP='vansh',FOLDER='Vansh Family Tree Backup',FILE='vansh-data.json',D=window.OWHDrive;if(!D)return;
+  var busy=false,LIST=[],dirty=false,pushT=0,state='';
   function data(){return {T:T,S:{lang:S.lang,theme:S.theme,ages:S.ages,showTags:S.showTags}}}
-  function card(){var d=D.auto(APP),l=D.last(APP),em=D.email();
-    return '<div class="sec" id="drvSec" style="margin-top:14px"><h3>☁️ Google Drive Backup</h3><p class="muted" style="margin:0 0 6px;font-size:13.5px">Saves your whole tree as a file in <b>your own</b> Google Drive, folder <i>'+esc(FOLDER)+'</i>. The app can see only its own backup files, nothing else in your Drive. The last 30 backups are kept.</p>'+
-    '<p style="margin:0 0 8px;font-size:13.5px">Last Backup: <b>'+esc(D.ago(l))+'</b>'+(em?' • '+esc(em):'')+'</p>'+
+  function live(){return {app:APP,v:1,ts:lastLocalTs||Date.now(),T:T,S:data().S}}
+  /* ---- small status pill at the bottom ---- */
+  function pill(kind,text){var b=document.getElementById('drvPill');if(!kind){if(b)b.remove();return}
+    if(!b){b=document.createElement('div');b.id='drvPill';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:8px;align-items:center;padding:7px 8px 7px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:600 13.5px system-ui,sans-serif;max-width:calc(100% - 24px);color:#fff';document.body.appendChild(b)}
+    b.style.background=kind==='ok'?'#047857':kind==='busy'?'#0E6E6A':'#b45309';
+    b.innerHTML='<span>'+text+'</span>'+(kind==='tap'?'<button type="button" data-act="drvSync" style="border:0;border-radius:999px;padding:6px 12px;font:700 13px system-ui;background:#fbbf24;color:#2a1800;cursor:pointer">Sync</button>':'');
+    clearTimeout(b._t);if(kind==='ok')b._t=setTimeout(function(){pill()},2500)}
+  function needTap(){pill('tap','☁️ '+(dirty?'Not saved to Drive yet':'Sync with Google Drive'))}
+  /* ---- sync: newest copy wins; the first time on a device the user chooses ---- */
+  async function sync(tap){if(busy)return;busy=true;pill('busy','☁️ Syncing…');
+    try{var r=await D.pull({app:APP,folder:FOLDER,file:FILE,tap:tap}),rt=r&&r.ts||0,first=!D.synced(APP);
+      if(r&&r.T&&first&&rt!==lastLocalTs&&T.people.length&&!T.sample&&JSON.stringify(r.T)!==JSON.stringify(T)){busy=false;pill();return askFirst(r)}
+      if(r&&r.T&&(rt>lastLocalTs||T.sample||!T.people.length)&&JSON.stringify(r.T)!==JSON.stringify(T)){takeRemote(r,'Loaded your tree from Google Drive.')}
+      else if(!r||lastLocalTs>rt){if(T.sample&&!r){D.push&&0}else await D.push({app:APP,folder:FOLDER,file:FILE,data:live(),tap:tap})}
+      else{try{localStorage.setItem('owh_drv_sync_'+APP,String(Date.now()))}catch(e){}}
+      dirty=false;state='ok';pill('ok','✔ Saved in Google Drive');showLinked()}
+    catch(e){if(e&&e.code==='need-tap'){needTap()}else{pill('tap','⚠️ '+esc(D.why(e)));}}
+    finally{busy=false}}
+  function takeRemote(r,msg){if(applyTree(r.T)){if(r.S)['lang','theme','ages','showTags'].forEach(function(k){if(r.S[k]!==undefined)S[k]=r.S[k]});lastLocalTs=r.ts||Date.now();try{localStorage.setItem(KEY,JSON.stringify(stateObj()))}catch(e){}S.sel='';render();toast(msg)}}
+  function askFirst(r){var n=(r.T.people||[]).length,m=T.people.length;
+    openModal(mh('Which tree to keep?')+'<p>Your Google Drive already has a tree <b>'+esc(r.T.name||'')+'</b> ('+n+' people, saved '+esc(new Date(r.ts||0).toLocaleString('en-IN'))+').<br>This phone has <b>'+esc(T.name||'')+'</b> ('+m+' people).</p><div class="row2" style="margin-top:10px"><button class="btn pri" data-act="drvUseDrive">Use The Drive Tree</button><button class="btn" data-act="drvUsePhone">Keep This Phone’s Tree</button></div><p class="muted" style="font-size:13px;margin-top:8px">The tree you do not keep is first saved as a backup in Drive, so nothing is lost.</p>');
+    window.__drvR=r}
+  function schedule(){dirty=true;if(!D.linked())return;clearTimeout(pushT);
+    if(D.ready()){pushT=setTimeout(function(){sync(false)},4000)}else needTap()}
+  /* every local save also goes to Drive */
+  var _p=persist;persist=function(){_p.apply(this,arguments);if(!RO)schedule()};
+  /* ---- start: no login needed; Drive is used when linked ---- */
+  function showLinked(){var o=document.getElementById('bOut');if(o){o.hidden=!D.linked();o.textContent='\u2601\uFE0F Drive';o.title='Google Drive: '+(D.email()||'')}}
+  window.driveStart=function(){
+    var c=document.getElementById('bCollab');if(c)c.hidden=true;
+    var g=document.getElementById('gate'),gb=document.getElementById('gGo'),ge=document.getElementById('gErr');
+    if(g){var p=g.querySelector('p');if(p)p.innerHTML='Your family tree is saved on this phone and in <b>your own Google Drive</b>, so you can open it on any phone or laptop and never lose it.';
+      if(!document.getElementById('gSkip'))gb.insertAdjacentHTML('afterend','<button type="button" class="gbtn" id="gSkip" style="background:transparent;color:inherit;border:1px solid currentColor;margin-top:10px">Use Without Google Drive</button>');
+      gb.onclick=async function(){gb.disabled=true;ge.textContent='Waiting for Google…';try{await D.token(true);g.hidden=true;ge.textContent='';await sync(true)}catch(e){ge.textContent=D.why(e)}finally{gb.disabled=false}};
+      document.getElementById('gSkip').onclick=function(){try{localStorage.setItem('owh_ft_nodrv','1')}catch(e){}g.hidden=true}}
+    var o=document.getElementById('bOut');if(o){o.onclick=function(){openModal(mh('Disconnect Google Drive?')+'<p>Your tree stays on this phone and in your Drive. This phone stops syncing until you connect again.</p><div class="row2"><button class="btn dng" data-act="drvOut">Disconnect</button><button class="btn" data-close>Cancel</button></div>')}}
+    showLinked();
+    if(/^#\/join\//.test(location.hash||'')){history.replaceState(null,'',location.href.split('#')[0]);toast('Shared trees are switched off. Each tree is kept in its owner’s Google Drive.')}
+    var skip=false;try{skip=!!localStorage.getItem('owh_ft_nodrv')}catch(e){}
+    if(D.linked()){if(D.ready())sync(false);else needTap()}
+    else if(g&&!skip)g.hidden=false;
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&dirty&&D.ready()){clearTimeout(pushT);sync(false)}else if(document.visibilityState==='visible'&&D.linked()&&D.ready()&&!busy)sync(false)});
+  };
+  /* ---- settings: Drive sync + backups + one-time import from the old account ---- */
+  function card(){var d=D.auto(APP),l=D.last(APP),em=D.email(),sy=D.synced(APP);
+    return '<div class="sec" id="drvSec" style="margin-top:14px"><h3>☁️ Google Drive</h3><p class="muted" style="margin:0 0 6px;font-size:13.5px">Your tree is kept on this phone and in <b>your own</b> Google Drive (folder <i>'+esc(FOLDER)+'</i>). Open Vansh on another phone or laptop with the same Google account and it loads from Drive. The app can see only its own files, nothing else in your Drive.</p>'+
+    '<p style="margin:0 0 8px;font-size:13.5px">'+(D.linked()?'Connected: <b>'+esc(em)+'</b> • Last Sync: <b>'+esc(D.ago(sy))+'</b>':'<b>Not connected.</b> The tree is only on this phone.')+'</p>'+
+    '<div class="row2"><button class="btn pri sm" data-act="drvSync">'+(D.linked()?'Sync Now':'Connect Google Drive')+'</button></div>'+
+    '<h3 style="margin-top:14px">Backups</h3><p style="margin:0 0 8px;font-size:13.5px">Last Backup: <b>'+esc(D.ago(l))+'</b> • the last 30 are kept.</p>'+
     '<label class="fld w"><span>Automatic Backup</span><select id="drvAuto"><option value="0"'+(d===0?' selected':'')+'>Off</option><option value="1"'+(d===1?' selected':'')+'>Every Day</option><option value="7"'+(d===7?' selected':'')+'>Every Week</option><option value="30"'+(d===30?' selected':'')+'>Every Month</option></select></label>'+
-    '<div class="row2" style="margin-top:8px"><button class="btn pri sm" data-act="drvNow">Backup Now</button><button class="btn sm" data-act="drvList">Restore From Drive</button></div><div id="drvMsg" class="muted" style="margin-top:6px;font-size:13.5px" role="status"></div><div id="drvL"></div></div>'}
-  function msg(t,bad){var m=document.getElementById('drvMsg');if(m){m.textContent=t;m.style.color=bad?'var(--red,#dc2626)':''}}
+    '<div class="row2" style="margin-top:8px"><button class="btn sm" data-act="drvNow">Backup Now</button><button class="btn sm" data-act="drvList">Restore From Drive</button></div><div id="drvMsg" class="muted" style="margin-top:6px;font-size:13.5px" role="status"></div><div id="drvL"></div>'+
+    '<h3 style="margin-top:14px">Old Vansh Account</h3><p class="muted" style="margin:0 0 6px;font-size:13.5px">If your tree was saved in Vansh before and is not on this phone, bring it here once. After that it lives in your Drive.</p><button class="btn sm" data-act="drvOld">Bring Tree From Old Account</button><div id="drvOldMsg" class="muted" style="margin-top:6px;font-size:13.5px"></div></div>'}
+  function msg(t,bad){var m=document.getElementById('drvMsg');if(m){m.textContent=t;m.style.color=bad?'var(--err,#dc2626)':''}}
   async function now(tap,quiet){if(busy)return;if(!T.people.length){if(!quiet)toast('Add someone first.');return}busy=true;msg('Saving to Google Drive…');
-    try{var r=await D.backup({app:APP,folder:FOLDER,prefix:'vansh-'+String(T.name||'family').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30),data:data(),tap:tap});msg('Saved: '+r.name);if(!quiet)toast('Backed up to Google Drive');dueBar()}
+    try{var r=await D.backup({app:APP,folder:FOLDER,prefix:'vansh-'+String(T.name||'family').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30),data:data(),tap:tap});msg('Saved: '+r.name);if(!quiet)toast('Backed up to Google Drive')}
     catch(e){msg(D.why(e),true);if(!quiet)toast(D.why(e))}finally{busy=false}}
   async function showList(){msg('Opening your Drive backups…');var box=document.getElementById('drvL');
-    try{LIST=await D.list(FOLDER,true);msg(LIST.length?'Pick a backup to put back:':'No backups in Drive yet.');
+    try{LIST=(await D.list(FOLDER,true)).filter(function(f){return f.name!==FILE});msg(LIST.length?'Pick a backup to put back:':'No backups in Drive yet.');
       if(box)box.innerHTML=LIST.slice(0,30).map(function(f,i){var d=new Date(f.createdTime);return '<button class="btn sm" style="display:flex;width:100%;justify-content:space-between;margin-top:6px" data-act="drvPick" data-i="'+i+'"><span>'+esc(d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</span><small class="muted">'+Math.max(1,Math.round((+f.size||0)/1024))+' KB</small></button>'}).join('')}
     catch(e){msg(D.why(e),true)}}
   function pick(i){var f=LIST[i];if(!f)return;var box=document.getElementById('drvL');if(!box)return;
     box.innerHTML='<div class="issue err" style="margin-top:8px;flex-wrap:wrap"><span style="flex:1 1 200px">Put back the tree from <b>'+esc(new Date(f.createdTime).toLocaleString('en-IN'))+'</b>? The tree you see now is first saved to Drive as a safety copy, and you can press Undo.</span><button class="btn sm dng" data-act="drvGo" data-i="'+i+'">Yes, Restore</button><button class="btn sm" data-act="drvList">Cancel</button></div>'}
-  async function go(i){var f=LIST[i];if(!f||busy)return;if(typeof RO!=='undefined'&&RO){toast('This tree is view-only.');return}busy=true;msg('Restoring…');
+  async function go(i){var f=LIST[i];if(!f||busy)return;busy=true;msg('Restoring…');
     try{var d=await D.read(f.id,true),t=d&&(d.T||(d.data&&d.data.T));if(!t||!Array.isArray(t.people))throw new Error('This file is not a Vansh backup.');
       if(T.people.length&&!T.sample){await D.backup({app:APP+'-safety',folder:FOLDER,prefix:'before-restore',data:data(),tap:true})}
       var ok=false;edit(function(){ok=applyTree(t)},'Tree restored from Google Drive');if(!ok)throw new Error('Could not read this backup.');
       if(d.S){['lang','theme','ages','showTags'].forEach(function(k){if(d.S[k]!==undefined)S[k]=d.S[k]})}
       S.sel='';closeModal();render()}
     catch(e){msg(D.why(e),true)}finally{busy=false}}
-  /* reminder when an automatic backup is due but Google needs a tap */
-  function dueBar(){var b=document.getElementById('drvDue');if(!D.due(APP)||(typeof RO!=='undefined'&&RO)||!T.people.length||T.sample){if(b)b.remove();return}
-    if(D.ready()){now(false,true);return}
-    if(!b){b=document.createElement('div');b.id='drvDue';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:8px;align-items:center;background:#0E6E6A;color:#fff;padding:8px 10px 8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:600 14px system-ui,sans-serif;max-width:calc(100% - 24px)';
-      b.innerHTML='<span>☁️ Drive Backup Due</span><button type="button" style="border:0;border-radius:999px;padding:6px 12px;font:700 13px system-ui;background:#fbbf24;color:#2a1800;cursor:pointer" data-act="drvNow">Back Up</button><button type="button" aria-label="Later" style="border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;padding:0 4px" data-act="drvLater">×</button>';document.body.appendChild(b)}}
-  Object.assign(ACT,{drvNow:function(){now(true,false)},drvList:function(){showList()},drvPick:function(el){pick(+el.dataset.i)},drvGo:function(el){go(+el.dataset.i)},drvLater:function(){var b=document.getElementById('drvDue');if(b)b.remove();try{sessionStorage.setItem('owh_drv_later_'+APP,'1')}catch(e){}}});
-  document.addEventListener('change',function(e){if(e.target&&e.target.id==='drvAuto'){D.auto(APP,+e.target.value);toast(+e.target.value?'Automatic backup is on.':'Automatic backup is off.');if(+e.target.value&&!D.last(APP))now(true,false)}});
+  /* one Firestore read, only when the user taps it, to bring the tree from the old Vansh account */
+  async function old(){var m=document.getElementById('drvOldMsg'),say=function(t){if(m)m.textContent=t};say('Opening Google…');
+    try{var b='https://www.gstatic.com/firebasejs/10.12.2/';if(!window.firebase||!firebase.initializeApp)await loadJs(b+'firebase-app-compat.js');if(!firebase.auth)await loadJs(b+'firebase-auth-compat.js');if(!firebase.firestore)await loadJs(b+'firebase-firestore-compat.js');
+      if(!firebase.apps.find(function(a){return a.name==='[DEFAULT]'}))firebase.initializeApp(window.OWH_FIREBASE);
+      var auth=firebase.auth(),u=auth.currentUser;if(!u){var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});u=(await auth.signInWithPopup(p)).user}
+      say('Reading your old tree…');var sn=await firebase.firestore().collection('family_trees').doc(u.uid).get(),r=sn.exists?parseRemote(sn.data()):null;
+      if(!r||!r.T||!r.T.people||!r.T.people.length){say('No tree was found in the old account ('+(u.email||'')+').');return}
+      var ok=false;edit(function(){ok=applyTree(r.T)},'Tree brought from the old account');if(!ok){say('Could not read the old tree.');return}
+      say('Done: '+r.T.people.length+' people. It is now saved on this phone'+(D.linked()?' and goes to your Drive.':'. Connect Google Drive to keep it there.'));S.sel='';render()}
+    catch(e){say((e&&e.code==='permission-denied')?'The old account could not be read.':D.why(e))}}
+  /* automatic backup copy (separate from the live sync) */
+  function dueBackup(){if(D.due(APP)&&D.ready()&&T.people.length&&!T.sample)now(false,true)}
+  Object.assign(ACT,{
+    drvSync:async function(){try{await D.token(true);var g=document.getElementById('gate');if(g)g.hidden=true;await sync(true);if(document.getElementById('drvSec')){closeModal();openSettings()}}catch(e){toast(D.why(e))}},
+    drvUseDrive:async function(){var r=window.__drvR;closeModal();if(!r)return;try{await D.backup({app:APP+'-safety',folder:FOLDER,prefix:'phone-copy',data:data(),tap:true})}catch(e){}edit(function(){applyTree(r.T)},'Using the tree from Google Drive');lastLocalTs=r.ts||Date.now();try{localStorage.setItem(KEY,JSON.stringify(stateObj()));localStorage.setItem('owh_drv_sync_'+APP,String(Date.now()))}catch(e){}render();pill('ok','✔ Synced with Google Drive')},
+    drvUsePhone:async function(){var r=window.__drvR;closeModal();try{if(r)await D.backup({app:APP+'-safety',folder:FOLDER,prefix:'drive-copy',data:{T:r.T,S:r.S},tap:true})}catch(e){}lastLocalTs=Date.now();try{localStorage.setItem(KEY,JSON.stringify(stateObj()))}catch(e){}try{await D.push({app:APP,folder:FOLDER,file:FILE,data:live(),tap:true});pill('ok','✔ Saved in Google Drive')}catch(e){toast(D.why(e))}},
+    drvOut:function(){D.signOut();closeModal();showLinked();pill();toast('Google Drive disconnected. The tree stays on this phone.')},
+    drvNow:function(){now(true,false)},drvList:function(){showList()},drvPick:function(el){pick(+el.dataset.i)},drvGo:function(el){go(+el.dataset.i)},drvOld:function(){old()}
+  });
+  document.addEventListener('change',function(e){if(e.target&&e.target.id==='drvAuto'){D.auto(APP,+e.target.value);toast(+e.target.value?'Automatic backup is on.':'Automatic backup is off.')}});
   var _os=openSettings;openSettings=function(){_os.apply(this,arguments);var m=document.getElementById('mbox'),w=m&&m.querySelector('#wipeBox');if(w)w.insertAdjacentHTML('afterend',card())};
-  function tick(){try{if(sessionStorage.getItem('owh_drv_later_'+APP))return}catch(e){}dueBar()}
-  setTimeout(tick,8000);setInterval(tick,30*60000);
+  setInterval(function(){dueBackup();if(dirty&&D.linked()&&!D.ready()&&!document.getElementById('drvPill'))needTap()},10*60000);setTimeout(dueBackup,15000);
 })();
 </script>
+
 </body></html>

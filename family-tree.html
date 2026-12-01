@@ -2948,4 +2948,45 @@ function init(){
 init();
 
 </script>
-<script>/* content protection note under the Google sign-in button */(function(){var T='© 2026 DukeKrrish. All rights reserved. The design, code and original content of this app may not be copied or republished without permission.',q=0;function put(){q=0;var L=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<L.length;i++){var b=L[i];if(!/(sign in|continue) with google/i.test(b.textContent||'')||!b.offsetParent)continue;var p=b.parentElement;if(!p||(p.nextElementSibling&&p.nextElementSibling.className==='owh-protect')||p.querySelector('.owh-protect'))continue;var d=document.createElement('div');d.className='owh-protect';d.style.cssText='font-size:11px;opacity:.65;text-align:center;margin:10px auto 0;line-height:1.45;max-width:420px;padding:0 8px';d.textContent=T;p.insertAdjacentElement('afterend',d)}}new MutationObserver(function(){if(!q)q=requestAnimationFrame(put)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',put)})()</script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('vansh-sw.js',{scope:'./family-tree.html'}).catch(function(){});</script></body></html>
+<script>/* content protection note under the Google sign-in button */(function(){var T='© 2026 DukeKrrish. All rights reserved. The design, code and original content of this app may not be copied or republished without permission.',q=0;function put(){q=0;var L=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<L.length;i++){var b=L[i];if(!/(sign in|continue) with google/i.test(b.textContent||'')||!b.offsetParent)continue;var p=b.parentElement;if(!p||(p.nextElementSibling&&p.nextElementSibling.className==='owh-protect')||p.querySelector('.owh-protect'))continue;var d=document.createElement('div');d.className='owh-protect';d.style.cssText='font-size:11px;opacity:.65;text-align:center;margin:10px auto 0;line-height:1.45;max-width:420px;padding:0 8px';d.textContent=T;p.insertAdjacentElement('afterend',d)}}new MutationObserver(function(){if(!q)q=requestAnimationFrame(put)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',put)})()</script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('vansh-sw.js',{scope:'./family-tree.html'}).catch(function(){});</script><script src="owh-drive.js"></script>
+<script>
+/* ===== Google Drive backup for Vansh: Backup Now, Automatic Backup, Restore (the tree is put back; Undo works; a safety copy goes to Drive first) ===== */
+(function(){
+  var APP='vansh',FOLDER='Vansh Family Tree Backup',D=window.OWHDrive;if(!D)return;
+  var busy=false,LIST=[];
+  function data(){return {T:T,S:{lang:S.lang,theme:S.theme,ages:S.ages,showTags:S.showTags}}}
+  function card(){var d=D.auto(APP),l=D.last(APP),em=D.email();
+    return '<div class="sec" id="drvSec" style="margin-top:14px"><h3>☁️ Google Drive Backup</h3><p class="muted" style="margin:0 0 6px;font-size:13.5px">Saves your whole tree as a file in <b>your own</b> Google Drive, folder <i>'+esc(FOLDER)+'</i>. The app can see only its own backup files, nothing else in your Drive. The last 30 backups are kept.</p>'+
+    '<p style="margin:0 0 8px;font-size:13.5px">Last Backup: <b>'+esc(D.ago(l))+'</b>'+(em?' • '+esc(em):'')+'</p>'+
+    '<label class="fld w"><span>Automatic Backup</span><select id="drvAuto"><option value="0"'+(d===0?' selected':'')+'>Off</option><option value="1"'+(d===1?' selected':'')+'>Every Day</option><option value="7"'+(d===7?' selected':'')+'>Every Week</option><option value="30"'+(d===30?' selected':'')+'>Every Month</option></select></label>'+
+    '<div class="row2" style="margin-top:8px"><button class="btn pri sm" data-act="drvNow">Backup Now</button><button class="btn sm" data-act="drvList">Restore From Drive</button></div><div id="drvMsg" class="muted" style="margin-top:6px;font-size:13.5px" role="status"></div><div id="drvL"></div></div>'}
+  function msg(t,bad){var m=document.getElementById('drvMsg');if(m){m.textContent=t;m.style.color=bad?'var(--red,#dc2626)':''}}
+  async function now(tap,quiet){if(busy)return;if(!T.people.length){if(!quiet)toast('Add someone first.');return}busy=true;msg('Saving to Google Drive…');
+    try{var r=await D.backup({app:APP,folder:FOLDER,prefix:'vansh-'+String(T.name||'family').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30),data:data(),tap:tap});msg('Saved: '+r.name);if(!quiet)toast('Backed up to Google Drive');dueBar()}
+    catch(e){msg(D.why(e),true);if(!quiet)toast(D.why(e))}finally{busy=false}}
+  async function showList(){msg('Opening your Drive backups…');var box=document.getElementById('drvL');
+    try{LIST=await D.list(FOLDER,true);msg(LIST.length?'Pick a backup to put back:':'No backups in Drive yet.');
+      if(box)box.innerHTML=LIST.slice(0,30).map(function(f,i){var d=new Date(f.createdTime);return '<button class="btn sm" style="display:flex;width:100%;justify-content:space-between;margin-top:6px" data-act="drvPick" data-i="'+i+'"><span>'+esc(d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</span><small class="muted">'+Math.max(1,Math.round((+f.size||0)/1024))+' KB</small></button>'}).join('')}
+    catch(e){msg(D.why(e),true)}}
+  function pick(i){var f=LIST[i];if(!f)return;var box=document.getElementById('drvL');if(!box)return;
+    box.innerHTML='<div class="issue err" style="margin-top:8px;flex-wrap:wrap"><span style="flex:1 1 200px">Put back the tree from <b>'+esc(new Date(f.createdTime).toLocaleString('en-IN'))+'</b>? The tree you see now is first saved to Drive as a safety copy, and you can press Undo.</span><button class="btn sm dng" data-act="drvGo" data-i="'+i+'">Yes, Restore</button><button class="btn sm" data-act="drvList">Cancel</button></div>'}
+  async function go(i){var f=LIST[i];if(!f||busy)return;if(typeof RO!=='undefined'&&RO){toast('This tree is view-only.');return}busy=true;msg('Restoring…');
+    try{var d=await D.read(f.id,true),t=d&&(d.T||(d.data&&d.data.T));if(!t||!Array.isArray(t.people))throw new Error('This file is not a Vansh backup.');
+      if(T.people.length&&!T.sample){await D.backup({app:APP+'-safety',folder:FOLDER,prefix:'before-restore',data:data(),tap:true})}
+      var ok=false;edit(function(){ok=applyTree(t)},'Tree restored from Google Drive');if(!ok)throw new Error('Could not read this backup.');
+      if(d.S){['lang','theme','ages','showTags'].forEach(function(k){if(d.S[k]!==undefined)S[k]=d.S[k]})}
+      S.sel='';closeModal();render()}
+    catch(e){msg(D.why(e),true)}finally{busy=false}}
+  /* reminder when an automatic backup is due but Google needs a tap */
+  function dueBar(){var b=document.getElementById('drvDue');if(!D.due(APP)||(typeof RO!=='undefined'&&RO)||!T.people.length||T.sample){if(b)b.remove();return}
+    if(D.ready()){now(false,true);return}
+    if(!b){b=document.createElement('div');b.id='drvDue';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:8px;align-items:center;background:#0E6E6A;color:#fff;padding:8px 10px 8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:600 14px system-ui,sans-serif;max-width:calc(100% - 24px)';
+      b.innerHTML='<span>☁️ Drive Backup Due</span><button type="button" style="border:0;border-radius:999px;padding:6px 12px;font:700 13px system-ui;background:#fbbf24;color:#2a1800;cursor:pointer" data-act="drvNow">Back Up</button><button type="button" aria-label="Later" style="border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;padding:0 4px" data-act="drvLater">×</button>';document.body.appendChild(b)}}
+  Object.assign(ACT,{drvNow:function(){now(true,false)},drvList:function(){showList()},drvPick:function(el){pick(+el.dataset.i)},drvGo:function(el){go(+el.dataset.i)},drvLater:function(){var b=document.getElementById('drvDue');if(b)b.remove();try{sessionStorage.setItem('owh_drv_later_'+APP,'1')}catch(e){}}});
+  document.addEventListener('change',function(e){if(e.target&&e.target.id==='drvAuto'){D.auto(APP,+e.target.value);toast(+e.target.value?'Automatic backup is on.':'Automatic backup is off.');if(+e.target.value&&!D.last(APP))now(true,false)}});
+  var _os=openSettings;openSettings=function(){_os.apply(this,arguments);var m=document.getElementById('mbox'),w=m&&m.querySelector('#wipeBox');if(w)w.insertAdjacentHTML('afterend',card())};
+  function tick(){try{if(sessionStorage.getItem('owh_drv_later_'+APP))return}catch(e){}dueBar()}
+  setTimeout(tick,8000);setInterval(tick,30*60000);
+})();
+</script>
+</body></html>

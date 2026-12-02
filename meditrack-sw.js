@@ -1,5 +1,5 @@
 /* MediTrack service worker: opens without internet, always tries the newest version first, and opens the app from an alarm notification. (c) DUKEKRRISH */
-var C='meditrack-app-v1',F=['meditrack.html','meditrack-meds.js','meditrack-icon-192.png','meditrack-manifest.webmanifest','owh-drive.js','owh-pwa.js','owh-loader.js','firebase-config.js'];
+var C='meditrack-app-v2',F=['meditrack.html','meditrack-meds.js','meditrack-icon-192.png','meditrack-manifest.webmanifest','owh-drive.js','owh-pwa.js','owh-loader.js','firebase-config.js'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}).catch(function(){}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return /^meditrack-app-/.test(x)&&x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);if(u.origin!==location.origin)return;

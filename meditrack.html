@@ -15,7 +15,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=dark]){--bg:#0c1419;--panel:#141f27;--ink:#e6eef3;--ink2:#93a6b4;--line:#22323d;--soft:#1a2833;--brand:#0f7f96;--brand2:#2cc0d6;--on:#fff;
 --ok:#51cf66;--ok-bg:#16301f;--sk:#ffa94d;--sk-bg:#33250f;--ms:#ff8787;--ms-bg:#3a1a1a;--due:#74c0fc;--due-bg:#132a40;--shadow:none}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;overflow-x:hidden}
+html,body{margin:0}
+main{overflow-x:clip}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--fb);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overscroll-behavior-y:contain}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -226,7 +227,7 @@ textarea.inp{min-height:80px;resize:vertical}
 /* MediTrack: medicine dose tracker. (c) DUKEKRRISH. All rights reserved.
    Data lives on this phone (localStorage) and in the user's own Google Drive (folder "MediTrack", file meditrack-data.json).
    No Firebase database reads or writes, except a Contact Us message when the user sends one. */
-var MT_VER='2026-12-02.3';
+var MT_VER='2026-12-02.5';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const KEY='mt_data_v1',SKEY='mt_set_v1';
@@ -306,9 +307,9 @@ function purposeOf(m){const f=window.MT_FIND?MT_FIND(m.name):null;return {own:(m
 
 /* ---------- actions on a dose ---------- */
 function stockMove(m,sign){if(m.stock===''||m.stock==null)return;const s=num(m.stock),q=num(m.dose||1);if(!isFinite(s)||!isFinite(q))return;m.stock=String(Math.max(0,+(s+sign*q).toFixed(2)))}
-function mark(key,s,silent){const ix=medIdx(),r=ix.get(key.split('|')[0]);const old=D.log[key];
+function mark(key,s,silent,when){const ix=medIdx(),r=ix.get(key.split('|')[0]);const old=D.log[key];
  if(old&&old.s==='taken'&&r){stockMove(r.m,1);r.c.u=Date.now()}
- D.log[key]=s?{s,at:Date.now()}:{s:'',at:Date.now()};
+ D.log[key]=s?{s,at:when||Date.now()}:{s:'',at:Date.now()};
  if(s==='taken'&&r){stockMove(r.m,-1);r.c.u=Date.now()}
  delete AL.snz[key];saveAL();save();if(!silent){render();toast(s==='taken'?'✔ Marked As Taken':s==='skipped'?'Marked As Skipped':'Undone')}}
 function takeSos(cid,mid){const d=today(),n=new Date(),k=mid+'|'+d+'|sos'+pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds());mark(k,'taken')}
@@ -317,12 +318,12 @@ function takeSos(cid,mid){const d=today(),n=new Date(),k=mid+'|'+d+'|sos'+pad(n.
 let S={tab:'today',day:today(),pf:'',pid:'',hseg:'doses',hrange:7,hst:'',hq:'',pq:'',hpf:''};
 const TABS=[['today','Today','today'],['pat','Patients','users'],['hist','History','hist'],['more','More','more']];
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)}
-function applyTheme(){const r=document.documentElement;if(SET.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',SET.theme);
+function applyTheme(){setTimeout(()=>{try{if(window.OwhNative&&OwhNative.setBars)OwhNative.setBars(document.documentElement.getAttribute('data-theme')==='dark'||(SET.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches))}catch(e){}},0);const r=document.documentElement;if(SET.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',SET.theme);
  const dk=SET.theme==='dark'||(SET.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0c1419':'#0b6477'}
 function ring(pct){const r=31,c=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 74 74" width="74" height="74"><circle cx="37" cy="37" r="${r}" fill="none" stroke="var(--soft)" stroke-width="8"/><circle cx="37" cy="37" r="${r}" fill="none" stroke="var(--ok)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct)}" transform="rotate(-90 37 37)"/></svg><b>${Math.round(pct*100)}%</b></div>`}
 const avatar=(p,sz)=>`<span class="av" style="--c:${p.color||COLORS[0]}${sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.36)+'px':''}">${esc(initials(p.name))}</span>`;
 const foodTag=f=>`<span class="food f-${f||'any'}">${esc(FOOD[f||'any'])}</span>`;
-const stPill=(s,x)=>{const L=x&&D.log[x.key];if(s==='taken')return `<span class="pill p-ok">${I('check','width:14px;height:14px')} Taken${L?' '+tsT(L.at):''}</span>`;if(s==='skipped')return `<span class="pill p-sk">Skipped${L?' '+tsT(L.at):''}</span>`;if(s==='missed')return '<span class="pill p-ms">Missed</span>';if(s==='due')return '<span class="pill p-due">Due Now</span>';return '<span class="pill p-g">Upcoming</span>'};
+const stPill=(s,x)=>{const L=x&&D.log[x.key];if(s==='taken')return `<button class="pill p-ok" data-a="editTime" data-k="${x?x.key:''}" title="Change taken time">${I('check','width:14px;height:14px')} Taken${L?' '+(ymd(new Date(L.at))!==(x.d||ymd(new Date(L.at)))?fmtDs(ymd(new Date(L.at)))+' ':'')+tsT(L.at):''} ${I('edit','width:12px;height:12px')}</button>`;if(s==='skipped')return `<span class="pill p-sk">Skipped${L?' '+tsT(L.at):''}</span>`;if(s==='missed')return '<span class="pill p-ms">Missed</span>';if(s==='due')return '<span class="pill p-due">Due Now</span>';return '<span class="pill p-g">Upcoming</span>'};
 
 function render(dir){const v=$('#view');
  $('#tabs').innerHTML=TABS.map(t=>`<button data-a="tab" data-v="${t[0]}" class="${S.tab===t[0]?'on':''}">${I(t[2])}<span>${t[1].toUpperCase()}</span></button>`).join('');
@@ -415,7 +416,7 @@ function vMore(){const X=window.OWHDrive,lk=X&&X.linked(),nm=D.prof.name||'';
  <div class="sec">Alarm<span class="ln"></span></div><div class="card">
  ${swRow('alarm','Medicine Alarm','Full-screen alarm with sound at every dose time')}${swRow('sound','Alarm Sound','Plays a ringing tone until you act')}${swRow('vib','Vibrate','Vibrates the phone with the alarm')}
  <div class="set"><div class="grow"><b>Snooze Time</b><small>How long Snooze waits</small></div><select class="inp" style="width:auto" data-c="snooze">${[5,10,15,30].map(n=>`<option value="${n}" ${+SET.snooze===n?'selected':''}>${n} Min</option>`).join('')}</select></div>
- ${app?'':`<div class="set"><div class="grow"><b>Notifications</b><small>${perm==='granted'?'Allowed ✔':perm==='denied'?'Blocked. Allow notifications for this site in the browser settings.':perm==='unsupported'?'Not supported in this browser':'Shows the alarm when the app is in the background'}</small></div>${perm==='default'?'<button class="btn sm" data-a="notif">Allow</button>':''}</div>`}
+ ${app?appAlarmRows():''}${app?'':`<div class="set"><div class="grow"><b>Notifications</b><small>${perm==='granted'?'Allowed ✔':perm==='denied'?'Blocked. Allow notifications for this site in the browser settings.':perm==='unsupported'?'Not supported in this browser':'Shows the alarm when the app is in the background'}</small></div>${perm==='default'?'<button class="btn sm" data-a="notif">Allow</button>':''}</div>`}
  <div class="set"><div class="grow"><b>Test Alarm</b><small>${app?'Rings like a real dose.':'On the website the alarm rings while MediTrack is open or in the background. Install the app (Play Store version coming) for alarms when the phone is locked.'}</small></div><button class="btn sm g" data-a="testAlarm">${I('alarm','width:16px;height:16px')} Test</button></div></div></div>
  <div><div class="sec">Theme<span class="ln"></span></div><div class="card pad"><div class="seg">${[['auto','AUTO'],['light','LIGHT'],['dark','DARK']].map(t=>`<button class="${SET.theme===t[0]?'on':''}" data-a="theme" data-v="${t[0]}">${t[1]}</button>`).join('')}</div></div>
  <div class="sec">Medicine Info<span class="ln"></span></div><div class="card pad"><div class="small muted mb">Look up what a common medicine is usually used for.</div><button class="btn g w" data-a="search">${I('search')} Search Medicine</button></div>
@@ -429,6 +430,9 @@ function vMore(){const X=window.OWHDrive,lk=X&&X.linked(),nm=D.prof.name||'';
  ${window.OWHDON&&OWHDON.card()?`<div class="sec">Support<span class="ln"></span></div><div class="card pad dnc owh-noplay">${OWHDON.card()}</div>`:''}
  <p class="tiny muted" style="text-align:center;margin:18px 0">MediTrack helps you remember doses. It does not give medical advice. Always follow your doctor.</p></div></div>`;
  return h}
+function appAlarmRows(){let st={};try{st=JSON.parse(OwhNative.alertStatus()||'{}')}catch(e){}const ok=v=>v===false?'<span class="pill p-ms">Off</span>':'<span class="pill p-ok">On ✔</span>';
+ const r=(t,sub,v,act,bt)=>`<div class="set"><div class="grow"><b>${t}</b><small>${sub}</small></div>${v===false?`<button class="btn sm" data-a="natSet" data-v="${act}">${bt}</button>`:ok(v)}</div>`;
+ return r('Notifications','Needed for the alarm',st.notif,'notif','Allow')+r('Exact Time (Alarms & Reminders)','Rings exactly on time',st.exact,'exact','Allow')+r('Full Screen Alarm','Big alarm screen over the lock screen',st.full,'full','Allow')+(st.oem||st.batt===false?`<div class="set"><div class="grow"><b>Autostart & Battery</b><small>On Redmi, Realme, Oppo, Vivo: turn ON Autostart and set Battery to No restrictions, or alarms may not ring when the app is closed.</small></div><button class="btn sm g" data-a="natSet" data-v="batt">Open</button></div>`:'')}
 const swRow=(k,t,s)=>`<div class="set"><div class="grow"><b>${t}</b><small>${s}</small></div><label class="sw"><input type="checkbox" data-c="set" data-k="${k}" ${SET[k]?'checked':''}><i></i></label></div>`;
 function driveCard(){const X=window.OWHDrive;if(!X)return '<div class="set"><div class="grow"><b>Google Drive</b><small>Could not load. Check the internet and reopen the app.</small></div></div>';
  const lk=X.linked(),d=X.auto('meditrack');
@@ -508,6 +512,9 @@ function cfSave(){readCF();const c=CF;if(!c.pid){toast('Please select the patien
  setTimeout(()=>{if(isNew){S.tab='pat';if(S.pid!==out.pid){S.pid=out.pid;pushNav()}}render();toast(isNew?'Course Saved. Alarms are set.':'Course Updated');askNotify()},60)}
 function askNotify(){if(window.OwhNative&&OwhNative.askNotify){try{OwhNative.askNotify()}catch(e){}return}if('Notification' in window&&Notification.permission==='default')try{Notification.requestPermission().then(()=>{})}catch(e){}}
 
+function timeSheet(k,isNew){const ix=medIdx(),r=ix.get(k.split('|')[0]);if(!r)return;const dd=k.split('|')[1],tt=k.split('|')[2]||'',L=D.log[k],at=L&&L.s==='taken'?new Date(L.at):null;
+ const dv=at?ymd(at):dd,tv=at?pad(at.getHours())+':'+pad(at.getMinutes()):(/^\d\d:\d\d$/.test(tt)?tt:'08:00');
+ openSheet(sTop(isNew?'Mark As Taken':'Change Taken Time')+`<div class="card pad mb"><b>${esc(r.m.name)}</b> <span class="muted small">${esc(doseTxt(r.m))}</span><div class="small muted">${esc(r.p.name)} · Dose of ${fmtD(dd)}${/^\d/.test(tt)?' · '+fmtT(tt):''}</div></div><div class="g2"><label class="fld"><span>Taken On</span><input class="inp" type="date" id="tkD" value="${dv}" max="${today()}"></label><label class="fld"><span>At Time</span><input class="inp" type="time" id="tkT" value="${tv}"></label></div><button class="btn ok w" data-a="saveTime" data-v="${esc(k)}">${I('check')} Save</button>`)}
 /* ---------- purpose sheet ---------- */
 function purposeSheet(mid,name){const r=mid?medIdx().get(mid):null;const m=r?r.m:{name};const pp=purposeOf(m);
  openSheet(sTop('Medicine Info')+`<div class="card pad mb"><div class="row"><span class="ty" style="width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:22px">${(TYPES[m.type]||TYPES.tab)[0]}</span><div class="grow"><b style="font-size:18px">${esc(m.name)}</b>${m.str?' <span class="muted">'+esc(m.str)+'</span>':''}${r?`<div class="small muted">${esc(r.p.name)}${r.c.title?' · '+esc(r.c.title):''}</div>`:''}</div></div>
@@ -580,11 +587,12 @@ function soundOff(){clearInterval(AL.t);clearInterval(AL.vt);AL.t=0;try{navigato
 function alDone(key){AL.open=AL.open.filter(x=>x.key!==key);if(!AL.open.length){closeAlarmNav()}else showAlarm()}
 function closeAlarmNav(){hideAlarm();if(navDepth>0){AL.popping=true;history.back()}}
 /* Android app: the phone rings the alarm itself (same bridge as My Diary) */
-let natSig='';
-function syncNative(){if(!nativeApp())return;try{const ev=OwhNative.takeEvents?JSON.parse(OwhNative.takeEvents()||'{}'):{};Object.keys(ev.snz||{}).forEach(k=>{AL.snz[k]=+ev.snz[k]});}catch(e){}
+let natSig='',natBusy=false;
+function syncNative(){if(!nativeApp()||natBusy)return;natBusy=true;let ch=false;try{const ev=OwhNative.takeEvents?JSON.parse(OwhNative.takeEvents()||'{}'):{};Object.keys(ev.snz||{}).forEach(k=>{AL.snz[k]=+ev.snz[k]});
+  Object.keys(ev.taken||{}).forEach(k=>{const L=D.log[k];if(!(L&&L.s==='taken')){mark(k,'taken',1,+ev.taken[k]);ch=true}});Object.keys(ev.skip||{}).forEach(k=>{const L=D.log[k];if(!(L&&L.s)){mark(k,'skipped',1,+ev.skip[k]);ch=true}});if(ch)saveAL()}catch(e){}natBusy=false;if(ch&&!$('#sh').classList.contains('on'))render();
  if(!SET.alarm){if(natSig!=='[]'){natSig='[]';try{OwhNative.setReminders('[]')}catch(e){}}return}
- const now=Date.now(),t=today(),L=[];for(let i=0;i<8&&L.length<60;i++){dosesOn(addDays(t,i)).forEach(x=>{const lg=D.log[x.key];if(lg&&lg.s)return;const at=AL.snz[x.key]>now?AL.snz[x.key]:x.at;if(at<=now)return;L.push({id:x.key,at,text:(x.p.name.split(' ')[0]+': '+x.m.name+' '+doseTxt(x.m)+' · '+FOOD[x.m.food||'any']).slice(0,120),a:1,who:'',ph:''})})}
- L.sort((a,b)=>a.at-b.at);const sig=JSON.stringify(L.slice(0,60));if(sig===natSig)return;natSig=sig;try{OwhNative.setReminders(sig)}catch(e){}}
+ const now=Date.now(),t=today(),L=[];for(let i=0;i<10&&L.length<240;i++){dosesOn(addDays(t,i)).forEach(x=>{const lg=D.log[x.key];if(lg&&lg.s)return;const at=AL.snz[x.key]>now?AL.snz[x.key]:x.at;if(at<=now)return;L.push({id:x.key,at,text:(x.p.name.split(' ')[0]+': '+x.m.name+' '+doseTxt(x.m)+' · '+FOOD[x.m.food||'any']).slice(0,120),a:1,who:'',ph:'',med:(x.m.name+(x.m.str?' '+x.m.str:'')).slice(0,60),pat:x.p.name.slice(0,40),dose:doseTxt(x.m),food:FOOD[x.m.food||'any'],dt:fmtT(x.t),sz:+SET.snooze||10})})}
+ L.sort((a,b)=>a.at-b.at);const sig=JSON.stringify(L.slice(0,240));if(sig===natSig)return;natSig=sig;try{OwhNative.setReminders(sig)}catch(e){}}
 window.owhResume=()=>{syncNative();alarmTick()};
 
 /* ---------- gate (first open) ---------- */
@@ -603,6 +611,7 @@ async function contact(){toast('Opening Contact Us…');try{if(!window.OWH_FIREB
  if(!window.firebase||!firebase.initializeApp)await loadJs(b+'firebase-app-compat.js');if(!firebase.auth)await loadJs(b+'firebase-auth-compat.js');if(!firebase.firestore)await loadJs(b+'firebase-firestore-compat.js');
  if(!firebase.apps.some(a=>a.name==='[DEFAULT]'))firebase.initializeApp(window.OWH_FIREBASE);const au=firebase.auth();
  let u=await new Promise(r=>{const un=au.onAuthStateChanged(x=>{un();r(x)})});
+ if(!u&&window.OwhNative&&OwhNative.token){const t=await new Promise((ok,no)=>{const id='c'+Date.now();window.__owhTok=window.__owhTok||{};__owhTok[id]={ok,no};OwhNative.token(id,'login',(window.OWHDrive&&OWHDrive.email())||'',1);setTimeout(()=>{if(__owhTok[id]){delete __owhTok[id];no(new Error('timeout'))}},90000)});await au.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null,t));u=au.currentUser}
  if(!u){const p=new firebase.auth.GoogleAuthProvider();const em=window.OWHDrive&&OWHDrive.email();p.setCustomParameters(em?{login_hint:em}:{prompt:'select_account'});await au.signInWithPopup(p)}
  if(!window.OWHCONTACT)await loadJs('owh-contact.js');OWHCONTACT.open({app:'MediTrack'})}catch(e){toast(/popup-closed|cancelled/.test((e&&e.code)||'')?'Sign-in was closed. Tap again.':'Could not open. Check the internet and try again.')}}
 
@@ -614,7 +623,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case 'close':closeSheet();return;
  case 'day':S.day=addDays(S.day,+v);render(+v>0?'sl':'sr');return;
  case 'pf':S.pf=v;render();return;
- case 'take':mark(b.dataset.k,'taken');return;
+ case 'take':{const k=b.dataset.k,dd=k.split('|')[1];if(dd<today()){timeSheet(k,true);return}mark(k,'taken');return}
+ case 'editTime':timeSheet(b.dataset.k,false);return;
+ case 'saveTime':{const k=v,dt=$('#tkD').value,tm=$('#tkT').value;if(!dt||!tm){toast('Choose date and time');return}const ts=doseTs(dt,tm);if(ts>Date.now()+60000){toast('That time is in the future');return}const L=D.log[k];if(L&&L.s==='taken'){L.at=ts;save()}else mark(k,'taken',1,ts);closeSheet();setTimeout(render,60);toast('✔ Taken At '+tsT(ts));return}
  case 'skip':mark(b.dataset.k,'skipped');return;
  case 'undo':mark(b.dataset.k,'');return;
  case 'sos':takeSos(b.dataset.c,b.dataset.m);return;
@@ -673,7 +684,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case 'saveProf':D.prof={name:titleCase($('#prn').value)};save();closeSheet();setTimeout(render,60);toast('Profile Saved');return;
  case 'theme':SET.theme=v;saveSet();applyTheme();render();return;
  case 'notif':if('Notification' in window)Notification.requestPermission().then(()=>render());return;
- case 'testAlarm':{const p=D.patients[0]||{name:'Test Patient',color:COLORS[0]};const n=new Date();ringAlarm([{key:'test',p,m:{name:'Test Medicine',type:'tab',dose:'1',food:'after'},t:pad(n.getHours())+':'+pad(n.getMinutes()),at:Date.now()}],true);return}
+ case 'natSet':try{if(v==='notif')OwhNative.askNotify();else if(v==='exact')OwhNative.openExactSettings();else if(v==='full')OwhNative.openFullScreen();else OwhNative.openBattery()}catch(e){}return;
+ case 'testAlarm':if(nativeApp()&&OwhNative.testAlarm){OwhNative.testAlarm();return}{const p=D.patients[0]||{name:'Test Patient',color:COLORS[0]};const n=new Date();ringAlarm([{key:'test',p,m:{name:'Test Medicine',type:'tab',dose:'1',food:'after'},t:pad(n.getHours())+':'+pad(n.getMinutes()),at:Date.now()}],true);return}
  case 'alTake':mark(b.dataset.k,'taken',1);alDone(b.dataset.k);render();return;
  case 'alSkip':mark(b.dataset.k,'skipped',1);alDone(b.dataset.k);render();return;
  case 'alAll':AL.open.slice().forEach(x=>mark(x.key,'taken',1));closeAlarmNav();render();toast('✔ Marked As Taken');return;
@@ -681,7 +693,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case 'alClose':closeAlarmNav();return;
  case 'latest':if(window.OWHUPD)OWHUPD.run();else location.reload();return;
  case 'contact':contact();return;
- case 'export':{const bl=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='meditrack-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('File saved');return}
+ case 'export':{if(window.OwhNative&&OwhNative.saveFile){OwhNative.saveFile('meditrack-'+today()+'.json','application/json',btoa(unescape(encodeURIComponent(JSON.stringify(D)))));return}const bl=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='meditrack-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('File saved');return}
  case 'wipe':confirmBox('Delete All Data?','All patients, courses and history will be deleted from this phone'+(window.OWHDrive&&OWHDrive.linked()?' and from the MediTrack file in your Google Drive (dated backups stay)':'')+'. This cannot be undone.','Delete Everything','wipeGo','',1);return;
  case 'wipeGo':{const now=Date.now(),del={};D.patients.concat(D.courses).forEach(z=>del[z.id]=now);D=blank();D.del=del;AL.open=[];save();closeSheet();setTimeout(render,60);toast('All data deleted');return}
  case 'gGo':{const er=$('#gErr');er.textContent='Waiting for Google…';b.disabled=true;const ok=await Sync.connect();b.disabled=false;if(ok){$('#gate').classList.remove('on');SET.nogate=1;saveSet();render()}else er.textContent=window.OWHDrive?'Could not connect. Tap again, or use without sign-in.':'Google could not load. Check the internet.';return}
@@ -711,7 +723,7 @@ document.addEventListener('input',e=>{const el=e.target,c=el.dataset.c;
 applyTheme();try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme)}catch(e){}
 render();Sync.status();
 if(window.OWHDrive&&OWHDrive.linked()){if(OWHDrive.ready())Sync.run(false)}else if(!SET.nogate)showGate();
-setInterval(()=>{alarmTick();if(S.tab==='today'&&!$('#sh').classList.contains('on')&&S.day===today()){const y=scrollY;render();scrollTo(0,y)}},30000);
+let lastSig='';setInterval(()=>{alarmTick();if(S.tab==='today'&&!$('#sh').classList.contains('on')&&S.day===today()){const sg=dosesOn(S.day).map(stOf).join();if(sg!==lastSig){lastSig=sg;render()}}},30000);
 setTimeout(alarmTick,1500);setInterval(alarmTick,10000);
 let lastDay=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(window.OWHDrive&&OWHDrive.linked()&&OWHDrive.ready())Sync.run(false);return}

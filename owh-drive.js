@@ -18,9 +18,18 @@
   function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   function cached(){try{var t=JSON.parse(sessionStorage.getItem(TK)||'null');if(t&&t.t&&Date.now()<t.exp)return t}catch(e){}return null}
   function hintEmail(){try{var a=window.firebase&&firebase.apps&&firebase.apps.find(function(x){return x.name==='[DEFAULT]'}),u=a&&a.auth&&a.auth().currentUser;return(u&&u.email)||lsGet('owh_drv_email')||''}catch(e){return lsGet('owh_drv_email')||''}}
+  /* Android app (MediTrack and others that offer OwhNative.driveOk): the phone's own Google account gives the Drive token */
+  function nat(){try{return !!(window.OwhNative&&OwhNative.driveOk&&OwhNative.driveOk())}catch(e){return false}}
+  window.__owhTok=window.__owhTok||{};
+  if(!window.owhNtok)window.owhNtok=function(req,t,em,err){var h=window.__owhTok[req];if(!h)return;delete window.__owhTok[req];if(t)h.ok(t,em);else{var e=new Error(err||'Google did not give permission.');if(err==='need-tap')e.code='need-tap';h.no(e)}};
+  function natToken(interactive){return new Promise(function(ok,no){var id='d'+Date.now()+Math.random().toString(36).slice(2,6);
+    window.__owhTok[id]={ok:function(t,em){if(em)lsSet('owh_drv_email',em);try{sessionStorage.setItem(TK,JSON.stringify({t:t,exp:Date.now()+45*60000,em:em||''}))}catch(e){}ok(t)},no:no};
+    OwhNative.token(id,'drive',lsGet('owh_drv_email')||'',interactive?1:0);
+    setTimeout(function(){if(window.__owhTok[id]){delete window.__owhTok[id];no(new Error('Google did not answer. Try again.'))}},90000)})}
   /* interactive=true only from a tap: Google shows its window */
   async function token(interactive){
     var c=cached();if(c)return c.t;
+    if(nat()){if(!interactive&&!lsGet('owh_drv_email')){var e0=new Error('need-tap');e0.code='need-tap';throw e0}return natToken(interactive)}
     if(!interactive){var e=new Error('need-tap');e.code='need-tap';throw e}
     var app=await fbApp(),p=new firebase.auth.GoogleAuthProvider();p.addScope(SCOPE);
     var h=hintEmail();p.setCustomParameters(h?{login_hint:h}:{prompt:'select_account'});
@@ -33,7 +42,7 @@
   async function api(url,opt,interactive){
     var tk=await token(interactive),o=Object.assign({},opt||{});o.headers=Object.assign({Authorization:'Bearer '+tk},o.headers||{});
     var r=await fetch(url.indexOf('http')===0?url:'https://www.googleapis.com/drive/v3/'+url,o);
-    if(r.status===401){try{sessionStorage.removeItem(TK)}catch(e){}var e1=new Error('need-tap');e1.code='need-tap';throw e1}
+    if(r.status===401){try{if(nat()&&OwhNative.dropToken)OwhNative.dropToken(tk)}catch(e){}try{sessionStorage.removeItem(TK)}catch(e){}var e1=new Error('need-tap');e1.code='need-tap';throw e1}
     if(!r.ok){var t='';try{t=(await r.json()).error.message}catch(e){}throw new Error(t||('Drive error '+r.status))}
     return o.raw?r:r.json();
   }
@@ -84,7 +93,7 @@
   function last(app){return +(lsGet('owh_drv_last_'+app)||0)}
   function auto(app,v){if(v!==undefined)lsSet('owh_drv_auto_'+app,String(v));return +(lsGet('owh_drv_auto_'+app)||0)}
   function due(app){var d=auto(app);return d>0&&Date.now()-last(app)>=d*864e5}
-  function ready(){return !!cached()}
+  function ready(){return !!cached()||(nat()&&!!lsGet('owh_drv_email'))}
   function email(){var c=cached();return (c&&c.em)||lsGet('owh_drv_email')||''}
   function why(e){var m=String((e&&e.message)||e||'');
     if(e&&e.code==='need-tap')return 'Tap the button to allow Google Drive.';

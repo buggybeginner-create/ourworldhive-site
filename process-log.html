@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.17';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-03.18';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -728,10 +728,10 @@ function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()
    /* the sheet's duration is a formula: when stop/start/duration disagree, trust the two that fit */
    if(Math.abs(D(stM,enM)-du)>2){if(du&&enM>=du)stM=enM-du;else if(du)enM=(stM+du)%1440}}
   else if(times.length===2){var a=times[0],b=times[1];if(b>a){stM=a;enM=b;du=D(a,b)}else{enM=a;du=b;stM=Math.max(0,a-b)}}
-  else{du=times[0];stM=0;enM=du}
-  if(!du&&!rest)return;
+  else{last=null;return}
   var w=rest.split(' '),dp='';if(w.length>1){var m=matchDept(w[w.length-1]);if(m){dp=m;w.pop()}}
-  var row={sec:cur,stM:stM,enM:enM,rs:cleanRs(w.join(' ')),dp:dp,ty:'stop',eq:'',ok:true};out.push(row);last=row});
+  var rs0=cleanRs(w.join(' '));if(!/[a-z]{2}/i.test(rs0)){last=null;return}
+  var row={sec:cur,stM:stM,enM:enM,rs:rs0,dp:dp,ty:'stop',eq:'',ok:true};out.push(row);last=row});
  return{date:date,rows:out,skipped:skipped}}
 function cleanRs(t){var W=String(t||'').replace(/[^\w\s\/&.,\-+#]/g,' ').split(/\s+/).filter(Boolean),ok=/^(at|to|of|in|on|is|by|no|up|or|an|as|be|it|we|&|\+|L\/S|DP|ID|FD|PA|OK|BC\d*)$/i,j=function(w){return w.length<=2&&!ok.test(w)&&!/^\d+$/.test(w)};
  for(var i=0;i<W.length;i++){var n=0;for(var k=i;k<Math.min(W.length,i+3);k++)if(j(W[k]))n++;if(n>=2){W=W.slice(0,i);break}}return W.join(' ').trim()}
@@ -753,7 +753,7 @@ function parseCells(rows){var date=null,cur=null,idx=null,out=[],skipped=[],HD=/
   if(!date){var dm=line.match(/(\d{1,2})\s*[.\/\-]+\s*(\d{1,2})\s*[.\/\-]+\s*(\d{2,4})/);if(dm){var y=+dm[3];if(y<100)y+=2000;if(+dm[2]>=1&&+dm[2]<=12)date=new Date(y,dm[2]-1,+dm[1]).getTime()}if(!idx)return}
   if(!idx||!cur)return;if(/\bTOTAL\b/.test(up))return;
   var g=function(k){return idx[k]!=null&&idx[k]>=0?c[idx[k]]||'':''},st=tm(g('st')),en=tm(g('en')),du=tm(g('du')),rs=g('rs'),hd=g('hd');
-  if(!rs&&!st&&!en)return;
+  if(!/[a-z]{2}/i.test(rs)||(st==null&&en==null))return;
   if(st==null&&en!=null)st=0;if(en==null&&st!=null&&du)en=st+du;
   out.push({sec:cur,stM:st,enM:en,rs:rs.replace(/\s+/g,' '),dp:hd?(matchDept(hd)||cap1(hd)):'',ty:'stop',eq:'',rem:g('rm'),ok:true})});
  return{date:date,rows:out,skipped:skipped,cells:!!idx}}
@@ -761,7 +761,7 @@ async function importCsv(file,secId){var txt=await file.text(),rows=csvRows(txt)
  var hi=-1,H=null;rows.forEach(function(r,i){if(hi>=0)return;var l=r.map(function(x){return String(x).trim().toLowerCase()});if(l.indexOf('section')>=0&&l.some(function(x){return /^stop/.test(x)})){hi=i;H=l}});
  if(hi<0){var pc=parseCells(rows);if(pc.cells)return scanReview(pc,'CSV: '+file.name+' · '+pc.rows.length+' row(s)');var t=rows.map(function(r){return r.map(function(x){return String(x).trim()}).filter(Boolean).join(' ')}).join('\n'),p=parseSheet(t);if(secId)p.rows.forEach(function(x){if(!x.sec)x.sec=secId});return scanReview(p,t)}
  var col=function(re){for(var i=0;i<H.length;i++)if(re.test(H[i]))return i;return-1},cS=col(/^section/),cE=col(/^equip/),cT=col(/^type/),cSt=col(/^stop/),cEn=col(/^start/),cR=col(/^reason/),cD=col(/^(department|dept|head)/),out=[];
- rows.slice(hi+1).forEach(function(r){var g=function(i){return i<0?'':String(r[i]||'').trim()},st=anyDate(g(cSt)),en=anyDate(g(cEn));if(st==null)return;var day=dayStart(st);
+ rows.slice(hi+1).forEach(function(r){var g=function(i){return i<0?'':String(r[i]||'').trim()},st=anyDate(g(cSt)),en=anyDate(g(cEn));if(st==null||!/[a-z]{2}/i.test(g(cR)))return;var day=dayStart(st);
   out.push({sec:secFromText(g(cS).toUpperCase())||secId||null,day:day,stM:Math.round((st-day)/60000),enM:en!=null?Math.round((en-day)/60000):null,rs:g(cR),dp:g(cD)?(matchDept(g(cD))||cap1(g(cD))):'',ty:/feed/i.test(g(cT))?'feed':'stop',eq:g(cE),ok:true})});
  scanReview({date:out.length?out[0].day:null,rows:out},'CSV: '+file.name+' · '+out.length+' row(s)')}
 async function scanFile(file,secId){var im;try{im=await imgEl(file)}catch(e){return toast('Could not open this photo')}cropStep(im,secId)}

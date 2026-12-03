@@ -163,6 +163,22 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
+    /** Balance request to a bank. Only the banks' own short-code numbers and plain keywords such as BAL or IBAL are allowed, nothing else can be sent from here. */
+    private static final Set<String> BANKNO = new HashSet<String>(java.util.Arrays.asList("9223766666", "9215676766", "5676766"));
+    private String pendNum, pendTxt;
+    private void sendBalanceSms(String number, String text) {
+        try {
+            String n = number == null ? "" : number.replaceAll("[^0-9]", "");
+            if (n.length() > 10) n = n.substring(n.length() - 10);
+            String x = text == null ? "" : text.trim();
+            if (!BANKNO.contains(n) || !x.matches("^[A-Za-z]{3,8}( [0-9]{4,6})?$")) { Toast.makeText(this, "This message is not allowed.", Toast.LENGTH_LONG).show(); return; }
+            if (!has(Manifest.permission.SEND_SMS)) { pendNum = n; pendTxt = x; requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 7); return; }
+            android.telephony.SmsManager sm = Build.VERSION.SDK_INT >= 31 ? getSystemService(android.telephony.SmsManager.class) : android.telephony.SmsManager.getDefault();
+            sm.sendTextMessage(n, null, x, null, null);
+            Toast.makeText(this, "Balance request sent. The bank's reply will come as an SMS.", Toast.LENGTH_LONG).show();
+        } catch (Exception e) { Toast.makeText(this, "Could not send the SMS: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+    }
+
     private void refreshPage() { if (web != null) web.evaluateJavascript("try{render()}catch(e){}", null); }
 
     private void scan(int days) {
@@ -240,6 +256,7 @@ public class MainActivity extends Activity {
             Store.setSmsAuto(MainActivity.this, on);
             if (on && !has(Manifest.permission.RECEIVE_SMS)) requestPermissions(new String[]{Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS}, 2);
         } }); }
+        @JavascriptInterface public void sendSms(final String number, final String text) { ui.post(new Runnable() { public void run() { sendBalanceSms(number, text); } }); }
         @JavascriptInterface public void scanSms(final int days) { ui.post(new Runnable() { public void run() { scan(days); } }); }
         @JavascriptInterface public void scheduleReminders(String json) { RemindReceiver.schedule(MainActivity.this, json); }
         @JavascriptInterface public void ack(final int n) { Store.ack(MainActivity.this, n); }
@@ -250,6 +267,12 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 7) {
+            boolean g = res != null && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            String n = pendNum, x = pendTxt; pendNum = null; pendTxt = null;
+            if (g && n != null) sendBalanceSms(n, x); else Toast.makeText(this, "Permission to send SMS was not given, so the balance request was not sent.", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (code != 2) return;
         boolean ok = res != null && res.length > 0;
         if (res != null) for (int r : res) if (r != PackageManager.PERMISSION_GRANTED) ok = false;

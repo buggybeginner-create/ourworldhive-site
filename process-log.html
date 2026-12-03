@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.25';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-03.26';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -710,7 +710,7 @@ function matchDept(w){var u=String(w||'').toUpperCase().replace(/[^A-Z&]/g,'');i
 function lev(a,b){var d=[],i,j;for(i=0;i<=a.length;i++)d[i]=[i];for(j=0;j<=b.length;j++)d[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 function ocrN(x){return x.replace(/IL|LI|IJ/g,'U').replace(/[1|!]/g,'I').replace(/0/g,'O')}
 function secFromText(up){var t=up.replace(/[^A-Z0-9]/g,''),best=null;var tf=ocrN(up.replace(/[^A-Z ]/g,' ').trim().replace(/\s+/g,''));(S.cfg.secs||[]).forEach(function(s){var n=ocrN(s.name.toUpperCase().replace(/[^A-Z]/g,''));if(n&&!best&&tf.length>=3&&lev(tf.slice(-n.length-1),n)<=Math.max(1,Math.floor(n.length/5)))best={id:s.id,n:n.length};if(n&&!best&&lev(tf,n)<=Math.max(1,Math.floor(n.length/5)))best={id:s.id,n:n.length}});if(best)return best.id;(S.cfg.secs||[]).forEach(function(s){var n=s.name.toUpperCase().replace(/[^A-Z0-9]/g,'');if(n&&t.indexOf(n)>=0&&(!best||n.length>best.n))best={id:s.id,n:n.length}});return best&&best.id}
-function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()}).filter(Boolean),hi=-1;L.forEach(function(l,i){if(hi<0&&/STOP+A?G?E?\s*SHEET|STOPPAGE\s*(SHEET|REPORT)/i.test(l))hi=i});if(hi>=0)L=L.slice(hi+1);
+function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()}).filter(Boolean),hi=-1;L.forEach(function(l,i){if(hi<0&&(/STOP+A?G?E?\s*SHEET|STOPPAGE\s*(SHEET|REPORT)/i.test(l)||/LINE\s*\d+\s*\W*\s*STOP+AGE/i.test(l)))hi=i});if(hi>=0)L=L.slice(hi+1);
  var date=null,cur=null,out=[],last=null,saw=false,skipped=[],unk='';
  L.forEach(function(l){var up=l.toUpperCase();
   var dm=l.match(/(\d{1,2})\s*[.\/\-]+\s*(\d{1,2})\s*[.\/\-]+\s*(\d{2,4})/);if(dm&&!date){var y=+dm[3];if(y<100)y+=2000;if(+dm[2]>=1&&+dm[2]<=12)date=new Date(y,dm[2]-1,+dm[1]).getTime();return}
@@ -747,32 +747,49 @@ function asTm(t){t=String(t).replace(/[;.]/g,':').replace(/[^0-9:]/g,'');var m=t
 /* Reads the photo by word positions: words are put into rows by height (Y), and each green header row gives the left edge (X) of
    STOP, START, DURATION, REASON and HEAD, so every word lands in the column it stands under. Section = first column of the header row. */
 function parseWords(words){if(!words||!words.length)return null;
- var W=words.map(function(w){return{t:w.t.replace(/^[|\[\]]+|[|\[\]]+$/g,'').trim(),c:w.c,x0:w.x0,x1:w.x1,y0:w.y0,y1:w.y1}}).filter(function(w){return w.t&&w.c>35});
- W.sort(function(a,b){return a.y0-b.y0});var rows=[];
- W.forEach(function(w){var yc=(w.y0+w.y1)/2,h=w.y1-w.y0,r=null;for(var i=0;i<rows.length;i++)if(Math.abs(rows[i].y-yc)<Math.max(14,h*.65)){r=rows[i];break}if(!r){r={y:yc,w:[]};rows.push(r)}r.w.push(w)});
- rows.sort(function(a,b){return a.y-b.y});rows.forEach(function(r){r.w.sort(function(a,b){return a.x0-b.x0})});
- var txt=function(r){return r.w.map(function(w){return w.t}).join(' ')},hi=-1;rows.forEach(function(r,i){if(hi<0&&/STOP+A?G?E?\s*SHEET/i.test(txt(r)))hi=i});if(hi>=0)rows=rows.slice(hi);
- var date=null,cur=null,cb=null,out=[],last=null,saw=false,skipped=[],gap='';
+ var W=words.map(function(w){return{t:w.t.replace(/^[|\[\]]+|[|\[\]]+$/g,'').trim(),c:w.c,x0:w.x0,x1:w.x1,y0:w.y0,y1:w.y1,yc:(w.y0+w.y1)/2}}).filter(function(w){return w.t&&w.c>20});
+ /* 1. everything above the LINE 3 : STOPPAGE SHEET title (Excel ribbon, menus) is left out */
+ var top=null,hh=20;W.forEach(function(w){if(!/^STOP+A?G?E?$/i.test(w.t.replace(/[^A-Za-z]/g,'')))return;hh=w.y1-w.y0;
+  var ok=W.some(function(z){var u=z.t.toUpperCase();return(/^LINE$/.test(u)&&Math.abs(z.yc-w.yc)<hh*1.5&&z.x1<=w.x0+5)||(/^SHEET/.test(u)&&z.yc-w.yc>-hh&&z.yc-w.yc<hh*3)});
+  if(ok&&(top==null||w.y0<top))top=w.y0});if(top!=null)W=W.filter(function(w){return w.y1>top-2});
+ /* 2. rows by height, tolerant to a tilted photo: a word joins the row whose nearest word (left-right) sits at about the same height */
+ var hs=W.map(function(w){return w.y1-w.y0}).sort(function(a,b){return a-b}),mh=hs.length?hs[hs.length>>1]:20,tol=Math.max(22,Math.min(28,mh));
+ W.sort(function(a,b){return a.x0-b.x0});var rows=[];
+ W.forEach(function(w){var best=null,bd=1e9;rows.forEach(function(r){var n=r.w[r.w.length-1],d=Math.abs(n.yc-w.yc);if(d<tol&&d<bd){bd=d;best=r}});if(!best){best={w:[]};rows.push(best)}best.w.push(w)});
+ rows.forEach(function(r){r.y=r.w.reduce(function(a,w){return a+w.yc},0)/r.w.length});rows.sort(function(a,b){return a.y-b.y});
+ var txt=function(r){return r.w.map(function(w){return w.t}).join(' ')};
+ var date=null,cur=null,cb=null,out=[],last=null,saw=false,skipped=[],unk='',lost=false;
+ var KEYS=/^(FRE?Q|STOP|START|DUR\w*|REAS\w*|HEAD|REMARKS?)$/;
  rows.forEach(function(r){var t=txt(r),up=t.toUpperCase();
   var dm=up.match(/(\d{1,2})\s*[.,\/\-]+\s*(\d{1,2})\s*[.,\/\-]+\s*(\d{4})/);if(dm&&!date&&+dm[2]>=1&&+dm[2]<=12){date=new Date(+dm[3],dm[2]-1,+dm[1]).getTime();if(!/DURATION|REASON/.test(up))return}
-  var fx=function(re){for(var i=0;i<r.w.length;i++)if(re.test(r.w[i].t.toUpperCase()))return i;return-1};
-  var iSt=fx(/STOP(?!PAGE)/),iSn=fx(/START/),iDu=fx(/DUR/),iRs=fx(/REAS/),iHd=fx(/HEAD/);
-  if([iSt,iSn,iDu,iRs].filter(function(k){return k>=0}).length>=3){
-   var first=Math.min.apply(null,[fx(/FRE?Q/),iSt,iSn,iDu,iRs].filter(function(k){return k>=0})),nm=r.w.slice(0,first).map(function(w){return w.t}).join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim(),sid=nm?secFromText(nm):null;
-   saw=true;cur=sid||null;last=null;if(!sid)skipped.push(nm||'?');
-   var X=function(k){return k>=0?r.w[k].x0:null};if(X(iSt)!=null&&X(iSn)!=null&&X(iDu)!=null&&X(iRs)!=null)cb={st:X(iSt)-25,sn:X(iSn)-25,du:X(iDu)-25,rs:Math.min(X(iRs)-20,r.w[iDu].x1+15),hd:X(iHd)!=null?X(iHd)-Math.max(30,r.w[iHd].x1-r.w[iHd].x0):X(iRs)+350};return}
-  if(!cur||!cb)return;
-  if(/\bTOTAL\b/.test(up)){cur=null;last=null;return}
-  var st=[],sn=[],du=[],rs=[],hd=[];
-  r.w.forEach(function(w){var x=w.x0;if(x>=cb.hd)hd.push(w.t);else if(x>=cb.rs)rs.push(w.t);else if(x>=cb.du)du.push(w.t);else if(x>=cb.sn)sn.push(w.t);else if(x>=cb.st)st.push(w.t)});
-  var T=function(a){return a.length?asTm(a.join('')):null},vs=T(st),ve=T(sn),vd=T(du),rsT=rs.join(' ').replace(/\s+/g,' ').trim();
-  /* a reason that runs onto a second line has no times: add it to the row above */
-  if(vs==null&&ve==null&&vd==null){if(last&&/[a-z]{3}/i.test(rsT))last.rs=(last.rs+' '+rsT).trim().slice(0,160);return}
-  /* sheet rules: no reason → leave out; no stop and no start → leave out; blank stop → 00:00 (day start) */
-  if(!/[a-z]{2}/i.test(rsT)||(vs==null&&ve==null)){last=null;return}
+  if(/STOPPAGE/.test(up)&&!/\d{1,2}[:.]\d{2}/.test(up))return;
+  var fx=function(re){for(var i=0;i<r.w.length;i++){var u=r.w[i].t.toUpperCase().replace(/[^A-Z]/g,'');if(re.test(u))return i}return-1};
+  var iFr=fx(/^FRE?Q/),iSt=fx(/^STOP$/),iSn=fx(/^START/),iDu=fx(/^DUR/),iRs=fx(/^REAS/),iHd=fx(/^HEAD/),nk=[iFr,iSt,iSn,iDu,iRs,iHd].filter(function(k){return k>=0}).length;
+  if(nk>=2){
+   var first=Math.min.apply(null,[iFr,iSt,iSn,iDu,iRs,iHd].filter(function(k){return k>=0})),nm=r.w.slice(0,first).map(function(w){return w.t}).join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim(),sid=/[A-Z]{3}/.test(nm)?secFromText(nm):null;
+   saw=true;cur=sid||null;unk=sid?'':nm;lost=false;last=null;if(!sid&&/[A-Z]{3}/.test(nm))skipped.push(nm);
+   var X=function(k){return k>=0?r.w[k].x0:null};
+   if(X(iSt)!=null&&X(iSn)!=null&&X(iDu)!=null&&X(iRs)!=null)cb={st:X(iSt)-25,sn:X(iSn)-25,du:X(iDu)-25,rs:Math.min(X(iRs)-20,r.w[iDu].x1+15),hd:X(iHd)!=null?X(iHd)-Math.max(30,r.w[iHd].x1-r.w[iHd].x0):X(iRs)+350};
+   return}
+  if(/\bTOTAL\b/.test(up)){last=null;lost=true;return}
+  var hasT=/\d{1,2}\s*[:.;]\s*\d{2}/.test(t);
+  /* where is this row's section: the last header; after a TOTAL with no new header seen, the section is asked (red box) */
+  var sec=lost?null:cur,note='';
+  if(saw&&!cur&&unk&&!lost)note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.';
+  var vs=null,ve=null,vd=null,rsT='',hdT='';
+  if(cb){var st=[],sn=[],du=[],rs=[],hd=[];
+   r.w.forEach(function(w){var x=w.x0;if(x>=cb.hd)hd.push(w.t);else if(x>=cb.rs)rs.push(w.t);else if(x>=cb.du)du.push(w.t);else if(x>=cb.sn)sn.push(w.t);else if(x>=cb.st)st.push(w.t)});
+   var T=function(a){return a.length?asTm(a.join('')):null};vs=T(st);ve=T(sn);vd=T(du);rsT=rs.join(' ').replace(/\s+/g,' ').trim();hdT=hd.join(' ').trim()}
+  /* 3. a reason that runs onto the next line (no times): add it to the row above */
+  if(vs==null&&ve==null&&vd==null&&!hasT){if(last&&/[a-z]{3}/i.test(rsT||t))last.rs=(last.rs+' '+(rsT||t)).replace(/\s+/g,' ').trim().slice(0,160);return}
+  /* 4. a row with times is never dropped: if the columns did not fit, read it in order (times, then reason) */
+  if(vs==null&&ve==null&&hasT){var p1=parseSheet(t).rows[0];if(!p1){last=null;return}vs=p1.stM;ve=p1.enM;rsT=p1.rs;hdT=hdT||p1.dp}
+  if(hdT&&(hdT.split(' ').length>2||/[a-z]{4}/.test(hdT)&&!matchDept(hdT))){rsT=(rsT+' '+hdT).trim();hdT=''}
+  if(!/[a-z]{2}/i.test(rsT)){last=null;return}
+  if(vs==null&&ve==null){last=null;return}
   if(vs==null)vs=0;if(ve==null&&vd!=null)ve=(vs+vd)%1440;
-  var hdT=hd.join(' ').trim(),dp=hdT?(matchDept(hdT)||(/[a-z]{2}/i.test(hdT)?hdT.toUpperCase().slice(0,20):'')):'';
-  var row={sec:cur,stM:vs,enM:ve,rs:rsT.slice(0,120),dp:dp,ty:'stop',eq:'',ok:true};out.push(row);last=row});
+  var dp=hdT?(matchDept(hdT)||(/[a-z]{2}/i.test(hdT)?hdT.toUpperCase().slice(0,20):'')):'';
+  var row={sec:sec,stM:vs,enM:ve,rs:cleanRs(rsT)||rsT.slice(0,120),dp:dp,ty:'stop',eq:'',ok:!note};if(note)row.note=note;out.push(row);last=row});
  return saw?{date:date,rows:out,skipped:skipped,cols:true}:null}
 function cleanRs(t){var W=String(t||'').replace(/[^\w\s\/&.,\-+#]/g,' ').split(/\s+/).filter(Boolean),ok=/^(at|to|of|in|on|is|by|no|up|or|an|as|be|it|we|&|\+|L\/S|DP|ID|FD|PA|OK|BC\d*)$/i,j=function(w){return w.length<=2&&!ok.test(w)&&!/^\d+$/.test(w)};
  for(var i=0;i<W.length;i++){var n=0;for(var k=i;k<Math.min(W.length,i+3);k++)if(j(W[k]))n++;if(n>=2){W=W.slice(0,i);break}}return W.join(' ').trim()}

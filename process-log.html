@@ -90,6 +90,16 @@ label.f>input,label.f>select,label.f>textarea{margin-top:3px;color:var(--ink);fo
 .pr2{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}.lb{display:block;font-size:10.5px;font-weight:800;color:var(--mut);text-align:center}.lb span{display:block}
 .cin{width:100%;padding:8px 6px!important;font-size:14px!important;border-radius:8px!important;text-align:center}.cin.bad{border-color:var(--alb)!important;background:var(--al)!important}
 .ibtn.sm{width:28px;height:30px;font-size:12px;flex:none}.star{border:0;background:none;font-size:22px;color:#f59e0b;width:28px;padding:0;flex:none}
+.lgrid1{display:grid;gap:10px}@media(min-width:760px){.lgrid1{grid-template-columns:1fr 1fr}}
+.lcard{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0;box-shadow:var(--sh);overflow:hidden;position:relative}.lcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(var(--acc),var(--acc2))}
+.lc1{display:flex;align-items:center;gap:10px;padding:14px 12px 12px 16px}.lc1 .sic{font-size:26px}.lcn{flex:1;min-width:0}.lcn b{display:block;font-size:16.5px;letter-spacing:.04em}.lcn small{color:var(--mut);font-size:12px}.chev{font-size:26px;color:var(--mut)}
+.lcf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--inp);border-top:1px solid var(--line);padding:8px 12px 8px 16px;font-size:12.5px;color:var(--mut)}.lcf b{color:var(--ink)}.lcf span{margin-left:auto}
+.kpi.k5{grid-template-columns:repeat(5,1fr);gap:5px}.kpi.k5 div{padding:8px 2px}.kpi.k5 b{font-size:15px}.kpi.k5 small{font-size:9.5px}
+.fcline{background:var(--wa);color:var(--wat);border-radius:10px;padding:7px 10px;font-size:13px;margin:-4px 0 12px}
+.sti.feed{border-left-color:var(--wab)}.tyl{display:inline-block;font-size:10.5px;font-weight:800;background:var(--wa);color:var(--wat);border-radius:6px;padding:1px 6px;margin-bottom:3px}.sv .fc{background:var(--wa);color:var(--wat)}
+.tyb{display:flex;gap:6px;flex-wrap:wrap}.tyb label{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;border:1px solid var(--line);border-radius:20px;padding:6px 10px;background:var(--card)}.tyb input{width:18px;height:18px}
+.scr{border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;display:grid;gap:5px}.scr.off{opacity:.45}.scr input,.scr select{padding:8px!important;font-size:14px!important}.g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px}.miss{border-color:var(--alb)!important;background:var(--al)!important}
+.pbar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
 .sticky-save{position:sticky;bottom:0;z-index:5}
 @media(max-width:759px){.sticky-save{bottom:76px}}
 .lock{background:var(--wa);color:var(--wat);border:1px solid var(--wab);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
@@ -149,7 +159,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:3px;color:var(--ink);fo
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.11';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-03.12';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -316,18 +326,17 @@ function noSecs(v){v.innerHTML='<div>'+lockBox()+'<div class="card empty"><div c
 function backBar(title,sub,id){return'<div class="back"><button class="btn s" id="'+id+'">← BACK</button><div style="flex:1;min-width:0"><b>'+esc(title.toUpperCase())+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div></div>'}
 function vLog(v){var secs=S.cfg.secs||[];if(!secs.length)return noSecs(v);
  var s=secs.filter(function(z){return z.id===S.logSec})[0];if(!s){S.logSec=null;return logHome(v,secs)}logSection(v,s)}
-function logHome(v,secs){var h='<div>'+lockBox()+'<div class="sgrid">';
+function logHome(v,secs){var h='<div>'+lockBox()+'<div class="lgrid1">';
  secs.forEach(function(s){var prs=prsOf(s),typed=prs.filter(function(p){return num(S.draft[p.id])!=null}).length,last=secLast(s),al=secAlarms(s,last);
-  h+='<button class="scard" data-ls="'+s.id+'"><span class="sic">🏭</span><b>'+esc(s.name.toUpperCase())+'</b><span class="meta">'+prs.length+' rows</span>'
-   +'<span class="meta">'+(last?'🕒 Last '+whenTxt(last.ts)+'<br>👷 '+esc(last.nm):'No entry yet')+'</span>'
-   +'<span class="bdgs">'+(typed?'<i class="bdg wa">✏️ '+typed+' typed</i>':'')+(al?'<i class="bdg al">🔴 '+al+'</i>':'')+'</span></button>'});
- h+='</div><div class="mut" style="text-align:center;margin-top:10px">Tap a section to fill its readings.</div></div>';v.innerHTML=h;
+  h+='<button class="lcard" data-ls="'+s.id+'"><span class="lc1"><span class="sic">🏭</span><span class="lcn"><b>'+esc(s.name.toUpperCase())+'</b><small>'+prs.length+' rows</small></span><span class="bdgs">'+(typed?'<i class="bdg wa">✏️ '+typed+' typed</i>':'')+(al?'<i class="bdg al">🔴 '+al+'</i>':'')+'</span><span class="chev">›</span></span>'
+   +'<span class="lcf">'+(last?'👷 Submitted by <b>'+esc(last.nm)+'</b><span>🕒 '+whenTxt(last.ts)+'</span>':'<i>No entry yet</i>')+'</span></button>'});
+ h+='</div></div>';v.innerHTML=h;
  v.querySelectorAll('[data-ls]').forEach(function(b){b.onclick=function(){S.logSec=b.getAttribute('data-ls');renderView();window.scrollTo(0,0)}})}
 function logSection(v,s){var prs=prsOf(s),last=secLast(s);
  var h='<div>'+lockBox()+backBar(s.name,prs.length+' rows'+(last?' · Last entry '+whenTxt(last.ts):''),'lbk')+'<div class="card" style="padding:8px"><table class="lt grid"><thead><tr><th>PARAMETER</th><th style="width:116px;text-align:center">VALUE</th></tr></thead><tbody>';
  if(!prs.length)h+='<tr><td colspan="2" class="mut" style="padding:10px">No rows in this section.</td></tr>';
  prs.forEach(function(p){var dv=S.draft[p.id]!=null?S.draft[p.id]:'',n=num(dv),c=st(p,n),lv=lastVal(p.id);
-  h+='<tr><td class="pn"><b>'+esc(p.name)+'</b><small>'+esc(p.unit||'')+'</small><div class="lim">'+(isMgr()?(limText(p)||'No limits'):'')+(lv?(isMgr()?' · ':'')+'Last '+esc(fmtV(lv.v,p.dec))+' at '+whenTxt(lv.ts):'')+'</div></td><td style="width:108px"><input class="vin '+(c?'c-'+c:'')+'" style="'+cst(p,c)+'" id="v_'+p.id+'" data-p="'+p.id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(dv)+'" placeholder="—"'+(canWrite()?'':' disabled')+'></td></tr>'});
+  h+='<tr><td class="pn"><b>'+esc(p.name)+'</b><small>'+esc(p.unit||'')+'</small><div class="lim">'+(lv?'Last '+esc(fmtV(lv.v,p.dec))+' at '+whenTxt(lv.ts):'')+'</div></td><td style="width:108px"><input class="vin '+(c?'c-'+c:'')+'" style="'+cst(p,c)+'" id="v_'+p.id+'" data-p="'+p.id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(dv)+'" placeholder="—"'+(canWrite()?'':' disabled')+'></td></tr>'});
  var cnt=prs.filter(function(p){return num(S.draft[p.id])!=null}).length;
  h+='</tbody></table></div><div class="card"><h3>👷 ENTRY DETAILS</h3><div class="grid2"><label class="f" style="margin-top:0">Engineer name<input type="text" id="en" maxlength="60" value="'+esc(S.draft._en!=null?S.draft._en:tcase(S.me.name))+'"></label><label class="f" style="margin-top:0">Time stamp<input type="'+(isMgr()?'datetime-local':'text')+'" id="ets" '+(isMgr()?'value="'+esc(S.draft._ts||'')+'"':'value="Automatic" disabled')+'></label></div>'+(isMgr()?'<div class="mut" style="margin-top:3px">Leave the time empty to use the time of saving.</div>':'')
  +'<label class="f">Remarks<textarea id="erm" maxlength="500" placeholder="Shift notes, trips, actions taken…">'+esc((S.draft._rmS||{})[s.id]||'')+'</textarea></label></div>'
@@ -609,32 +618,33 @@ function stpRange(){var D=S.stopF,now=Date.now(),d=new Date();if(D.per==='today'
 async function stpGet(from,to){var lo=S.stpFrom||Infinity;if(from>=lo)return S.stp.filter(function(x){return x.st>=from&&x.st<to});
  var k='stp_'+from+'_'+to;if(S.cache[k])return S.cache[k];var q=await P(S.code).collection('stp').where('st','>=',from).where('st','<',to).orderBy('st','desc').limit(5000).get();var r=q.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.cache[k]=r;return r}
 /* MTBF = (period hours - downtime) / number of stoppages ; MTTR = downtime / number of stoppages */
-function relStat(list,span,now){var n=list.length,d=0;list.forEach(function(x){d+=stpDur(x,now)});return{n:n,d:d,mttr:n?d/n:null,mtbf:n?Math.max(0,span-d)/n:null}}
+function isFeed(x){return x.ty==='feed'}
+function relStat(list,span,now){var st_=list.filter(function(x){return!isFeed(x)}),fc=list.filter(isFeed),n=st_.length,d=0,fd=0;st_.forEach(function(x){d+=stpDur(x,now)});fc.forEach(function(x){fd+=stpDur(x,now)});var run=Math.max(0,span-d);return{n:n,d:d,fn:fc.length,fd:fd,run:run,rp:span?Math.round(run*1000/span)/10:null,mttr:n?d/n:null,mtbf:n?run/n:null}}
 function cap1(t){return String(t||'').trim().replace(/\s+/g,' ').replace(/(^|\s)([a-z])/g,function(a,b,c){return b+c.toUpperCase()})}
 function grpStat(rows,f,span,now){var m={},nm={};rows.forEach(function(x){var k0=f(x);if(!k0)return;var k=k0.toLowerCase();if(!nm[k])nm[k]=k0;(m[k]=m[k]||[]).push(x)});return Object.keys(m).map(function(k){var s=relStat(m[k],span,now);s.k=nm[k];s.dp=Object.keys(m[k].reduce(function(a,x){a[x.dp]=1;return a},{})).join(', ');return s}).sort(function(a,b){return b.n-a.n||b.d-a.d})}
-function statList(title,arr,opt){opt=opt||{};if(!arr.length)return'';return'<div class="card"><h3>'+title+'</h3>'+arr.map(function(x){return'<div class="srow"><div class="sn"><b>'+esc(x.k)+'</b>'+(opt.dp&&x.dp?'<small>'+esc(x.dp)+'</small>':'')+'</div><div class="sv"><span>FREQ<b>'+x.n+'</b></span><span>DOWN<b>'+fDur(x.d)+'</b></span>'+(opt.mt?'<span>MTTR<b>'+fDur(x.mttr)+'</b></span><span>MTBF<b>'+fDur(x.mtbf)+'</b></span>':'')+'</div></div>'}).join('')+'<div class="mut" style="margin-top:6px;font-size:11.5px">'+(opt.mt?'Times in h:mm. MTBF = (period − downtime) ÷ Freq. MTTR = downtime ÷ Freq.':'Times in h:mm.')+'</div></div>'}
-function stpItem(x,showSec,now){return'<div class="sti" data-sr="'+x.id+'"><div class="st1"><span>⏹ '+whenTxt(x.st)+'</span><span>▶ '+(x.en?whenTxt(x.en):'<b style="color:var(--alb)">RUNNING</b>')+'</span><b class="'+(x.en?'':'ldur')+'" data-st="'+x.st+'">'+fDur(stpDur(x,now))+'</b></div><div class="st2">'+(showSec?'<i>🏭 '+esc(secName(x.sec,x.secN))+'</i>':'')+(x.eq?'<i>⚙️ '+esc(x.eq)+'</i>':'')+'<i>🛠 '+esc(x.dp)+'</i><i>👷 '+esc(x.nm)+'</i></div><div class="st3">'+esc(x.rs)+'</div></div>'}
+function statList(title,arr,opt){opt=opt||{};if(!arr.length)return'';return'<div class="card"><h3>'+title+'</h3>'+arr.map(function(x){return'<div class="srow"><div class="sn"><b>'+esc(x.k)+'</b>'+(opt.dp&&x.dp?'<small>'+esc(x.dp)+'</small>':'')+'</div><div class="sv"><span>FREQ<b>'+x.n+'</b></span><span>DOWN<b>'+fDur(x.d)+'</b></span>'+(x.fn?'<span class="fc">FEED CUT<b>'+x.fn+'</b></span>':'')+(opt.mt?'<span>MTTR<b>'+fDur(x.mttr)+'</b></span><span>MTBF<b>'+fDur(x.mtbf)+'</b></span>':'')+'</div></div>'}).join('')+'<div class="mut" style="margin-top:6px;font-size:11.5px">'+(opt.mt?'Times in h:mm. Freq and Down count stoppages only (feed cuts separate). MTBF = running time ÷ Freq. MTTR = downtime ÷ Freq.':'Times in h:mm.')+'</div></div>'}
+function stpItem(x,showSec,now){return'<div class="sti'+(isFeed(x)?' feed':'')+'" data-sr="'+x.id+'">'+(isFeed(x)?'<span class="tyl">⚠️ FEED CUT</span>':'')+'<div class="st1"><span>⏹ '+whenTxt(x.st)+'</span><span>▶ '+(x.en?whenTxt(x.en):'<b style="color:var(--alb)">RUNNING</b>')+'</span><b class="'+(x.en?'':'ldur')+'" data-st="'+x.st+'">'+fDur(stpDur(x,now))+'</b></div><div class="st2">'+(showSec?'<i>🏭 '+esc(secName(x.sec,x.secN))+'</i>':'')+(x.eq?'<i>⚙️ '+esc(x.eq)+'</i>':'')+'<i>🛠 '+esc(x.dp)+'</i><i>👷 '+esc(x.nm)+'</i></div><div class="st3">'+esc(x.rs)+'</div></div>'}
 var stpTick=0;
 function vStop(v){var D=S.stopF,secs=S.cfg.secs||[];clearInterval(stpTick);if(!secs.length)return noSecs(v);
  var sec=secs.filter(function(z){return z.id===S.stpSec})[0];if(!sec)S.stpSec=null;
  var h='<div>'+lockBox()+(sec?backBar(sec.name,'Stoppages','sbk'):'')
   +'<div class="chips" style="padding-bottom:6px">'+[['today','TODAY'],['7d','7 DAYS'],['mo','THIS MONTH'],['pm','LAST MONTH'],['yr','THIS YEAR'],['cu','CUSTOM']].map(function(o){return'<button class="chip '+(D.per===o[0]?'on':'')+'" data-sp="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>'
   +(D.per==='cu'?'<div class="grid2" style="margin-bottom:10px"><label class="f" style="margin-top:0">From<input type="date" id="sf1" value="'+esc(D.from||isoDay(Date.now()-29*86400000))+'"></label><label class="f" style="margin-top:0">To<input type="date" id="sf2" value="'+esc(D.to||isoDay(Date.now()))+'"></label></div>':'')
-  +'<button class="btn big stopbtn" id="nstp"'+(canWrite()?'':' disabled')+'>🛑 ADD STOPPAGE'+(sec?' · '+esc(sec.name.toUpperCase()):'')+'</button><div id="sout"><div class="empty">Loading…</div></div></div>';
+  +'<div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><button class="btn big stopbtn" id="nstp" style="flex:1;margin:0"'+(canWrite()?'':' disabled')+'>🛑 ADD STOPPAGE'+(sec?' · '+esc(sec.name.toUpperCase()):'')+'</button><button class="btn big" id="scn" style="width:auto;margin:0"'+(canWrite()?'':' disabled')+'>📷 SCAN</button></div><div id="sout"><div class="empty">Loading…</div></div></div>';
  v.innerHTML=h;
  if($('sbk'))$('sbk').onclick=function(){S.stpSec=null;renderView();window.scrollTo(0,0)};
- $('nstp').onclick=function(){stopModal(null,sec&&sec.id)};
+ $('nstp').onclick=function(){stopModal(null,sec&&sec.id)};$('scn').onclick=function(){scanStart(sec&&sec.id)};
  v.querySelectorAll('[data-sp]').forEach(function(b){b.onclick=function(){D.per=b.getAttribute('data-sp');vStop(v)}});
  if($('sf1'))$('sf1').onchange=function(){D.from=$('sf1').value;vStop(v)};if($('sf2'))$('sf2').onchange=function(){D.to=$('sf2').value;vStop(v)};
  var r=stpRange();stpGet(r[0],r[1]).then(function(rows){drawStops(rows,r,sec)}).catch(function(e){$('sout').innerHTML='<div class="card lock">'+esc(errMsg(e))+'</div>'})}
 function drawStops(all,r,sec){var o=$('sout');if(!o)return;var now=Date.now(),span=Math.max(3600000,Math.min(r[1],now)-r[0]),secs=S.cfg.secs||[];
  var ong=S.stp.filter(function(x){return!x.en&&(!sec||x.sec===sec.id)});var ids={};all.forEach(function(x){ids[x.id]=1});var rows=all.concat(ong.filter(function(x){return!ids[x.id]})).filter(function(x){return!sec||x.sec===sec.id}).sort(function(a,b){return b.st-a.st});
  var T=relStat(rows,span,now),h='';
- h+='<div class="kpi k4"><div style="border-color:var(--alb)"><b>'+T.n+'</b><small>FREQ</small></div><div><b>'+fDur(T.d)+'</b><small>DOWN h:mm</small></div><div><b>'+fDur(T.mttr)+'</b><small>MTTR</small></div><div><b>'+fDur(T.mtbf)+'</b><small>MTBF</small></div></div>';
+ h+='<div class="kpi k5"><div style="border-color:var(--alb)"><b>'+T.n+'</b><small>FREQ</small></div><div><b>'+fDur(T.d)+'</b><small>DOWN</small></div><div style="border-color:var(--okb)"><b>'+(T.rp==null?'-':T.rp+'%')+'</b><small>RUN '+fDur(T.run)+'</small></div><div><b>'+fDur(T.mtbf)+'</b><small>MTBF</small></div><div><b>'+fDur(T.mttr)+'</b><small>MTTR</small></div></div>'+(T.fn?'<div class="fcline">⚠️ Feed cut: <b>'+T.fn+'</b> times · <b>'+fDur(T.fd)+'</b> h:mm</div>':'');
  var run=rows.filter(function(x){return!x.en});
- if(run.length)h+='<div class="card" style="border-color:var(--alb)"><h3>🔴 RUNNING NOW ('+run.length+')</h3>'+run.map(function(x){return stpItem(x,!sec,now)+(canWrite()&&(isMgr()||x.by===S.user.uid)?'<button class="btn p big" data-run="'+x.id+'" style="margin:-2px 0 10px">▶ '+esc(secName(x.sec,x.secN).toUpperCase())+' STARTED NOW</button>':'')}).join('')+'</div>';
+ if(run.length)h+='<div class="card" style="border-color:var(--alb)"><h3>🔴 STOPPED NOW ('+run.length+')</h3>'+run.map(function(x){return stpItem(x,!sec,now)+(canWrite()&&(isMgr()||x.by===S.user.uid)?'<button class="btn p big" data-run="'+x.id+'" style="margin:-2px 0 10px">▶ '+(isFeed(x)?'FEED BACK ON':esc(secName(x.sec,x.secN).toUpperCase())+' STARTED NOW')+'</button>':'')}).join('')+'</div>';
  if(!sec){h+='<div class="sgrid">'+secs.map(function(s){var L=rows.filter(function(x){return x.sec===s.id}),st_=relStat(L,span,now),rn=L.filter(function(x){return!x.en}).length;
-   return'<button class="scard" data-ss="'+s.id+'"><span class="sic">🛑</span><b>'+esc(s.name.toUpperCase())+'</b><span class="sbig"><span>FREQ<b>'+st_.n+'</b></span><span>DOWN<b>'+fDur(st_.d)+'</b></span></span><span class="meta">MTBF '+fDur(st_.mtbf)+' · MTTR '+fDur(st_.mttr)+'</span><span class="bdgs">'+(rn?'<i class="bdg al">🔴 '+rn+' running</i>':'')+'</span></button>'}).join('')+'</div><div class="mut" style="text-align:center;margin:8px 0 12px">Tap a section for its stoppages, equipment-wise Freq and MTBF.</div>'}
+   return'<button class="scard" data-ss="'+s.id+'"><span class="sic">🛑</span><b>'+esc(s.name.toUpperCase())+'</b><span class="sbig"><span>FREQ<b>'+st_.n+'</b></span><span>DOWN<b>'+fDur(st_.d)+'</b></span><span>RUN<b style="color:var(--okb)">'+st_.rp+'%</b></span></span><span class="meta">Running '+fDur(st_.run)+' · MTBF '+fDur(st_.mtbf)+'</span>'+(st_.fn?'<span class="meta">⚠️ Feed cut '+st_.fn+' · '+fDur(st_.fd)+'</span>':'')+'<span class="bdgs">'+(rn?'<i class="bdg al">🔴 '+rn+' running</i>':'')+'</span></button>'}).join('')+'</div><div class="mut" style="text-align:center;margin:8px 0 12px">Tap a section for its stoppages, equipment-wise Freq and MTBF.</div>'}
  if(!rows.length){o.innerHTML=h+'<div class="card empty"><div class="e">✅</div>No stoppage in this period.</div>';bindStops(o,rows,r,sec);return}
  if(sec){h+=statList('⚙️ EQUIPMENT-WISE',grpStat(rows,function(x){return x.eq?cap1(x.eq):'(Not written)'},span,now),{mt:true});
   h+='<div class="card"><h3>🛑 STOPPAGES ('+rows.length+')<span class="sp"></span><button class="btn s" id="scsv">⬇ CSV</button></h3>'+rows.filter(function(x){return x.en}).map(function(x){return stpItem(x,false,now)}).join('')+'</div>';
@@ -653,27 +663,90 @@ function bindStops(o,rows,r,sec){var now=Date.now();
 function stopModal(x,secId){if(x===undefined)return;var nw=!x,secs=S.cfg.secs||[],can=canWrite()&&(nw||isMgr()||x.by===S.user.uid);x=x||{sec:secId||(secs[0]&&secs[0].id),st:Date.now(),en:0,rs:'',dp:'',eq:'',rem:'',nm:tcase(S.me.name)};
  var rsl={},eql={};S.stp.forEach(function(z){if(z.rs)rsl[cap1(z.rs)]=1;if(z.eq)eql[cap1(z.eq)]=1});
  var m=modal('<h2>🛑 '+(nw?'NEW STOPPAGE':'STOPPAGE')+'</h2><label class="f" style="margin-top:0">Section<select id="xs"'+(can?'':' disabled')+'>'+secs.map(function(s){return'<option value="'+s.id+'"'+(x.sec===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'</select></label>'
-  +'<label class="f">Equipment<input type="text" id="xeq" maxlength="60" list="eql" value="'+esc(x.eq||'')+'" placeholder="e.g. Kiln Main Drive, Coal Mill Fan, 362WF1"'+(can?'':' disabled')+'><datalist id="eql">'+Object.keys(eql).map(function(r){return'<option value="'+esc(r)+'">'}).join('')+'</datalist></label>'
+  +'<div style="margin-top:10px">'+tyBox('xty',x.ty)+'</div><label class="f">Equipment<input type="text" id="xeq" maxlength="60" list="eql" value="'+esc(x.eq||'')+'" placeholder="e.g. Kiln Main Drive, Coal Mill Fan, 362WF1"'+(can?'':' disabled')+'><datalist id="eql">'+Object.keys(eql).map(function(r){return'<option value="'+esc(r)+'">'}).join('')+'</datalist></label>'
   +'<div class="g2s"><label class="f">⏹ Stop time<input type="datetime-local" id="xst" value="'+dtLocal(x.st)+'"'+(can?'':' disabled')+'></label><label class="f">▶ Start time<input type="datetime-local" id="xen" value="'+(x.en?dtLocal(x.en):'')+'"'+(can?'':' disabled')+'></label></div>'
   +'<div class="mut" style="margin-top:4px">Leave Start time empty while it is still stopped. Tap ▶ STARTED later.</div>'
   +'<div class="kpi" style="margin:10px 0 0;grid-template-columns:1fr"><div><b id="xdur">-</b><small>DURATION (AUTO)</small></div></div>'
   +'<label class="f">Reason<input type="text" id="xrs" maxlength="120" list="rsl" value="'+esc(x.rs)+'" placeholder="e.g. Bag filter DP high, Belt slip"'+(can?'':' disabled')+'><datalist id="rsl">'+Object.keys(rsl).map(function(r){return'<option value="'+esc(r)+'">'}).join('')+'</datalist></label>'
-  +'<label class="f">Department</label><div class="dps" id="xdp">'+DEPTS.map(function(d){return'<button class="chip '+(x.dp===d?'on':'')+'" data-dp="'+d+'"'+(can?'':' disabled')+'>'+d.toUpperCase()+'</button>'}).join('')+'</div>'
+  +'<label class="f">Department / Head</label>'+deptSel('xdp',x.dp)
   +'<label class="f">Remarks (optional)<textarea id="xrm" maxlength="500"'+(can?'':' disabled')+'>'+esc(x.rem||'')+'</textarea></label>'
   +'<label class="f">Engineer name<input type="text" id="xnm" maxlength="60" value="'+esc(x.nm||'')+'"'+(can?'':' disabled')+'></label>'
   +(x.eb?'<div class="mut" style="margin-top:4px">Edited by '+esc(x.eb)+(x.upd?' · '+fDT(x.upd):'')+'</div>':'')
   +'<div class="row" style="margin-top:12px">'+(!nw&&!S.view&&(isMgr()||(x.by===S.user.uid&&x.ts>Date.now()-86400000))?'<button class="btn d" id="xdl">🗑</button>':'')+'<button class="btn" data-x style="flex:1">'+(can?'CANCEL':'CLOSE')+'</button>'+(can?'<button class="btn p" id="xsv" style="flex:2">💾 SAVE</button>':'')+'</div>');
- var dp=x.dp;m.querySelectorAll('[data-dp]').forEach(function(b){b.onclick=function(){dp=b.getAttribute('data-dp');m.querySelectorAll('[data-dp]').forEach(function(c){c.classList.toggle('on',c===b)})}});
+ bindTy(m);bindDept(m);if(!can)m.querySelectorAll('.tyb input,select.dsel').forEach(function(e){e.disabled=true});
  var dur=function(){var a=new Date($('xst').value).getTime(),b=$('xen').value?new Date($('xen').value).getTime():Date.now();var e=$('xdur');if(!isFinite(a)){e.textContent='-';return}var d=b-a;e.textContent=d<0?'Start is before Stop':fDurW(d)+($('xen').value?'':' (running)');e.style.color=d<0?'var(--alb)':''};
  dur();$('xst').oninput=dur;$('xen').oninput=dur;
  if($('xdl'))$('xdl').onclick=function(){if(!confirm('Delete this stoppage entry? This cannot be undone.'))return;P(S.code).collection('stp').doc(x.id).delete().then(function(){m.remove();S.cache={};toast('Deleted')}).catch(function(e){toast(errMsg(e),5000)})};
  if($('xsv'))$('xsv').onclick=function(){var a=new Date($('xst').value).getTime(),b=$('xen').value?new Date($('xen').value).getTime():0,rs=$('xrs').value.trim(),nm=tcase($('xnm').value)||tcase(S.me.name);
   if(!isFinite(a))return toast('Fill the Stop time');if(a>Date.now()+600000)return toast('Stop time cannot be in the future');if(b&&b<=a)return toast('Start time must be after Stop time');if(b>Date.now()+600000)return toast('Start time cannot be in the future');
-  if(!rs)return toast('Write the reason');if(!dp)return toast('Choose the department');var sid=$('xs').value;
-  var doc={sec:sid,secN:secName(sid).slice(0,40),eq:cap1($('xeq').value).slice(0,60),st:a,en:b||0,rs:rs.slice(0,120),dp:dp,rem:String($('xrm').value||'').slice(0,500),nm:nm.slice(0,60),by:nw?S.user.uid:x.by,ts:nw?Date.now():x.ts};
+  var dp=$('xdp').value;if(!rs)return toast('Write the reason');if(!dp||dp==='__new')return toast('Choose the department');var sid=$('xs').value;
+  var doc={sec:sid,secN:secName(sid).slice(0,40),eq:cap1($('xeq').value).slice(0,60),ty:tyVal(m),st:a,en:b||0,rs:rs.slice(0,120),dp:dp,rem:String($('xrm').value||'').slice(0,500),nm:nm.slice(0,60),by:nw?S.user.uid:x.by,ts:nw?Date.now():x.ts};
   if(!nw){doc.upd=Date.now();doc.eb=tcase(S.me.name).slice(0,60)}
   var ref=nw?P(S.code).collection('stp').doc():P(S.code).collection('stp').doc(x.id);var fin=false,done=function(){if(fin)return;fin=true;m.remove();S.cache={};toast(nw?'Stoppage saved':'Stoppage updated')};
   var t=setTimeout(done,2500);ref.set(doc).then(function(){clearTimeout(t);done()}).catch(function(e){clearTimeout(t);toast(errMsg(e),6000)})}}
+
+/* ---------- SCAN a stoppage sheet photo (free reader on the phone, nothing uploaded) ---------- */
+function imgEl(file){return new Promise(function(ok,no){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){ok(i)};i.onerror=no;i.src=u})}
+/* photo of a monitor: grey, stretch contrast, light blur hides the screen pixel pattern */
+function prepImg(img,T){var sc=T/Math.max(img.naturalWidth,img.naturalHeight),w=Math.round(img.naturalWidth*sc),h=Math.round(img.naturalHeight*sc),c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,w,h);
+ var d=x.getImageData(0,0,w,h),a=d.data,H=new Uint32Array(256),i;for(i=0;i<a.length;i+=4){var g=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000|0;a[i]=g;H[g]++}
+ var n=w*h,lo=0,hi=255,s0=0;while(lo<255&&s0+H[lo]<n*.02){s0+=H[lo];lo++}s0=0;while(hi>0&&s0+H[hi]<n*.02){s0+=H[hi];hi--}if(hi<=lo+8){lo=0;hi=255}
+ var k=255/(hi-lo);for(i=0;i<a.length;i+=4){var v=Math.max(0,Math.min(255,((a[i]-lo)*k)|0));a[i]=a[i+1]=a[i+2]=v}x.putImageData(d,0,0);
+ var c2=document.createElement('canvas');c2.width=w;c2.height=h;var y=c2.getContext('2d');y.filter='blur('+(w*.00045).toFixed(2)+'px)';y.drawImage(c,0,0);return c2}
+async function ocrRead(canvas,prog){if(!window.Tesseract)await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+ var w=await Tesseract.createWorker('eng',1,{langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int',logger:function(m){if(m.status==='recognizing text')prog(m.progress)}});
+ try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});var r=await w.recognize(canvas);return r.data.text||''}finally{await w.terminate()}}
+function deptList(){var m={};DEPTS.forEach(function(d){m[d]=1});(S.stp||[]).forEach(function(x){if(x.dp)m[x.dp]=1});(S.cfg.depts||[]).forEach(function(d){m[d]=1});return Object.keys(m)}
+function matchDept(w){var u=String(w||'').toUpperCase().replace(/[^A-Z&]/g,'');if(!u)return'';var A={MECH:'Mechanical',MECHANICAL:'Mechanical',MECHL:'Mechanical',ELEC:'Electrical',ELECT:'Electrical',ELECTRICAL:'Electrical',ELE:'Electrical',INST:'Instrumentation','I&C':'Instrumentation','C&I':'Instrumentation',INSTRUMENTATION:'Instrumentation',PROC:'Process',PROCESS:'Process',PROD:'Production',PRODUCTION:'Production',OPRN:'Production',OPS:'Production',POWER:'Power Failure',PWR:'Power Failure',GRID:'Power Failure',QC:'Quality',QUALITY:'Quality'};if(A[u])return A[u];
+ var hit=deptList().filter(function(d){return d.toUpperCase().replace(/[^A-Z&]/g,'')===u})[0];if(hit)return hit;return /^[A-Z&]{2,6}$/.test(String(w).trim())?String(w).trim():''}
+function secFromText(up){var t=up.replace(/[^A-Z0-9]/g,''),best=null;(S.cfg.secs||[]).forEach(function(s){var n=s.name.toUpperCase().replace(/[^A-Z0-9]/g,'');if(n&&t.indexOf(n)>=0&&(!best||n.length>best.n))best={id:s.id,n:n.length}});return best&&best.id}
+function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()}).filter(Boolean),hi=-1;L.forEach(function(l,i){if(hi<0&&/STOP+A?G?E?\s*SHEET|STOPPAGE\s*(SHEET|REPORT)/i.test(l))hi=i});if(hi>=0)L=L.slice(hi+1);
+ var date=null,cur=null,out=[],last=null;
+ L.forEach(function(l){var up=l.toUpperCase();
+  var dm=l.match(/(\d{1,2})\s*[.\/\-]+\s*(\d{1,2})\s*[.\/\-]+\s*(\d{2,4})/);if(dm&&!date){var y=+dm[3];if(y<100)y+=2000;if(+dm[2]>=1&&+dm[2]<=12)date=new Date(y,dm[2]-1,+dm[1]).getTime();return}
+  if(/\bTOTAL\b/.test(up))return;
+  var heads=(up.match(/FREQ|STOP|START|DURATION|REASON|HEAD|REMARK/g)||[]).length;
+  if(heads>=2){var sid=secFromText(up.split(/FREQ|STOP/)[0]);cur=sid||null;last=null;return}
+  var times=[],rest=l.replace(/(\d{1,2})\s*[:;.]\s*(\d{2})(?![\d])/g,function(m,h,mm){if(+h<48&&+mm<60){times.push((+h)*60+(+mm));return' '}return m});
+  rest=rest.replace(/[|_~\[\]{}]+/g,' ').replace(/^\s*\d{1,2}\s+(?=\S)/,'').replace(/\s+/g,' ').trim();
+  if(!times.length){if(last&&rest.length>3&&/[a-z]{3}/i.test(rest)&&!/LINE\s*\d/i.test(rest))last.rs=(last.rs+' '+rest).trim();return}
+  if(!/[a-z]{2}/i.test(rest)&&times.every(function(t){return t===0}))return;
+  var stM=null,enM=null,du=null;
+  if(times.length>=3){stM=times[0];enM=times[1];du=times[2]}else if(times.length===2){enM=times[0];du=times[1];stM=Math.max(0,enM-du)}else{du=times[0];stM=0;enM=du}
+  if(!du&&!rest)return;
+  var w=rest.split(' '),dp='';if(w.length>1){var m=matchDept(w[w.length-1]);if(m){dp=m;w.pop()}}
+  var row={sec:cur,stM:stM,enM:enM,rs:w.join(' ').replace(/^[^A-Za-z0-9]+/,''),dp:dp,ty:'stop',eq:'',ok:true};out.push(row);last=row});
+ return{date:date,rows:out}}
+function hm(m){return p2(Math.floor(m/60)%24)+':'+p2(m%60)}
+function scanStart(secId){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.onchange=function(){if(inp.files&&inp.files[0])scanFile(inp.files[0],secId)};inp.click()}
+async function scanFile(file,secId){var m=modal('<h2>📷 READING THE SHEET…</h2><div class="mut" id="scs">Getting the photo ready…</div><div class="pbar"><i id="scp"></i></div><div class="mut" style="margin-top:8px">The first scan needs internet to load the reader (about 10 MB, once). Nothing is uploaded: the photo is read on this phone.</div><button class="btn" data-x style="width:100%;margin-top:12px">CANCEL</button>','scm');
+ try{var im=await imgEl(file);if(!document.getElementById('scm'))return;$('scs').textContent='Reading the text…';var t=await ocrRead(prepImg(im,3400),function(p){var e=$('scp');if(e)e.style.width=Math.round(p*100)+'%'});if(!document.getElementById('scm'))return;m.remove();
+  var r=parseSheet(t);if(secId)r.rows.forEach(function(x){if(!x.sec)x.sec=secId});scanReview(r,t)}
+ catch(e){var s=$('scs');if(s)s.innerHTML='<b style="color:var(--alb)">Could not read this photo.</b> Check the internet (first time) and take a straight, close photo of the sheet.'}}
+function scanReview(r,raw){var secs=S.cfg.secs||[],day=isoDay(r.date||Date.now()),deps=deptList();
+ var rowH=function(x,i){return'<div class="scr'+(x.ok?'':' off')+'" data-i="'+i+'"><div class="row" style="flex-wrap:nowrap"><label class="row" style="gap:6px;font-weight:800;flex:1"><input type="checkbox" class="sok" '+(x.ok?'checked':'')+' style="width:20px;height:20px"> ROW '+(i+1)+'</label>'+tyBox('t'+i,x.ty)+'</div>'
+  +'<div class="g3"><select class="ssec"><option value="">Section?</option>'+secs.map(function(s){return'<option value="'+s.id+'"'+(x.sec===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'</select><input type="time" class="sst" value="'+(x.stM!=null?hm(x.stM):'')+'"><input type="time" class="sen" value="'+(x.enM!=null?hm(x.enM):'')+'"></div>'
+  +'<input type="text" class="srs" maxlength="120" value="'+esc(x.rs)+'" placeholder="Reason">'
+  +'<div class="g2s" style="margin-top:4px"><input type="text" class="seq" maxlength="60" value="'+esc(x.eq)+'" placeholder="Equipment (optional)">'+deptSel('d'+i,x.dp,deps)+'</div></div>'};
+ var m=modal('<h2>📷 CHECK THE SCANNED STOPPAGES</h2><div class="mut">'+r.rows.length+' row(s) read. Fix anything wrong, fill the missing boxes (red), untick rows you do not want, then SAVE ALL. If there was no stop time, the day start (00:00) is used.</div><label class="f">Date of the sheet<input type="date" id="sdy" value="'+day+'"></label><div id="srows">'+(r.rows.length?r.rows.map(rowH).join(''):'<div class="lock" style="margin-top:8px">No stoppage rows found. Take a closer, straighter photo of the sheet, or add them by hand.</div>')+'</div>'
+  +'<details style="margin-top:8px"><summary class="mut">Text the reader saw</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:200px;overflow:auto">'+esc(raw)+'</pre></details>'
+  +'<div class="row" style="margin-top:12px;position:sticky;bottom:0;background:var(--card);padding-top:6px"><button class="btn" data-x style="flex:1">CANCEL</button><button class="btn p" id="ssall" style="flex:2"'+(r.rows.length&&canWrite()?'':' disabled')+'>💾 SAVE ALL</button></div>');
+ bindTy(m);bindDept(m);
+ var check=function(){var bad=0;m.querySelectorAll('.scr').forEach(function(e){var on=e.querySelector('.sok').checked;e.classList.toggle('off',!on);[['.ssec',function(v){return v}],['.sen',function(v){return v}],['.srs',function(v){return v.trim()}],['select.dsel',function(v){return v}]].forEach(function(q){var f=e.querySelector(q[0]),miss=on&&!q[1](f.value);f.classList.toggle('miss',miss);if(miss)bad++})});return bad};
+ m.addEventListener('input',check);m.addEventListener('change',check);check();
+ if($('ssall'))$('ssall').onclick=function(){if(check())return toast('Fill the red boxes or untick those rows',3500);var d0=fromIso($('sdy').value||isoDay(Date.now())),docs=[];
+  m.querySelectorAll('.scr').forEach(function(e){if(!e.querySelector('.sok').checked)return;var tm=function(v){var a=String(v||'').split(':');return a.length===2?(+a[0])*60+(+a[1]):null};var a=tm(e.querySelector('.sst').value),b=tm(e.querySelector('.sen').value);if(a==null)a=0;
+   var st=d0+a*60000,en=d0+b*60000;if(en<=st)en+=86400000;var sid=e.querySelector('.ssec').value;
+   docs.push({sec:sid,secN:secName(sid).slice(0,40),eq:cap1(e.querySelector('.seq').value).slice(0,60),ty:tyVal(e),st:st,en:Math.min(en,Date.now()),rs:e.querySelector('.srs').value.trim().slice(0,120),dp:e.querySelector('select.dsel').value.slice(0,30),rem:'Scanned',nm:tcase(S.me.name).slice(0,60),by:S.user.uid,ts:Date.now()})});
+  if(!docs.length)return toast('No row ticked');var bad=docs.filter(function(x){return x.en<=x.st||x.st>Date.now()}).length;if(bad)return toast('A row has a time in the future. Check the date and times.',4000);
+  var b=CL.db.batch();docs.forEach(function(x){b.set(P(S.code).collection('stp').doc(),x)});var fin=false,done=function(){if(fin)return;fin=true;m.remove();S.cache={};toast(docs.length+' stoppage(s) saved');renderView()};
+  var t=setTimeout(done,3000);b.commit().then(function(){clearTimeout(t);done()}).catch(function(e){clearTimeout(t);toast(errMsg(e),6000)})}}
+/* type: one tick only (Stoppage or Feed cut) */
+function tyBox(id,ty){ty=ty==='feed'?'feed':'stop';return'<span class="tyb" data-ty="'+id+'"><label><input type="checkbox" value="stop" '+(ty==='stop'?'checked':'')+'> 🛑 Stoppage</label><label><input type="checkbox" value="feed" '+(ty==='feed'?'checked':'')+'> ⚠️ Feed cut</label></span>'}
+function bindTy(root){root.querySelectorAll('.tyb').forEach(function(b){var cs=b.querySelectorAll('input');cs.forEach(function(c){c.onchange=function(){cs.forEach(function(o){o.checked=o===c})}})})}
+function tyVal(root){var c=root.querySelector('.tyb input:checked');return c&&c.value==='feed'?'feed':'stop'}
+function deptSel(id,cur,deps){deps=deps||deptList();if(cur&&deps.indexOf(cur)<0)deps=deps.concat([cur]);return'<select class="dsel" id="'+id+'"><option value="">Department?</option>'+deps.map(function(d){return'<option'+(d===cur?' selected':'')+'>'+esc(d)+'</option>'}).join('')+'<option value="__new">＋ New department…</option></select>'}
+function bindDept(root){root.querySelectorAll('select.dsel').forEach(function(s){s.addEventListener('change',function(){if(s.value!=='__new')return;var n=cap1(prompt('New department / head name (e.g. NRR, Mechanical)')||'').slice(0,30);if(!n){s.value='';return}var o=document.createElement('option');o.textContent=n;s.insertBefore(o,s.lastChild);s.value=n;s.dispatchEvent(new Event('input',{bubbles:true}))})})}
 
 /* ---------- TEAM ---------- */
 function roleName(r){return r==='admin'?'ADMIN':r==='manager'?'MANAGER':'ENGINEER'}

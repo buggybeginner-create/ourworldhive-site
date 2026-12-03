@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.22';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-03.23';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -820,7 +820,7 @@ async function importCsv(file,secId){var txt=await file.text(),rows=csvRows(txt)
  rows.slice(hi+1).forEach(function(r){var g=function(i){return i<0?'':String(r[i]||'').trim()},st=anyDate(g(cSt)),en=anyDate(g(cEn));if(st==null||!/[a-z]{2}/i.test(g(cR)))return;var day=dayStart(st);
   out.push({sec:secFromText(g(cS).toUpperCase())||secId||null,day:day,stM:Math.round((st-day)/60000),enM:en!=null?Math.round((en-day)/60000):null,rs:g(cR),dp:g(cD)?(matchDept(g(cD))||cap1(g(cD))):'',ty:/feed/i.test(g(cT))?'feed':'stop',eq:g(cE),ok:true})});
  scanReview({date:out.length?out[0].day:null,rows:out},'CSV: '+file.name+' · '+out.length+' row(s)')}
-async function scanFile(file,secId){var im;try{im=await imgEl(file)}catch(e){return toast('Could not open this photo')}cropStep(im,secId)}
+async function scanFile(file,secId){var im;try{im=await imgEl(file)}catch(e){return toast('Could not open this photo')}readImg(im,secId)}
 /* let the user mark only the table, so the ribbon and empty columns are not read */
 function cropStep(im,secId){var m=modal('<h2>✂️ MARK THE TABLE</h2><div class="mut">Drag a box over the stoppage table only (from the green header line to the last row). Leave out the Excel menu and empty columns.</div><div class="crw"><canvas id="crc"></canvas></div><div class="row" style="margin-top:10px"><button class="btn" id="crAll" style="flex:1">WHOLE PHOTO</button><button class="btn p" id="crGo" style="flex:2">📖 READ MARKED AREA</button></div><button class="btn" data-x style="width:100%;margin-top:8px">CANCEL</button>','crm');
  var c=$('crc'),W=Math.min(m.querySelector('.mbox').clientWidth-28,900),sc=W/im.naturalWidth,H=Math.round(im.naturalHeight*sc),g=c.getContext('2d');c.width=W;c.height=H;

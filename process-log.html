@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.24';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-03.25';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -701,8 +701,9 @@ function prepImg(img,T){var sc=T/Math.max(img.naturalWidth,img.naturalHeight),w=
  var c2=document.createElement('canvas');c2.width=w;c2.height=h;var y=c2.getContext('2d');y.filter='blur('+(w*.00045).toFixed(2)+'px)';y.drawImage(c,0,0);return c2}
 async function ocrRead(canvas,prog){if(!window.Tesseract)await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
  var w=await Tesseract.createWorker('eng',1,{langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int',logger:function(m){if(m.status==='recognizing text')prog(m.progress)}});
- try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});var r=await w.recognize(canvas),d=r.data||{},ls=d.lines;if(!ls||!ls.length){ls=[];(d.blocks||[]).forEach(function(b){(b.paragraphs||[]).forEach(function(p){(p.lines||[]).forEach(function(l){ls.push(l)})})})}
- return{text:d.text||'',lines:(ls||[]).map(function(l){return(l.words||[]).map(function(x){return{t:String(x.text||'').trim(),x0:x.bbox.x0,x1:x.bbox.x1}}).filter(function(x){return x.t})}).filter(function(l){return l.length})}}finally{await w.terminate()}}
+ try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});var r=await w.recognize(canvas),d=r.data||{},ws=d.words||[];
+  if(!ws.length)(d.blocks||[]).forEach(function(b){(b.paragraphs||[]).forEach(function(p){(p.lines||[]).forEach(function(l){(l.words||[]).forEach(function(x){ws.push(x)})})})});
+  return{text:d.text||'',words:ws.map(function(x){return{t:String(x.text||''),c:x.confidence==null?99:x.confidence,x0:x.bbox.x0,x1:x.bbox.x1,y0:x.bbox.y0,y1:x.bbox.y1}})}}finally{await w.terminate()}}
 function deptList(){var m={};DEPTS.forEach(function(d){m[d]=1});(S.stp||[]).forEach(function(x){if(x.dp)m[x.dp]=1});(S.cfg.depts||[]).forEach(function(d){m[d]=1});return Object.keys(m)}
 function matchDept(w){var u=String(w||'').toUpperCase().replace(/[^A-Z&]/g,'');if(!u)return'';var A={MECH:'Mechanical',MECHANICAL:'Mechanical',MECHL:'Mechanical',ELEC:'Electrical',ELECT:'Electrical',ELECTRICAL:'Electrical',ELE:'Electrical',INST:'Instrumentation','I&C':'Instrumentation','C&I':'Instrumentation',INSTRUMENTATION:'Instrumentation',PROC:'Process',PROCESS:'Process',PROD:'Production',PRODUCTION:'Production',CCR:'CCR',NRR:'NRR',EXT:'External',EXTERNAL:'External',OPRN:'Production',OPS:'Production',POWER:'Power Failure',PWR:'Power Failure',GRID:'Power Failure',QC:'Quality',QUALITY:'Quality'};if(A[u])return A[u];
  var hit=deptList().filter(function(d){return d.toUpperCase().replace(/[^A-Z&]/g,'')===u})[0];if(hit)return hit;return /^[A-Z&]{2,6}$/.test(String(w).trim())?String(w).trim():''}
@@ -739,45 +740,39 @@ function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()
   var rs0=cleanRs(w.join(' ')),raw0=w.join(' ').trim();if(!/[a-z]{2}/i.test(rs0)){if(!/[a-z]{3}/i.test(raw0)){last=null;return}rs0=raw0.slice(0,120)}
   var row={sec:cur,stM:stM,enM:enM,rs:rs0,dp:dp,ty:'stop',eq:'',ok:true};if(saw&&!cur){row.ok=false;row.note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.'}out.push(row);last=row});
  return{date:date,rows:out,skipped:skipped}}
-/* Reads the photo column by column, as the sheet is laid out: SECTION | FREQ | STOP | START | DURATION | REASON | HEAD | REMARKS.
-   Each green header line gives the section name (first column) and where every column sits; every word of a row goes to the column it stands under,
-   so an empty cell (no stop time, no head) never shifts the other values. */
-function asTm(t){t=String(t).replace(/[;.,]/g,':').replace(/[Oo]/g,'0');var m=t.match(/^(\d{1,2}):(\d{2})$/);if(m&&+m[1]<48&&+m[2]<60)return(+m[1])*60+(+m[2]);m=t.match(/^(\d{1,2})(\d{2})$/);if(m&&t.length>=3&&+m[1]<24&&+m[2]<60)return(+m[1])*60+(+m[2]);return null}
-function parseCols(lines){if(!lines||!lines.length)return null;
- var txt=function(l){return l.map(function(w){return w.t}).join(' ')},hi=-1;lines.forEach(function(l,i){if(hi<0&&/STOP+A?G?E?\s*SHEET|STOPPAGE\s*(SHEET|REPORT)/i.test(txt(l)))hi=i});
- var L=hi>=0?lines.slice(hi+1):lines,date=null,cur=null,col=null,out=[],last=null,saw=false,skipped=[],unk='',D=function(a,b){return(b-a+1440)%1440};
- var KEY=[['fr',/^FRE?Q/],['st',/^STOP/],['sn',/^START|^STRAT/],['du',/^DUR/],['rs',/^REAS/],['hd',/^HEAD|^DEPT/],['rm',/^REM/]];
- L.forEach(function(l){var t=txt(l),up=t.toUpperCase();
-  var dm=t.match(/(\d{1,2})\s*[.\/\-]+\s*(\d{1,2})\s*[.\/\-]+\s*(\d{2,4})/);if(dm&&!date&&!/\d{1,2}[:;]\d{2}/.test(t)){var y=+dm[3];if(y<100)y+=2000;if(+dm[2]>=1&&+dm[2]<=12){date=new Date(y,dm[2]-1,+dm[1]).getTime();return}}
-  var c={},first=null;l.forEach(function(w,i){var u=w.t.toUpperCase().replace(/[^A-Z]/g,'');KEY.forEach(function(k){if(c[k[0]]==null&&k[1].test(u)){c[k[0]]={x0:w.x0,x1:w.x1,xc:(w.x0+w.x1)/2};if(first==null)first=i}})});
-  if(Object.keys(c).length>=3&&c.rs&&(c.st||c.sn)){
-   var nm0=l.slice(0,first).map(function(w){return w.t}).join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim(),sid=secFromText(nm0);
-   col=c;saw=true;cur=sid||null;unk=sid?'':(nm0||'?');if(!sid&&nm0)skipped.push(nm0);last=null;return}
-  if(!col)return;if(/\bTOTAL\b/.test(up)){last=null;return}
-  /* column edges: the times sit under STOP / START / DURATION; the reason runs from after DURATION up to HEAD */
-  var tcs=['st','sn','du'].filter(function(k){return col[k]}),lc=col[tcs[tcs.length-1]],rsL=lc?lc.x1+4:col.rs.x0-40;
-  var hdL=col.hd?col.hd.x0-Math.max(25,(col.hd.x1-col.hd.x0)*0.8):1e9,rmL=col.rm?(col.hd?(col.hd.x1+col.rm.x0)/2:col.rm.x0-30):1e9;
-  var v={st:null,sn:null,du:null},rs=[],hd=[],rm=[];
-  l.forEach(function(w){var xc=(w.x0+w.x1)/2,tm=asTm(w.t);
-   if(xc>=rmL){rm.push(w.t);return}
-   if(xc>=hdL){hd.push(w.t);return}
-   if(tm!=null&&xc<rsL+20){var bk=null,bd=1e9;tcs.forEach(function(k){var d=Math.abs(col[k].xc-xc);if(d<bd){bd=d;bk=k}});if(bk&&v[bk]==null)v[bk]=tm;else if(bk){var nx=tcs[tcs.indexOf(bk)+1];if(nx&&v[nx]==null)v[nx]=tm}return}
-   if(xc>=rsL&&/[A-Za-z0-9]/.test(w.t))rs.push(w.t)});
-  var rsT=rs.join(' ').replace(/\s+/g,' ').trim(),hasT=v.st!=null||v.sn!=null||v.du!=null;
-  if(!hasT){if(last&&/[a-z]{3}/i.test(rsT)&&!/LINE\s*\d/i.test(rsT))last.rs=(last.rs+' '+rsT).trim().slice(0,160);return}
-  /* the sheet's rules: no reason → ignore; no stop and no start → ignore; no stop → day start 00:00 */
-  if(!/[a-z]{2}/i.test(rsT)){last=null;return}
-  if(v.st==null&&v.sn==null){last=null;return}
-  var stM=v.st,enM=v.sn,note='';
-  if(stM==null){stM=0;if(v.du!=null&&Math.abs(enM-v.du)>2)note='No stop time on the sheet, so it starts at 00:00 (day start). Duration on the sheet: '+hm(v.du)+' — check.'}
-  if(enM==null&&v.du!=null)enM=(stM+v.du)%1440;
-  if(v.st!=null&&v.sn!=null&&v.du!=null&&Math.abs(D(stM,enM)-v.du)>2)note='Stop/start do not match the duration on the sheet ('+hm(v.du)+') — check the times.';
-  var dp=hd.length?matchDept(hd.join(' ')):'';if(!dp&&hd.length&&/[a-z]{2}/i.test(hd.join('')))dp=hd.join(' ').trim().slice(0,20);
-  var rs0=cleanRs(rsT);if(!/[a-z]{2}/i.test(rs0))rs0=rsT.slice(0,120);
-  var row={sec:cur,stM:stM,enM:enM,rs:rs0,dp:dp,ty:'stop',eq:'',ok:true,rem:rm.join(' ').trim()};
-  if(note){row.note=note}
-  if(saw&&!cur){row.ok=false;row.note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.'}
-  out.push(row);last=row});
+/* Monitor photo clean-up: grey, more contrast, a little brighter, small photos made bigger */
+function prepMon(img){var W=img.naturalWidth,sc=W<1600?1.8:1.2;if(Math.max(W,img.naturalHeight)*sc>5000)sc=5000/Math.max(W,img.naturalHeight);
+ var c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(img.naturalHeight*sc);var x=c.getContext('2d');x.filter='grayscale(100%) contrast(155%) brightness(105%)';x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c}
+function asTm(t){t=String(t).replace(/[;.]/g,':').replace(/[^0-9:]/g,'');var m=t.match(/(\d{1,2}):(\d{2})/);if(m&&+m[1]<48&&+m[2]<60)return(+m[1])*60+(+m[2]);m=t.match(/^(\d{1,2})(\d{2})$/);if(m&&+m[1]<24&&+m[2]<60)return(+m[1])*60+(+m[2]);return null}
+/* Reads the photo by word positions: words are put into rows by height (Y), and each green header row gives the left edge (X) of
+   STOP, START, DURATION, REASON and HEAD, so every word lands in the column it stands under. Section = first column of the header row. */
+function parseWords(words){if(!words||!words.length)return null;
+ var W=words.map(function(w){return{t:w.t.replace(/^[|\[\]]+|[|\[\]]+$/g,'').trim(),c:w.c,x0:w.x0,x1:w.x1,y0:w.y0,y1:w.y1}}).filter(function(w){return w.t&&w.c>35});
+ W.sort(function(a,b){return a.y0-b.y0});var rows=[];
+ W.forEach(function(w){var yc=(w.y0+w.y1)/2,h=w.y1-w.y0,r=null;for(var i=0;i<rows.length;i++)if(Math.abs(rows[i].y-yc)<Math.max(14,h*.65)){r=rows[i];break}if(!r){r={y:yc,w:[]};rows.push(r)}r.w.push(w)});
+ rows.sort(function(a,b){return a.y-b.y});rows.forEach(function(r){r.w.sort(function(a,b){return a.x0-b.x0})});
+ var txt=function(r){return r.w.map(function(w){return w.t}).join(' ')},hi=-1;rows.forEach(function(r,i){if(hi<0&&/STOP+A?G?E?\s*SHEET/i.test(txt(r)))hi=i});if(hi>=0)rows=rows.slice(hi);
+ var date=null,cur=null,cb=null,out=[],last=null,saw=false,skipped=[],gap='';
+ rows.forEach(function(r){var t=txt(r),up=t.toUpperCase();
+  var dm=up.match(/(\d{1,2})\s*[.,\/\-]+\s*(\d{1,2})\s*[.,\/\-]+\s*(\d{4})/);if(dm&&!date&&+dm[2]>=1&&+dm[2]<=12){date=new Date(+dm[3],dm[2]-1,+dm[1]).getTime();if(!/DURATION|REASON/.test(up))return}
+  var fx=function(re){for(var i=0;i<r.w.length;i++)if(re.test(r.w[i].t.toUpperCase()))return i;return-1};
+  var iSt=fx(/STOP(?!PAGE)/),iSn=fx(/START/),iDu=fx(/DUR/),iRs=fx(/REAS/),iHd=fx(/HEAD/);
+  if([iSt,iSn,iDu,iRs].filter(function(k){return k>=0}).length>=3){
+   var first=Math.min.apply(null,[fx(/FRE?Q/),iSt,iSn,iDu,iRs].filter(function(k){return k>=0})),nm=r.w.slice(0,first).map(function(w){return w.t}).join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim(),sid=nm?secFromText(nm):null;
+   saw=true;cur=sid||null;last=null;if(!sid)skipped.push(nm||'?');
+   var X=function(k){return k>=0?r.w[k].x0:null};if(X(iSt)!=null&&X(iSn)!=null&&X(iDu)!=null&&X(iRs)!=null)cb={st:X(iSt)-25,sn:X(iSn)-25,du:X(iDu)-25,rs:Math.min(X(iRs)-20,r.w[iDu].x1+15),hd:X(iHd)!=null?X(iHd)-Math.max(30,r.w[iHd].x1-r.w[iHd].x0):X(iRs)+350};return}
+  if(!cur||!cb)return;
+  if(/\bTOTAL\b/.test(up)){cur=null;last=null;return}
+  var st=[],sn=[],du=[],rs=[],hd=[];
+  r.w.forEach(function(w){var x=w.x0;if(x>=cb.hd)hd.push(w.t);else if(x>=cb.rs)rs.push(w.t);else if(x>=cb.du)du.push(w.t);else if(x>=cb.sn)sn.push(w.t);else if(x>=cb.st)st.push(w.t)});
+  var T=function(a){return a.length?asTm(a.join('')):null},vs=T(st),ve=T(sn),vd=T(du),rsT=rs.join(' ').replace(/\s+/g,' ').trim();
+  /* a reason that runs onto a second line has no times: add it to the row above */
+  if(vs==null&&ve==null&&vd==null){if(last&&/[a-z]{3}/i.test(rsT))last.rs=(last.rs+' '+rsT).trim().slice(0,160);return}
+  /* sheet rules: no reason → leave out; no stop and no start → leave out; blank stop → 00:00 (day start) */
+  if(!/[a-z]{2}/i.test(rsT)||(vs==null&&ve==null)){last=null;return}
+  if(vs==null)vs=0;if(ve==null&&vd!=null)ve=(vs+vd)%1440;
+  var hdT=hd.join(' ').trim(),dp=hdT?(matchDept(hdT)||(/[a-z]{2}/i.test(hdT)?hdT.toUpperCase().slice(0,20):'')):'';
+  var row={sec:cur,stM:vs,enM:ve,rs:rsT.slice(0,120),dp:dp,ty:'stop',eq:'',ok:true};out.push(row);last=row});
  return saw?{date:date,rows:out,skipped:skipped,cols:true}:null}
 function cleanRs(t){var W=String(t||'').replace(/[^\w\s\/&.,\-+#]/g,' ').split(/\s+/).filter(Boolean),ok=/^(at|to|of|in|on|is|by|no|up|or|an|as|be|it|we|&|\+|L\/S|DP|ID|FD|PA|OK|BC\d*)$/i,j=function(w){return w.length<=2&&!ok.test(w)&&!/^\d+$/.test(w)};
  for(var i=0;i<W.length;i++){var n=0;for(var k=i;k<Math.min(W.length,i+3);k++)if(j(W[k]))n++;if(n>=2){W=W.slice(0,i);break}}return W.join(' ').trim()}
@@ -839,8 +834,8 @@ function cropStep(im,secId){var m=modal('<h2>✂️ MARK THE TABLE</h2><div clas
   var cc=document.createElement('canvas');cc.width=Math.round(sw);cc.height=Math.round(sh);cc.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,cc.width,cc.height);var im2=new Image();im2.onload=function(){m.remove();readImg(im2,secId)};im2.src=cc.toDataURL('image/png')};
  $('crGo').onclick=function(){go(false)};$('crAll').onclick=function(){go(true)}}
 async function readImg(im,secId){var m=modal('<h2>📷 READING THE SHEET…</h2><div class="mut" id="scs">Reading the text…</div><div class="pbar"><i id="scp"></i></div><div class="mut" style="margin-top:8px">The first scan needs internet to load the reader (about 10 MB, once). Nothing is uploaded: the photo is read on this phone.</div><button class="btn" data-x style="width:100%;margin-top:12px">CANCEL</button>','scm');
- try{var o=await ocrRead(prepImg(im,3400),function(p){var e=$('scp');if(e)e.style.width=Math.round(p*100)+'%'});if(!document.getElementById('scm'))return;m.remove();
-  var t=o.text,rc=null;try{rc=parseCols(o.lines)}catch(e){rc=null}var rt=parseSheet(t),r=rc&&rc.rows.length>=rt.rows.length?rc:rt;t=(r.cols?'[Read by columns]\n':'[Read by lines]\n')+t;if(secId&&!r.skipped.length)r.rows.forEach(function(x){if(!x.sec)x.sec=secId});scanReview(r,t)}
+ try{var o=await ocrRead(prepMon(im),function(p){var e=$('scp');if(e)e.style.width=Math.round(p*100)+'%'});if(!document.getElementById('scm'))return;m.remove();
+  var t=o.text,r=null;try{r=parseWords(o.words)}catch(e){r=null}if(!r)r=parseSheet(t);t=(r.cols?'[Read by columns]\n':'[Read by lines]\n')+t;if(secId&&!r.skipped.length)r.rows.forEach(function(x){if(!x.sec)x.sec=secId});scanReview(r,t)}
  catch(e){var s=$('scs');if(s)s.innerHTML='<b style="color:var(--alb)">Could not read this photo.</b> Check the internet (first time) and take a straight, close photo of the sheet.'}}
 function scanReview(r,raw){var secs=S.cfg.secs||[],day=isoDay(r.date||Date.now()),deps=deptList();
  var rowH=function(x,i){return'<div class="scr'+(x.ok?'':' off')+'" data-i="'+i+'"'+(x.day?' data-day="'+x.day+'"':'')+'><div class="row" style="flex-wrap:nowrap"><label class="row" style="gap:6px;font-weight:800;flex:1"><input type="checkbox" class="sok" '+(x.ok?'checked':'')+' style="width:20px;height:20px"> ROW '+(i+1)+(x.day?' · '+new Date(x.day).getDate()+' '+MON[new Date(x.day).getMonth()]:'')+'</label>'+tyBox('t'+i,x.ty)+'</div>'

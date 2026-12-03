@@ -161,7 +161,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:3px;color:var(--ink);fo
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.13';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-03.14';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -705,12 +705,12 @@ function matchDept(w){var u=String(w||'').toUpperCase().replace(/[^A-Z&]/g,'');i
  var hit=deptList().filter(function(d){return d.toUpperCase().replace(/[^A-Z&]/g,'')===u})[0];if(hit)return hit;return /^[A-Z&]{2,6}$/.test(String(w).trim())?String(w).trim():''}
 function secFromText(up){var t=up.replace(/[^A-Z0-9]/g,''),best=null;(S.cfg.secs||[]).forEach(function(s){var n=s.name.toUpperCase().replace(/[^A-Z0-9]/g,'');if(n&&t.indexOf(n)>=0&&(!best||n.length>best.n))best={id:s.id,n:n.length}});return best&&best.id}
 function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()}).filter(Boolean),hi=-1;L.forEach(function(l,i){if(hi<0&&/STOP+A?G?E?\s*SHEET|STOPPAGE\s*(SHEET|REPORT)/i.test(l))hi=i});if(hi>=0)L=L.slice(hi+1);
- var date=null,cur=null,out=[],last=null;
+ var date=null,cur=null,out=[],last=null,saw=false,skipped=[];
  L.forEach(function(l){var up=l.toUpperCase();
   var dm=l.match(/(\d{1,2})\s*[.\/\-]+\s*(\d{1,2})\s*[.\/\-]+\s*(\d{2,4})/);if(dm&&!date){var y=+dm[3];if(y<100)y+=2000;if(+dm[2]>=1&&+dm[2]<=12)date=new Date(y,dm[2]-1,+dm[1]).getTime();return}
   if(/\bTOTAL\b/.test(up))return;
   var heads=(up.match(/FREQ|STOP|START|DURATION|REASON|HEAD|REMARK/g)||[]).length;
-  if(heads>=2){var sid=secFromText(up.split(/FREQ|STOP/)[0]);cur=sid||null;last=null;return}
+  if(heads>=2){var nm0=up.split(/FREQ|STOP/)[0].replace(/[^A-Z0-9 ]/g,' ').trim(),sid=secFromText(nm0);saw=true;cur=sid||null;if(!sid&&nm0)skipped.push(nm0);last=null;return}if(saw&&!cur)return;
   var times=[],rest=l.replace(/(\d{1,2})\s*[:;.]\s*(\d{2})(?![\d])/g,function(m,h,mm){if(+h<48&&+mm<60){times.push((+h)*60+(+mm));return' '}return m});
   rest=rest.replace(/[|_~\[\]{}]+/g,' ').replace(/^\s*\d{1,2}\s+(?=\S)/,'').replace(/\s+/g,' ').trim();
   if(!times.length){if(last&&rest.length>3&&/[a-z]{3}/i.test(rest)&&!/LINE\s*\d/i.test(rest))last.rs=(last.rs+' '+rest).trim();return}
@@ -720,7 +720,7 @@ function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()
   if(!du&&!rest)return;
   var w=rest.split(' '),dp='';if(w.length>1){var m=matchDept(w[w.length-1]);if(m){dp=m;w.pop()}}
   var row={sec:cur,stM:stM,enM:enM,rs:w.join(' ').replace(/^[^A-Za-z0-9]+/,''),dp:dp,ty:'stop',eq:'',ok:true};out.push(row);last=row});
- return{date:date,rows:out}}
+ return{date:date,rows:out,skipped:skipped}}
 function hm(m){return p2(Math.floor(m/60)%24)+':'+p2(m%60)}
 function scanStart(secId){var m=modal('<h2>📷 SCAN STOPPAGE SHEET</h2><div class="mut">Take a new photo of the sheet, or pick a photo from the gallery. Nothing is uploaded: it is read on this phone.</div><div style="display:grid;gap:8px;margin-top:12px"><button class="btn p big" id="scCam">📷 TAKE PHOTO</button><button class="btn big" id="scGal">🖼 FROM GALLERY</button>'+(isMgr()?'<button class="btn big" id="scCsv">📄 UPLOAD CSV FILE</button><div class="mut" style="font-size:12px">CSV: the Excel stoppage sheet saved as CSV, or the CSV exported from this app.</div>':'')+'</div><button class="btn" data-x style="width:100%;margin-top:12px">CLOSE</button>');
  var pick=function(acc,cap,fn){var inp=document.createElement('input');inp.type='file';inp.accept=acc;if(cap)inp.setAttribute('capture','environment');inp.onchange=function(){if(inp.files&&inp.files[0]){m.remove();fn(inp.files[0],secId)}};inp.click()};
@@ -728,9 +728,24 @@ function scanStart(secId){var m=modal('<h2>📷 SCAN STOPPAGE SHEET</h2><div cla
  if($('scCsv'))$('scCsv').onclick=function(){pick('.csv,text/csv,text/plain',false,importCsv)}}
 function csvRows(t){var R=[],r=[],f='',q=false;t=String(t).replace(/^﻿/,'');for(var i=0;i<t.length;i++){var c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','||c===';'||c==='\t'){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R.filter(function(x){return x.some(function(y){return String(y).trim()})})}
 function anyDate(s){s=String(s||'').trim();if(!s)return null;var m=s.match(/(\d{1,2})[.\/\-]+(\d{1,2})[.\/\-]+(\d{2,4})[ ,T]*(\d{1,2})?[:.]?(\d{2})?/);if(m){var y=+m[3];if(y<100)y+=2000;var d=new Date(y,m[2]-1,+m[1],+(m[4]||0),+(m[5]||0));return isFinite(d)?d.getTime():null}var t=Date.parse(s.replace(',',''));return isFinite(t)?t:null}
+/* Excel stoppage sheet saved as CSV: green header row = section (first column), then FREQ, STOP, START, DURATION, REASON, HEAD, REMARKS.
+   Every row under a green header belongs to that section. Sections not in this app are skipped. */
+function parseCells(rows){var date=null,cur=null,idx=null,out=[],skipped=[],HD=/^(FREQ|STOP|START|DURATION|REASON|HEAD|REMARKS?)$/;
+ var tm=function(v){v=String(v||'').trim();if(/^0?\.\d+$/.test(v))return Math.round(parseFloat(v)*1440);var m=v.match(/^(\d{1,2})\s*[:.]\s*(\d{2})/);return m?(+m[1])*60+(+m[2]):null};
+ rows.forEach(function(r){var c=r.map(function(x){return String(x==null?'':x).trim()}),line=c.filter(Boolean).join(' '),up=line.toUpperCase();if(!line)return;
+  var hc=c.map(function(x){return x.toUpperCase()}),hn=hc.filter(function(x){return HD.test(x)}).length;
+  if(hn>=2){var nm='';for(var i=0;i<c.length;i++){if(c[i]&&!HD.test(hc[i])){nm=c[i];break}}var sid=secFromText(nm.toUpperCase());cur=sid||null;if(!sid&&nm)skipped.push(nm);
+   var f=function(k){for(var i=0;i<hc.length;i++)if(hc[i].indexOf(k)===0)return i;return-1},ni={st:f('STOP'),en:f('START'),du:f('DURATION'),rs:f('REASON'),hd:f('HEAD'),rm:f('REMARK')};idx=idx||{};Object.keys(ni).forEach(function(k){if(ni[k]>=0)idx[k]=ni[k]});return}
+  if(!date){var dm=line.match(/(\d{1,2})\s*[.\/\-]+\s*(\d{1,2})\s*[.\/\-]+\s*(\d{2,4})/);if(dm){var y=+dm[3];if(y<100)y+=2000;if(+dm[2]>=1&&+dm[2]<=12)date=new Date(y,dm[2]-1,+dm[1]).getTime()}if(!idx)return}
+  if(!idx||!cur)return;if(/\bTOTAL\b/.test(up))return;
+  var g=function(k){return idx[k]!=null&&idx[k]>=0?c[idx[k]]||'':''},st=tm(g('st')),en=tm(g('en')),du=tm(g('du')),rs=g('rs'),hd=g('hd');
+  if(!rs&&!st&&!en)return;
+  if(st==null&&en!=null)st=0;if(en==null&&st!=null&&du)en=st+du;
+  out.push({sec:cur,stM:st,enM:en,rs:rs.replace(/\s+/g,' '),dp:hd?(matchDept(hd)||cap1(hd)):'',ty:'stop',eq:'',rem:g('rm'),ok:true})});
+ return{date:date,rows:out,skipped:skipped,cells:!!idx}}
 async function importCsv(file,secId){var txt=await file.text(),rows=csvRows(txt);if(!rows.length)return toast('This file is empty');
  var hi=-1,H=null;rows.forEach(function(r,i){if(hi>=0)return;var l=r.map(function(x){return String(x).trim().toLowerCase()});if(l.indexOf('section')>=0&&l.some(function(x){return /^stop/.test(x)})){hi=i;H=l}});
- if(hi<0){var t=rows.map(function(r){return r.map(function(x){return String(x).trim()}).filter(Boolean).join(' ')}).join('\n'),p=parseSheet(t);if(secId)p.rows.forEach(function(x){if(!x.sec)x.sec=secId});return scanReview(p,t)}
+ if(hi<0){var pc=parseCells(rows);if(pc.cells)return scanReview(pc,'CSV: '+file.name+' · '+pc.rows.length+' row(s)');var t=rows.map(function(r){return r.map(function(x){return String(x).trim()}).filter(Boolean).join(' ')}).join('\n'),p=parseSheet(t);if(secId)p.rows.forEach(function(x){if(!x.sec)x.sec=secId});return scanReview(p,t)}
  var col=function(re){for(var i=0;i<H.length;i++)if(re.test(H[i]))return i;return-1},cS=col(/^section/),cE=col(/^equip/),cT=col(/^type/),cSt=col(/^stop/),cEn=col(/^start/),cR=col(/^reason/),cD=col(/^(department|dept|head)/),out=[];
  rows.slice(hi+1).forEach(function(r){var g=function(i){return i<0?'':String(r[i]||'').trim()},st=anyDate(g(cSt)),en=anyDate(g(cEn));if(st==null)return;var day=dayStart(st);
   out.push({sec:secFromText(g(cS).toUpperCase())||secId||null,day:day,stM:Math.round((st-day)/60000),enM:en!=null?Math.round((en-day)/60000):null,rs:g(cR),dp:g(cD)?(matchDept(g(cD))||cap1(g(cD))):'',ty:/feed/i.test(g(cT))?'feed':'stop',eq:g(cE),ok:true})});
@@ -744,7 +759,7 @@ function scanReview(r,raw){var secs=S.cfg.secs||[],day=isoDay(r.date||Date.now()
   +'<div class="g3"><select class="ssec"><option value="">Section?</option>'+secs.map(function(s){return'<option value="'+s.id+'"'+(x.sec===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'</select><input type="time" class="sst" value="'+(x.stM!=null?hm(x.stM):'')+'"><input type="time" class="sen" value="'+(x.enM!=null?hm(x.enM):'')+'"></div>'
   +'<input type="text" class="srs" maxlength="120" value="'+esc(x.rs)+'" placeholder="Reason">'
   +'<div class="g2s" style="margin-top:4px"><input type="text" class="seq" maxlength="60" value="'+esc(x.eq)+'" placeholder="Equipment (optional)">'+deptSel('d'+i,x.dp,deps)+'</div></div>'};
- var m=modal('<h2>📷 CHECK THE SCANNED STOPPAGES</h2><div class="mut">'+r.rows.length+' row(s) read. Fix anything wrong, fill the missing boxes (red), untick rows you do not want, then SAVE ALL. If there was no stop time, the day start (00:00) is used.</div><label class="f">Date of the sheet<input type="date" id="sdy" value="'+day+'"></label><div id="srows">'+(r.rows.length?r.rows.map(rowH).join(''):'<div class="lock" style="margin-top:8px">No stoppage rows found. Take a closer, straighter photo of the sheet, or add them by hand.</div>')+'</div>'
+ var m=modal('<h2>📷 CHECK THE SCANNED STOPPAGES</h2>'+(r.skipped&&r.skipped.length?'<div class="lock" style="margin-bottom:8px">Skipped (section not in this app): <b>'+esc(r.skipped.join(', '))+'</b>. Add the section in SETUP to bring these in.</div>':'')+'<div class="mut">'+r.rows.length+' row(s) read. Fix anything wrong, fill the missing boxes (red), untick rows you do not want, then SAVE ALL. If there was no stop time, the day start (00:00) is used.</div><label class="f">Date of the sheet<input type="date" id="sdy" value="'+day+'"></label><div id="srows">'+(r.rows.length?r.rows.map(rowH).join(''):'<div class="lock" style="margin-top:8px">No stoppage rows found. Take a closer, straighter photo of the sheet, or add them by hand.</div>')+'</div>'
   +'<details style="margin-top:8px"><summary class="mut">Text the reader saw</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:200px;overflow:auto">'+esc(raw)+'</pre></details>'
   +'<div class="row" style="margin-top:12px;position:sticky;bottom:0;background:var(--card);padding-top:6px"><button class="btn" data-x style="flex:1">CANCEL</button><button class="btn p" id="ssall" style="flex:2"'+(r.rows.length&&canWrite()?'':' disabled')+'>💾 SAVE ALL</button></div>');
  bindTy(m);bindDept(m);
@@ -753,7 +768,7 @@ function scanReview(r,raw){var secs=S.cfg.secs||[],day=isoDay(r.date||Date.now()
  if($('ssall'))$('ssall').onclick=function(){if(check())return toast('Fill the red boxes or untick those rows',3500);var D0=fromIso($('sdy').value||isoDay(Date.now())),docs=[];
   m.querySelectorAll('.scr').forEach(function(e){if(!e.querySelector('.sok').checked)return;var d0=+e.getAttribute('data-day')||D0;var tm=function(v){var a=String(v||'').split(':');return a.length===2?(+a[0])*60+(+a[1]):null};var a=tm(e.querySelector('.sst').value),b=tm(e.querySelector('.sen').value);if(a==null)a=0;
    var st=d0+a*60000,en=d0+b*60000;if(en<=st)en+=86400000;var sid=e.querySelector('.ssec').value;
-   docs.push({sec:sid,secN:secName(sid).slice(0,40),eq:cap1(e.querySelector('.seq').value).slice(0,60),ty:tyVal(e),st:st,en:Math.min(en,Date.now()),rs:e.querySelector('.srs').value.trim().slice(0,120),dp:e.querySelector('select.dsel').value.slice(0,30),rem:'Scanned',nm:tcase(S.me.name).slice(0,60),by:S.user.uid,ts:Date.now()})});
+   docs.push({sec:sid,secN:secName(sid).slice(0,40),eq:cap1(e.querySelector('.seq').value).slice(0,60),ty:tyVal(e),st:st,en:Math.min(en,Date.now()),rs:e.querySelector('.srs').value.trim().slice(0,120),dp:e.querySelector('select.dsel').value.slice(0,30),rem:(String((r.rows[+e.getAttribute('data-i')]||{}).rem||'').trim()||'Scanned').slice(0,500),nm:tcase(S.me.name).slice(0,60),by:S.user.uid,ts:Date.now()})});
   if(!docs.length)return toast('No row ticked');var bad=docs.filter(function(x){return x.en<=x.st||x.st>Date.now()}).length;if(bad)return toast('A row has a time in the future. Check the date and times.',4000);
   var b=CL.db.batch();docs.forEach(function(x){b.set(P(S.code).collection('stp').doc(),x)});var fin=false,done=function(){if(fin)return;fin=true;m.remove();S.cache={};toast(docs.length+' stoppage(s) saved');renderView()};
   var t=setTimeout(done,3000);b.commit().then(function(){clearTimeout(t);done()}).catch(function(e){clearTimeout(t);toast(errMsg(e),6000)})}}

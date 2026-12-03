@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.23';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-03.24';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -704,7 +704,7 @@ async function ocrRead(canvas,prog){if(!window.Tesseract)await loadJs('https://c
  try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});var r=await w.recognize(canvas),d=r.data||{},ls=d.lines;if(!ls||!ls.length){ls=[];(d.blocks||[]).forEach(function(b){(b.paragraphs||[]).forEach(function(p){(p.lines||[]).forEach(function(l){ls.push(l)})})})}
  return{text:d.text||'',lines:(ls||[]).map(function(l){return(l.words||[]).map(function(x){return{t:String(x.text||'').trim(),x0:x.bbox.x0,x1:x.bbox.x1}}).filter(function(x){return x.t})}).filter(function(l){return l.length})}}finally{await w.terminate()}}
 function deptList(){var m={};DEPTS.forEach(function(d){m[d]=1});(S.stp||[]).forEach(function(x){if(x.dp)m[x.dp]=1});(S.cfg.depts||[]).forEach(function(d){m[d]=1});return Object.keys(m)}
-function matchDept(w){var u=String(w||'').toUpperCase().replace(/[^A-Z&]/g,'');if(!u)return'';var A={MECH:'Mechanical',MECHANICAL:'Mechanical',MECHL:'Mechanical',ELEC:'Electrical',ELECT:'Electrical',ELECTRICAL:'Electrical',ELE:'Electrical',INST:'Instrumentation','I&C':'Instrumentation','C&I':'Instrumentation',INSTRUMENTATION:'Instrumentation',PROC:'Process',PROCESS:'Process',PROD:'Production',PRODUCTION:'Production',OPRN:'Production',OPS:'Production',POWER:'Power Failure',PWR:'Power Failure',GRID:'Power Failure',QC:'Quality',QUALITY:'Quality'};if(A[u])return A[u];
+function matchDept(w){var u=String(w||'').toUpperCase().replace(/[^A-Z&]/g,'');if(!u)return'';var A={MECH:'Mechanical',MECHANICAL:'Mechanical',MECHL:'Mechanical',ELEC:'Electrical',ELECT:'Electrical',ELECTRICAL:'Electrical',ELE:'Electrical',INST:'Instrumentation','I&C':'Instrumentation','C&I':'Instrumentation',INSTRUMENTATION:'Instrumentation',PROC:'Process',PROCESS:'Process',PROD:'Production',PRODUCTION:'Production',CCR:'CCR',NRR:'NRR',EXT:'External',EXTERNAL:'External',OPRN:'Production',OPS:'Production',POWER:'Power Failure',PWR:'Power Failure',GRID:'Power Failure',QC:'Quality',QUALITY:'Quality'};if(A[u])return A[u];
  var hit=deptList().filter(function(d){return d.toUpperCase().replace(/[^A-Z&]/g,'')===u})[0];if(hit)return hit;return /^[A-Z&]{2,6}$/.test(String(w).trim())?String(w).trim():''}
 function lev(a,b){var d=[],i,j;for(i=0;i<=a.length;i++)d[i]=[i];for(j=0;j<=b.length;j++)d[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 function ocrN(x){return x.replace(/IL|LI|IJ/g,'U').replace(/[1|!]/g,'I').replace(/0/g,'O')}
@@ -790,8 +790,9 @@ function csvRows(t){var R=[],r=[],f='',q=false;t=String(t).replace(/^﻿/,'');fo
 function anyDate(s){s=String(s||'').trim();if(!s)return null;var m=s.match(/(\d{1,2})[.\/\-]+(\d{1,2})[.\/\-]+(\d{2,4})[ ,T]*(\d{1,2})?[:.]?(\d{2})?/);if(m){var y=+m[3];if(y<100)y+=2000;var d=new Date(y,m[2]-1,+m[1],+(m[4]||0),+(m[5]||0));return isFinite(d)?d.getTime():null}var t=Date.parse(s.replace(',',''));return isFinite(t)?t:null}
 /* Excel stoppage sheet saved as CSV: green header row = section (first column), then FREQ, STOP, START, DURATION, REASON, HEAD, REMARKS.
    Every row under a green header belongs to that section. Sections not in this app are skipped. */
-function parseCells(rows){var date=null,cur=null,idx=null,out=[],skipped=[],HD=/^(FREQ|STOP|START|DURATION|REASON|HEAD|REMARKS?)$/;
- var tm=function(v){v=String(v||'').trim();if(/^0?\.\d+$/.test(v))return Math.round(parseFloat(v)*1440);var m=v.match(/^(\d{1,2})\s*[:.]\s*(\d{2})/);return m?(+m[1])*60+(+m[2]):null};
+function parseCells(rows){var hiR=-1;rows.forEach(function(r,i){if(hiR<0&&/STOP+A?G?E?\s*SHEET/i.test(r.join(' ')))hiR=i});if(hiR>=0){var dRow=rows.slice(0,hiR+1).map(function(r){return r.join(' ')}).join(' ');rows=[[dRow]].concat(rows.slice(hiR+1))}
+ var date=null,cur=null,idx=null,out=[],skipped=[],HD=/^(FREQ|STOP|START|DURATION|REASON|HEAD|REMARKS?)$/;
+ var tm=function(v){v=String(v||'').trim();if(/^0?\.\d+$/.test(v))return Math.round(parseFloat(v)*1440);var m=v.match(/^(\d{1,2})\s*[:.]\s*(\d{2})(?::\d{2})?\s*([AP]M)?/i);if(!m)return null;var h=+m[1];if(m[3]){h=h%12;if(/p/i.test(m[3]))h+=12}return h*60+(+m[2])};
  rows.forEach(function(r){var c=r.map(function(x){return String(x==null?'':x).trim()}),line=c.filter(Boolean).join(' '),up=line.toUpperCase();if(!line)return;
   var hc=c.map(function(x){return x.toUpperCase()}),hn=hc.filter(function(x){return HD.test(x)}).length;
   if(hn>=2){var nm='';for(var i=0;i<c.length;i++){if(c[i]&&!HD.test(hc[i])&&/[A-Za-z]{2}/.test(c[i])){nm=c[i];break}}if(nm){var sid=secFromText(nm.toUpperCase());cur=sid||null;if(!sid)skipped.push(nm)}

@@ -324,12 +324,77 @@ label.ckr{cursor:pointer}
 .owh-or::before,.owh-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .owh-foot{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2);max-width:80ch}
 .owh-foot p{margin:0 0 8px}
+/* ===== App shell (mobile first) ===== */
+html{scroll-padding-top:64px}
+body{padding-block:0 84px}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}
+.appbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;margin:0 -12px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--leaf);color:#fff}
+.appbar h1{flex:1;min-width:0;margin:0;font:700 17px/1.2 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;letter-spacing:0}
+.appbar .chipS{font-size:11.5px;line-height:1;padding:6px 9px;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;border:0;white-space:nowrap;cursor:pointer;font-family:inherit}
+.appbar .chipS.err{background:#B23A20}
+.appbar .chipS.ok::before{content:"\25CF ";color:#9FF0C4}
+.appbar .acc{font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;font-family:inherit}
+#cards{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+#cards [data-g]{margin:0}
+#cards .pane,#cards .layout,#cards .col,#cards .col.main{display:contents}
+#cards aside.col.side{display:block;position:static;width:auto;margin:0}
+#cards .pane[hidden]{display:contents!important}
+#cards [data-g].gOff,#cards [data-g].cOff{display:none!important}
+#cards .sec,#cards .board,#cards .bar,#cards .owh-top{border-radius:14px}
+#cards .sec{padding:14px 14px 16px;margin:0}
+#cards .sec-h h2{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 6px}
+#cards .sec-h h2::after{content:"\25BE";margin-left:auto;color:var(--ink2);transition:transform .15s}
+#cards .sec.shut .sec-h h2::after{transform:rotate(90deg)}
+#cards .sec.shut>*:not(.sec-h){display:none!important}
+#cards .sec.shut .sec-h p{display:none}
+.chips{position:sticky;top:calc(46px + env(safe-area-inset-top,0px));z-index:20;display:flex;gap:8px;overflow-x:auto;margin:0 -12px;padding:8px 12px;background:var(--paper);scrollbar-width:none;border-bottom:1px solid var(--line)}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;font:600 13.5px var(--body);padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.chips[hidden]{display:none}
+.tabs{display:none!important}
+header.appHead{display:none}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;border:0;background:transparent;color:var(--ink2);font:600 11.5px var(--body);cursor:pointer;min-height:54px}
+.bnav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bnav button[aria-current="page"]{color:var(--leaf)}
+.bnav button[aria-current="page"] svg{stroke-width:2.4}
+.dock{display:none!important}
+.owh-foot{margin-top:20px}
+#mvCard .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mvBody dl{margin:10px 0 0;display:grid;gap:0}
+#mvBody dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+#mvBody dt{color:var(--ink2)} #mvBody dd{margin:0;font-weight:700;text-align:right}
+#mvBody dd.pos{color:var(--leaf)} #mvBody dd.neg{color:var(--warn)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpis div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpis small{display:block;color:var(--ink2);font-size:12px}
+.kpis b{display:block;font:700 19px var(--display);margin-top:2px;overflow-wrap:anywhere}
+.kpis .neg{color:var(--warn)}
+#polImp .imp-r{margin-top:10px;font-size:13px}
+#polImp .imp-r p{margin:4px 0}
+.saveRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media (min-width:760px){
+  .wrap{max-width:880px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .bnav{left:50%;right:auto;width:min(560px,100%);transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}
+}
 </style>
 </head><body>
 
 
 <div class="wrap">
-  <div class="owh-top" id="owhTop">
+  <div class="appbar"><h1>Money Planner</h1><button type="button" class="chipS" id="appSync" aria-label="Save status">Saving</button><button type="button" class="acc" id="appAcc">Account</button></div>
+  <div class="chips" id="chips" hidden aria-label="Show one kind of card"></div>
+  <div id="cards">
+  <div id="kpis" class="kpis" data-g="home" data-c="top" style="order:1"></div>
+  <section class="sec" id="mvCard" data-g="home" data-c="top" style="order:3">
+    <div class="sec-h"><h2>Month view</h2><p>Choose a month and year to see what comes in and goes out.</p></div>
+    <div class="row"><label class="f"><span>Month</span><select id="mv_m"></select></label><label class="f"><span>Year</span><select id="mv_y"></select></label></div>
+    <div class="btn-row" style="margin-top:10px"><button type="button" class="btn" id="mv_now">This month</button></div>
+    <div id="mvBody"></div>
+  </section>
+  <div class="owh-top" id="owhTop" data-g="home" data-c="top" style="order:9">
     
     <p id="owhWho" class="owh-who" role="status"></p>
     <button type="button" class="btn pri" id="owhIn">Sign in to sync</button>
@@ -352,13 +417,9 @@ label.ckr{cursor:pointer}
       </div>
     </div>
   </div>
-  <header>
-    <p class="eyebrow">Education, salary, funds, loans and insurance</p>
-    <h1>Family Money Planner</h1>
-    <p class="sub">Work out what a career path costs with inflation, list your policies, then see how your salary, PF and SIPs can pay for everything. Your funds, policies, loans and goals all feed one plan, and the charts and numbers update the moment you change anything.</p>
-  </header>
 
-  <div class="bar" id="bar" aria-label="Recalculate, export and saved status">
+
+  <div class="bar" id="bar" data-g="home" data-c="top" style="order:8" aria-label="Recalculate, export and saved status">
     <p class="now"><span class="live" aria-hidden="true"></span><span id="bNow">Calculating</span></p>
     <p id="bDiff"></p>
     <div class="bar-b">
@@ -366,6 +427,9 @@ label.ckr{cursor:pointer}
       <button type="button" class="btn" id="bXls">Export Excel</button>
       <button type="button" class="btn" id="bPdf">Export PDF</button>
       <button type="button" class="btn" id="bReset">Reset to examples</button>
+      <button type="button" class="btn pri" id="bNowSave">Save now</button>
+      <button type="button" class="btn" id="bLoadAcc">Load from account</button>
+      <button type="button" class="btn" id="bPrev">Restore previous copy</button>
       <button type="button" class="btn" id="bBak">Save backup file</button>
       <button type="button" class="btn" id="bRes">Restore backup</button>
       <input type="file" id="bFile" accept=".json,application/json" hidden>
@@ -374,7 +438,7 @@ label.ckr{cursor:pointer}
     <p id="bSave"></p>
   </div>
 
-  <div class="tabs" role="tablist" aria-label="Planner sections">
+  <div class="tabs" hidden role="tablist" aria-label="Planner sections">
     <button type="button" class="tab" role="tab" id="tabE" aria-selected="true" aria-controls="paneE">Education planner</button>
     <button type="button" class="tab" role="tab" id="tabM" aria-selected="false" aria-controls="paneM">Salary and savings plan</button>
     <button type="button" class="tab" role="tab" id="tabP" aria-selected="false" aria-controls="paneP">My policies</button>
@@ -387,7 +451,7 @@ label.ckr{cursor:pointer}
   <div id="paneE" class="pane" role="tabpanel" aria-labelledby="tabE">
   <div class="layout">
     <div class="col main">
-      <section class="sec" aria-labelledby="h-who">
+      <section class="sec" aria-labelledby="h-who" data-g="plan" data-c="edu">
         <div class="sec-h"><h2 id="h-who">1. Who and which career</h2></div>
         <div class="row">
           <label class="f"><span>Planning for</span>
@@ -406,14 +470,14 @@ label.ckr{cursor:pointer}
         </div>
       </section>
 
-      <section class="sec" aria-labelledby="h-stages">
+      <section class="sec" aria-labelledby="h-stages" data-g="plan" data-c="edu">
         <div class="sec-h"><h2 id="h-stages">2. Course stages</h2><p>Untick a stage to skip it. Change any course, institute type, age, years or cost.</p></div>
         <div id="stages"></div>
         <button type="button" class="btn" id="addStage">Add a stage</button>
         <p class="fine">Costs are indicative 2026 estimates for India, covering tuition plus hostel or living where it applies. Fees differ by college, city and year, so replace any figure with the real fee structure.</p>
       </section>
 
-      <section class="sec" aria-labelledby="h-assume">
+      <section class="sec" aria-labelledby="h-assume" data-g="plan" data-c="edu">
         <div class="sec-h"><h2 id="h-assume">3. Inflation and investing</h2></div>
         <div class="row">
           <label class="f"><span>Education inflation per year</span>
@@ -463,7 +527,7 @@ label.ckr{cursor:pointer}
       </section>
     </div>
 
-    <aside class="col side" id="results" aria-label="Result">
+    <aside class="col side" id="results" aria-label="Result" data-g="plan" data-c="edu">
       <div class="board">
         <p class="k">Invest once, today</p>
         <p class="big"><span id="lump">₹0</span></p>
@@ -484,13 +548,13 @@ label.ckr{cursor:pointer}
     </aside>
   </div>
 
-  <section class="sec" aria-labelledby="h-chart">
+  <section class="sec" aria-labelledby="h-chart" data-g="plan" data-c="edu">
     <div class="sec-h"><h2 id="h-chart">Fee each year and the money left</h2><p>Horizontal axis is the student's age. Fees are paid at the start of each year.</p></div>
     <div class="legend"><span><i class="lg-bar"></i>Fee due that year, at future prices</span><span><i class="lg-line"></i>Lump-sum corpus left after paying it</span></div>
     <div id="chart"></div>
   </section>
 
-  <section class="sec" aria-labelledby="h-infl">
+  <section class="sec" aria-labelledby="h-infl" data-g="plan" data-c="edu">
     <div class="sec-h"><h2 id="h-infl">How inflation raises each stage</h2></div>
     <p class="formula">Future fee = today's fee × (1 + inflation) ^ years from now</p>
     <p id="example" class="fine" style="margin:0 0 12px"></p>
@@ -501,7 +565,7 @@ label.ckr{cursor:pointer}
     </table></div>
   </section>
 
-  <section class="sec" aria-labelledby="h-cmp">
+  <section class="sec" aria-labelledby="h-cmp" data-g="plan" data-c="edu">
     <div class="sec-h"><h2 id="h-cmp">Career-wise cost</h2>
       <label class="f" style="min-width:200px"><span>Sort by</span>
         <select id="cmpSort">
@@ -513,7 +577,7 @@ label.ckr{cursor:pointer}
     <ul class="cmp" id="cmp"></ul>
   </section>
 
-  <section class="sec" aria-labelledby="h-year">
+  <section class="sec" aria-labelledby="h-year" data-g="plan" data-c="edu">
     <details>
       <summary id="h-year">Year-by-year schedule</summary>
       <div class="tw" style="margin-top:8px"><table>
@@ -524,25 +588,36 @@ label.ckr{cursor:pointer}
   </section>
   </div>
 
-  <div id="paneM" class="pane" role="tabpanel" aria-labelledby="tabM" hidden>
+  <div id="paneM" class="pane" role="tabpanel" aria-labelledby="tabM">
     <div class="layout">
       <div class="col main">
-        <section class="sec" aria-labelledby="m-hp">
+        <section class="sec" aria-labelledby="m-hp" data-g="in" data-c="pay">
           <div class="sec-h"><h2 id="m-hp">Your pay package</h2><p>Enter your yearly package once. In-hand salary, bonus and PLI are worked out from it.</p></div>
           <div class="row">
             <label class="f"><span>Total package per year (₹)</span><input id="m_ctc" type="number" inputmode="numeric" min="0" step="50000"></label>
             <label class="f"><span>Basic salary per month (₹, 0 = 40% of package)</span><input id="m_basic" type="number" inputmode="numeric" min="0" step="1000"></label>
-            <label class="f"><span>Bonus in September (months of basic)</span><input id="m_bonusMon" type="number" inputmode="decimal" min="0" max="6" step="0.5"></label>
           </div>
           <div class="row" style="margin-top:12px">
-            <label class="f"><span>PLI in June, after tax (₹)</span><input id="m_pli" type="number" inputmode="numeric" min="0" step="10000"></label>
             <div class="f"><span>&nbsp;</span><label class="chk"><input type="checkbox" id="m_inAuto" checked><span>Work out my in-hand salary from this</span></label></div>
-            <div class="f"><span>&nbsp;</span><label class="chk"><input type="checkbox" id="m_varInside" checked><span>Bonus and PLI are already inside the package</span></label></div>
           </div>
           <div id="m_payOut" style="margin-top:14px"></div>
         </section>
 
-        <section class="sec" aria-labelledby="m-h1">
+                <section class="sec" aria-labelledby="m-hb" data-g="in" data-c="bonus" style="order:30">
+          <div class="sec-h"><h2 id="m-hb">Bonus and PLI</h2><p>Once a year amounts. They are counted in the month you receive them.</p></div>
+          <div class="row"><label class="f"><span>Bonus in September (months of basic)</span><input id="m_bonusMon" type="number" inputmode="decimal" min="0" max="6" step="0.5"></label><label class="f"><span>PLI in June, after tax (₹)</span><input id="m_pli" type="number" inputmode="numeric" min="0" step="10000"></label></div>
+          <div class="row" style="margin-top:12px"><div class="f"><span>&nbsp;</span><label class="chk"><input type="checkbox" id="m_varInside" checked><span>Bonus and PLI are already inside the package</span></label></div></div>
+        </section>
+        <section class="sec" aria-labelledby="m-hbz" data-g="in" data-c="biz" style="order:40">
+          <div class="sec-h"><h2 id="m-hbz">Business income</h2><p>What reaches you each month after your costs and tax. It is added to your take-home.</p></div>
+          <div class="row"><label class="f"><span>Business income per month (₹)</span><input id="m_biz" type="number" inputmode="numeric" min="0" step="1000"></label></div>
+        </section>
+        <section class="sec" aria-labelledby="m-hot" data-g="in" data-c="oth" style="order:50">
+          <div class="sec-h"><h2 id="m-hot">Other income</h2><p>Rent, interest, side work or anything else that comes every month. It is added to your take-home.</p></div>
+          <div class="row"><label class="f"><span>Other income per month (₹)</span><input id="m_oth" type="number" inputmode="numeric" min="0" step="1000"></label></div>
+        </section>
+
+        <section class="sec" aria-labelledby="m-h1" data-g="in" data-c="pay">
           <div class="sec-h"><h2 id="m-h1">1. Salary and PF</h2><p>Monthly amounts in ₹. In-hand salary is filled from your pay package above while that box is ticked.</p></div>
           <div class="row">
             <label class="f"><span>In-hand salary per month (₹)</span><input id="m_inhand" type="number" inputmode="numeric" min="0" step="1000"></label>
@@ -568,7 +643,7 @@ label.ckr{cursor:pointer}
           </div>
         </section>
 
-        <section class="sec" aria-labelledby="m-h2">
+        <section class="sec" aria-labelledby="m-h2" data-g="out" data-c="spend">
           <div class="sec-h"><h2 id="m-h2">2. Spending and safety</h2></div>
           <div class="row">
             <label class="f"><span>Essentials per month, without EMIs (₹)</span><input id="m_ess" type="number" inputmode="numeric" min="0" step="1000"></label>
@@ -595,7 +670,7 @@ label.ckr{cursor:pointer}
           <p class="fine">Essentials are rent, food and bills. Add loan EMIs in section 4. Your insurance policies come from the My policies tab by themselves: tick or untick a policy there and the cover, premiums and payouts here change at once. The three insurance boxes above are only for cover you hold outside that list.</p>
         </section>
 
-        <section class="sec" aria-labelledby="m-h3">
+        <section class="sec" aria-labelledby="m-h3" data-g="out" data-c="inv">
           <div class="sec-h"><h2 id="m-h3">3. SIP and mutual funds today</h2><p>Filled from the Mutual funds tab while it is linked.</p></div>
           <div class="row">
             <label class="f"><span>Your SIP per month (₹)</span><input id="m_sip" type="number" inputmode="numeric" min="0" step="500"></label>
@@ -619,21 +694,21 @@ label.ckr{cursor:pointer}
           <p class="fine" id="m_fundNote"></p>
         </section>
 
-        <section class="sec" aria-labelledby="m-h4">
+        <section class="sec" aria-labelledby="m-h4" data-g="out" data-c="loan">
           <div class="sec-h"><h2 id="m-h4">4. Loans and EMIs</h2><p>Home, car, personal or card dues. Untick to skip a card.</p></div>
           <div id="m_loans"></div>
           <button type="button" class="btn" id="m_addLoan">Add a loan</button>
           <p class="fine">EMIs come out of your take-home before anything is invested. The card works out what is still to pay, when it ends and what extra payments would save.</p>
         </section>
 
-        <section class="sec" aria-labelledby="m-h5">
+        <section class="sec" aria-labelledby="m-h5" data-g="out" data-c="inv">
           <div class="sec-h"><h2 id="m-h5">5. Other investments</h2><p>PPF, FD, NPS, gold or property. Insurance lives in the My policies tab.</p></div>
           <div id="m_pols"></div>
           <button type="button" class="btn" id="m_addPol">Add an investment</button>
           <p class="fine">If you know the guaranteed maturity amount, enter it and the page works out the real return you get. If not, leave it empty and the page projects the value from the expected return. Do not enter insurance policies here, they are counted from My policies.</p>
         </section>
 
-        <section class="sec" aria-labelledby="m-h6">
+        <section class="sec" aria-labelledby="m-h6" data-g="plan" data-c="goal">
           <div class="sec-h"><h2 id="m-h6">6. Goals: amount needed by a year</h2><p>Untick a goal to skip it.</p></div>
           <div class="link" id="m_eduCard">
             <div class="link-h">
@@ -648,7 +723,7 @@ label.ckr{cursor:pointer}
         </section>
       </div>
 
-      <aside class="col side" id="mResults" aria-label="Your monthly plan">
+      <aside class="col side" id="mResults" aria-label="Your monthly plan" data-g="home" data-c="top" style="order:2">
         <div class="board">
           <p class="k">Invest every month</p>
           <p class="big"><span id="m_inv">₹0</span></p>
@@ -670,7 +745,7 @@ label.ckr{cursor:pointer}
       </aside>
     </div>
 
-    <section class="sec" aria-labelledby="m-s1">
+    <section class="sec" aria-labelledby="m-s1" data-g="home" data-c="top" style="order:4">
       <div class="sec-h"><h2 id="m-s1">Your finance summary</h2><p>How your numbers measure up against common safe limits.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Measure</th><th class="n">Your figure</th><th>Status</th><th>What it means</th></tr></thead>
@@ -678,7 +753,7 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
 
-    <section class="sec" aria-labelledby="m-s2">
+    <section class="sec" aria-labelledby="m-s2" data-g="plan" data-c="money">
       <div class="sec-h"><h2 id="m-s2">Guide: what to fix, do and avoid</h2><p>Built from the numbers above. It updates as you change them.</p></div>
       <div class="guide">
         <div class="gbox"><h3>What is wrong till now</h3><ul class="gl" id="m_wrong"></ul></div>
@@ -692,7 +767,7 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
 
-    <section class="sec" aria-labelledby="m-h5b">
+    <section class="sec" aria-labelledby="m-h5b" data-g="home" data-c="top" style="order:5">
       <div class="sec-h"><h2 id="m-h5b">Where your take-home goes</h2><p>Order of priority: spending, EMIs, insurance, emergency fund, education, then goals by date.</p></div>
       <div class="stack" id="m_stack" role="img" aria-label="Share of take-home salary by bucket"></div>
       <div class="tw"><table class="wide">
@@ -703,7 +778,7 @@ label.ckr{cursor:pointer}
       <p class="fine" id="m_mix"></p>
     </section>
 
-    <section class="sec" aria-labelledby="m-h6b">
+    <section class="sec" aria-labelledby="m-h6b" data-g="plan" data-c="goal">
       <div class="sec-h"><h2 id="m-h6b">Goal by goal</h2><p>SIP amounts are the starting figure. Raise each one by your hike every year.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Goal</th><th class="n">Needed</th><th>Mix and return</th><th class="n">Already covered</th><th class="n">SIP to start</th><th>In your plan</th><th>Put it in</th></tr></thead>
@@ -711,7 +786,7 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
 
-    <section class="sec" aria-labelledby="m-t1">
+    <section class="sec" aria-labelledby="m-t1" data-g="proj" data-c="view">
       <div class="sec-h"><h2 id="m-t1">Timeline: what you get and what you will need</h2><p>Years from now. Holdings are your funds, PF and policies if left untouched.</p></div>
       <div class="legend">
         <span><i class="lg-need"></i>You will need</span>
@@ -734,7 +809,7 @@ label.ckr{cursor:pointer}
       </details>
     </section>
 
-    <section class="sec" aria-labelledby="m-p1">
+    <section class="sec" aria-labelledby="m-p1" data-g="proj" data-c="view">
       <div class="sec-h"><h2 id="m-p1">Policies and investments: when money comes back</h2><p>Savings policies from My policies and the investments in section 5.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Policy or investment</th><th class="n">Comes back in</th><th class="n">You get</th><th class="n">You still put in</th><th class="n">Return a year</th><th>Against inflation</th></tr></thead>
@@ -742,7 +817,7 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
 
-    <section class="sec" aria-labelledby="m-h7">
+    <section class="sec" aria-labelledby="m-h7" data-g="proj" data-c="view">
       <div class="sec-h"><h2 id="m-h7">Returns on funds and PF you hold now</h2><p>Your current SIP, mutual funds and PF, with the SIP and PF rising by your yearly hike.</p></div>
       <div class="legend"><span><i class="lg-inv"></i>Money you put in (funds)</span><span><i class="lg-line"></i>Mutual fund value</span><span><i class="lg-pf"></i>PF value</span></div>
       <div id="m_chart"></div>
@@ -752,16 +827,23 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
 
-    <section class="sec" aria-labelledby="m-h8">
+    <section class="sec" aria-labelledby="m-h8" data-g="plan" data-c="money">
       <div class="sec-h"><h2 id="m-h8">Safety net and tax</h2></div>
       <ul class="tips" id="m_tips"></ul>
       <p class="fine">This is a general planning guide built on common rules of thumb and your inputs. Returns are assumptions, not promises. I am not a registered investment adviser, so check big decisions with one.</p>
     </section>
   </div>
-  <div id="paneP" class="pane" role="tabpanel" aria-labelledby="tabP" hidden>
+  <div id="paneP" class="pane" role="tabpanel" aria-labelledby="tabP">
+  <section class="sec" id="polImp" aria-labelledby="p-himp" data-g="out" data-c="pol" style="order:-5">
+    <div class="sec-h"><h2 id="p-himp">Fill a policy from its PDF (optional)</h2><p>Choose your policy document or schedule. The facts are read on this device and nothing is uploaded. You can skip this and type the policy by hand.</p></div>
+    <div class="row"><label class="f"><span>PDF password (only if it has one)</span><input id="imp_pw" type="password" autocomplete="off"></label></div>
+    <div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" id="imp_btn">Choose policy PDF</button></div>
+    <input type="file" id="imp_file" accept="application/pdf,.pdf" multiple hidden>
+    <div id="imp_out" role="status"></div>
+  </section>
     <div class="layout">
       <div class="col main">
-        <section class="sec" aria-labelledby="p-h1">
+        <section class="sec" aria-labelledby="p-h1" data-g="out" data-c="pol">
           <div class="sec-h"><h2 id="p-h1">Your policies</h2><p>Your insurance register. Tick a policy to count it in the plan.</p></div>
           <div id="p_list"></div>
           <button type="button" class="btn" id="p_add">Add a policy</button>
@@ -769,7 +851,7 @@ label.ckr{cursor:pointer}
         </section>
       </div>
 
-      <aside class="col side" id="pResults" aria-label="Policy summary">
+      <aside class="col side" id="pResults" aria-label="Policy summary" data-g="out" data-c="pol">
         <div class="board">
           <p class="k">Policy premiums each year</p>
           <p class="big"><span id="p_prem">₹0</span></p>
@@ -790,7 +872,7 @@ label.ckr{cursor:pointer}
       </aside>
     </div>
 
-    <section class="sec" aria-labelledby="p-s1">
+    <section class="sec" aria-labelledby="p-s1" data-g="out" data-c="pol">
       <div class="sec-h"><h2 id="p-s1">How your policies feed the plan</h2><p>What each ticked policy adds to the Salary and savings plan.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Policy</th><th>Type</th><th>Counted as</th><th class="n">Per year</th><th class="n">Per month</th><th>In the plan</th></tr></thead>
@@ -798,7 +880,7 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
 
-    <section class="sec" aria-labelledby="p-s2">
+    <section class="sec" aria-labelledby="p-s2" data-g="out" data-c="pol">
       <div class="sec-h"><h2 id="p-s2">When the money comes back</h2><p>Also shown in the timeline in the Salary and savings plan.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Policy</th><th class="n">Comes back in</th><th class="n">Lump sum</th><th class="n">Regular payout a year</th><th class="n">You still put in</th><th class="n">Return a year</th><th>Against inflation</th></tr></thead>
@@ -807,10 +889,10 @@ label.ckr{cursor:pointer}
       <p class="fine">Premiums are treated as monthly amounts for the return calculation, so the return is an estimate. If an insurer shows a different figure on the policy statement, go by the statement.</p>
     </section>
   </div>
-  <div id="paneF" class="pane" role="tabpanel" aria-labelledby="tabF" hidden>
+  <div id="paneF" class="pane" role="tabpanel" aria-labelledby="tabF">
     <div class="layout">
       <div class="col main">
-        <section class="sec" aria-labelledby="f-h1">
+        <section class="sec" aria-labelledby="f-h1" data-g="out" data-c="inv">
           <div class="sec-h"><h2 id="f-h1">Your mutual funds</h2><p>Read from your CAMS SIP mails. Tick a fund to count it. Edit any box, the plan updates at once.</p></div>
           <div class="link" id="f_linkCard" style="margin-bottom:14px">
             <div class="link-h">
@@ -835,7 +917,7 @@ label.ckr{cursor:pointer}
         </section>
       </div>
 
-      <aside class="col side" id="fResults" aria-label="Fund summary">
+      <aside class="col side" id="fResults" aria-label="Fund summary" data-g="out" data-c="inv">
         <div class="board">
           <p class="k">Value of counted funds</p>
           <p class="big"><span id="f_val">₹0</span></p>
@@ -855,7 +937,7 @@ label.ckr{cursor:pointer}
       </aside>
     </div>
 
-    <section class="sec" aria-labelledby="f-h2">
+    <section class="sec" aria-labelledby="f-h2" data-g="out" data-c="inv">
       <div class="sec-h"><h2 id="f-h2">Portfolio check</h2><p>Where your fund money sits and what looks wrong.</p></div>
       <div class="stack" id="f_stack" role="img" aria-label="Split of your fund value by category"></div>
       <div class="tw"><table class="wide">
@@ -865,12 +947,12 @@ label.ckr{cursor:pointer}
       <ul class="chk-l" id="f_chk"></ul>
     </section>
 
-    <section class="sec" id="f_histWrap" aria-labelledby="f-h3">
+    <section class="sec" id="f_histWrap" aria-labelledby="f-h3" data-g="out" data-c="inv">
       <div class="sec-h"><h2 id="f-h3">Money put in against value</h2><p>Month by month, from the instalments in your mails. Tap or hover the chart for the numbers.</p></div>
       <div class="cbox" id="f_chart"></div>
     </section>
 
-    <section class="sec" aria-labelledby="f-h4">
+    <section class="sec" aria-labelledby="f-h4" data-g="out" data-c="inv">
       <div class="sec-h"><h2 id="f-h4">Regular plan against direct plan</h2><p>What the extra cost of regular plans does to your money over <span id="f_dragN">0</span> years, till you retire.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Fund</th><th class="n">Value now</th><th class="n">SIP a month</th><th class="n">Extra cost a year</th><th class="n">Regular, at retirement</th><th class="n">Direct, at retirement</th><th class="n">Difference</th></tr></thead>
@@ -879,7 +961,7 @@ label.ckr{cursor:pointer}
       <p class="fine">A regular plan pays the distributor from your returns, a direct plan does not. The gap differs by fund, so 1% a year is used as a rough guide. Same fund, same manager, only the cost differs.</p>
     </section>
 
-    <section class="sec" aria-labelledby="f-h5">
+    <section class="sec" aria-labelledby="f-h5" data-g="out" data-c="inv">
       <div class="sec-h"><h2 id="f-h5">Instalments found</h2><p>Latest 60 shown. The sheet you export has all of them.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Date</th><th>Fund</th><th class="n">Amount</th><th class="n">Units</th><th class="n">NAV</th><th class="n">Worth then</th></tr></thead>
@@ -887,10 +969,10 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
   </div>
-  <div id="paneJ" class="pane" role="tabpanel" aria-labelledby="tabJ" hidden>
+  <div id="paneJ" class="pane" role="tabpanel" aria-labelledby="tabJ">
     <div class="layout">
       <div class="col main">
-        <section class="sec" aria-labelledby="j-h1">
+        <section class="sec" aria-labelledby="j-h1" data-g="proj" data-c="view">
           <div class="sec-h"><h2 id="j-h1">1. Your plan for the years ahead</h2><p>Everything else comes from the other tabs: salary, SIP, funds, loans, policies, goals and child education.</p></div>
           <div class="row">
             <label class="f"><span>Your age now</span><input id="j_age" type="number" inputmode="numeric" min="18" max="70" step="1"></label>
@@ -914,7 +996,7 @@ label.ckr{cursor:pointer}
           <p class="fine" id="j_xnote"></p>
           <p class="fine">Money left after costs, EMIs and SIP is counted as spent unless you say how much of it you keep in the bank. That keeps the plan honest: only what you actually invest or save is counted. Set the box above if you do save part of it.</p>
         </section>
-        <section class="sec" aria-labelledby="j-hh">
+        <section class="sec" aria-labelledby="j-hh" data-g="proj" data-c="view">
           <div class="sec-h"><h2 id="j-hh">Your home</h2><p>Nobody can know a future price, so you get three guesses side by side. The rate you pick is used everywhere.</p></div>
           <div class="row">
             <label class="f"><span>Bought for (₹ lakh)</span><input id="j_hBuy" type="number" inputmode="decimal" min="0" step="1"></label>
@@ -933,7 +1015,7 @@ label.ckr{cursor:pointer}
         </section>
       </div>
 
-      <aside class="col side" id="jResults" aria-label="Projection summary">
+      <aside class="col side" id="jResults" aria-label="Projection summary" data-g="proj" data-c="view">
         <div class="board">
           <p class="k" id="j_k1">Savings when you retire</p>
           <p class="big"><span id="j_nw">₹0</span></p>
@@ -953,19 +1035,19 @@ label.ckr{cursor:pointer}
       </aside>
     </div>
 
-    <section class="sec" aria-labelledby="j-h2">
+    <section class="sec" aria-labelledby="j-h2" data-g="proj" data-c="years">
       <div class="sec-h"><h2 id="j-h2">2. Your savings, year by year</h2><p>Funds, PF, cash and policies stacked up, tap a name below to hide or show it. The net worth line, with your home and loans, is hidden at first because the home value is large.</p></div>
       <div class="cbox" id="j_c1"></div>
       <p class="fine" id="j_c1n"></p>
     </section>
 
-    <section class="sec" aria-labelledby="j-h3">
+    <section class="sec" aria-labelledby="j-h3" data-g="proj" data-c="years">
       <div class="sec-h"><h2 id="j-h3">3. Income and projected expenses, year by year</h2><p>Each bar is one year of spending, split by what it goes to. The line is the money coming in.</p></div>
       <div class="cbox" id="j_c2"></div>
       <p class="fine" id="j_c2n"></p>
     </section>
 
-    <section class="sec" aria-labelledby="j-hd">
+    <section class="sec" aria-labelledby="j-hd" data-g="proj" data-c="years">
       <div class="sec-h"><h2 id="j-hd">3A. Deposits and savings: put in, growth and my suggestions</h2><p>RD, FD, PPF, NPS, gold and other investments you added in the Salary tab, section 5. Compound interest is worked out month by month.</p></div>
       <div class="l-tiles" id="j_dTiles"></div>
       <div class="tw" style="margin-top:12px"><table class="wide" style="min-width:980px">
@@ -983,7 +1065,7 @@ label.ckr{cursor:pointer}
       <div class="btn-row"><button type="button" class="btn" id="j_dEdit">Add or change an investment in the Salary tab</button></div>
     </section>
 
-    <section class="sec" aria-labelledby="j-he">
+    <section class="sec" aria-labelledby="j-he" data-g="proj" data-c="years">
       <div class="sec-h"><h2 id="j-he">3B. All earnings and debits, year by year</h2><p>Money coming in against money going out, with the growth your savings earn on top. Follows the "today's money" box above.</p></div>
       <div class="tw"><table class="wide" style="min-width:1180px">
         <thead>
@@ -996,7 +1078,7 @@ label.ckr{cursor:pointer}
       <p class="fine" id="j_eNote"></p>
     </section>
 
-    <section class="sec" aria-labelledby="j-h4">
+    <section class="sec" aria-labelledby="j-h4" data-g="proj" data-c="view">
       <div class="sec-h"><h2 id="j-h4">4. What if things go differently?</h2><p>The same plan under four situations. The chart shows your total savings under each.</p></div>
       <div class="cbox" id="j_c3"></div>
       <div class="tw"><table class="wide">
@@ -1006,18 +1088,18 @@ label.ckr{cursor:pointer}
       <p class="fine" id="j_scnN"></p>
     </section>
 
-    <section class="sec" aria-labelledby="j-h5">
+    <section class="sec" aria-labelledby="j-h5" data-g="proj" data-c="score">
       <div class="sec-h"><h2 id="j-h5">5. Retirement readiness</h2><p>How much you need on the day you retire, and how far you are.</p></div>
       <div id="j_ret"></div>
     </section>
 
-    <section class="sec" aria-labelledby="j-h6">
+    <section class="sec" aria-labelledby="j-h6" data-g="proj" data-c="score">
       <div class="sec-h"><h2 id="j-h6">6. Money health score</h2><p>One number out of 100 from seven checks. Fix the lowest bars first.</p></div>
       <div class="score"><div class="score-n"><span id="j_scoreBig">0</span><small>out of 100</small></div><div><p class="cmp-n" id="j_scoreLbl"></p><p class="cmp-p" id="j_scoreSub"></p></div></div>
       <div id="j_scoreRows"></div>
     </section>
 
-    <section class="sec" aria-labelledby="j-h7">
+    <section class="sec" aria-labelledby="j-h7" data-g="proj" data-c="tax">
       <div class="sec-h"><h2 id="j-h7">7. Income tax: old regime against new regime</h2><p>For a salaried person, for the current financial year. Fill in your yearly pay and the rest is found from your other tabs.</p></div>
       <div class="row">
         <label class="f"><span>Yearly taxable salary (₹, from your payslip or Form 16)</span><input id="j_gross" type="number" inputmode="numeric" min="0" step="50000"></label>
@@ -1033,12 +1115,12 @@ label.ckr{cursor:pointer}
       <p class="fine">Slabs used: new regime has zero tax up to ₹4 lakh and then 5%, 10%, 15%, 20%, 25% and 30% at each next ₹4 lakh, with a ₹75,000 standard deduction and a rebate so salary up to about ₹12.75 lakh pays nothing. Old regime has a ₹50,000 standard deduction, 80C up to ₹1.5 lakh and its usual slabs. Cess of 4% is added. Surcharge for pay above ₹50 lakh and special cases are not included, so check with a tax professional or the income tax site before you file.</p>
     </section>
 
-    <section class="sec" aria-labelledby="j-h8">
+    <section class="sec" aria-labelledby="j-h8" data-g="proj" data-c="score">
       <div class="sec-h"><h2 id="j-h8">8. Checklist: what could be missing</h2><p>Some boxes tick themselves from your data. Tick the others yourself.</p></div>
       <div id="j_ck"></div>
     </section>
 
-    <section class="sec" aria-labelledby="j-h9">
+    <section class="sec" aria-labelledby="j-h9" data-g="proj" data-c="years">
       <div class="sec-h"><h2 id="j-h9">9. Year-by-year table</h2><p>Same numbers as the charts. Amounts follow the "today's money" box above.</p></div>
       <div class="tw"><table class="wide">
         <thead><tr><th>Year</th><th class="n">Age</th><th class="n">Income</th><th class="n">Living cost</th><th class="n">EMIs</th><th class="n">Premiums</th><th class="n">Goals and fees</th><th class="n">Invested</th><th class="n">Savings at year end</th><th class="n">Net worth</th></tr></thead>
@@ -1049,8 +1131,8 @@ label.ckr{cursor:pointer}
       </details>
     </section>
   </div>
-  <div id="paneL" class="pane" role="tabpanel" aria-labelledby="tabL" hidden>
-    <section class="sec" aria-labelledby="l-h1">
+  <div id="paneL" class="pane" role="tabpanel" aria-labelledby="tabL">
+    <section class="sec" aria-labelledby="l-h1" data-g="proj" data-c="lump">
       <div class="sec-h"><h2 id="l-h1">How much money will you have, year by year</h2><p>Your salary grows every year. Living cost, home loan EMIs, premiums, child education, goals and SIPs are taken out. Policy payouts and the PLI and bonus are added. What is left is your lump sum.</p></div>
       <div class="row">
         <label class="f"><span>Salary rise each year (%)</span><select id="l_hike"></select></label>
@@ -1060,19 +1142,19 @@ label.ckr{cursor:pointer}
       <p class="fine" id="l_note"></p>
     </section>
 
-    <section class="sec" aria-labelledby="l-h2">
+    <section class="sec" aria-labelledby="l-h2" data-g="proj" data-c="lump">
       <div class="sec-h"><h2 id="l-h2">Pick a year</h2><p>See the lump sum in any year. The minimum case takes 2 points off market returns and adds 1 point to prices. The good case does the reverse.</p></div>
       <div class="row"><label class="f"><span>Year (0 = the year you retire)</span><input id="l_year" type="number" inputmode="numeric" min="0" step="1"></label></div>
       <div class="l-tiles" id="l_tiles"></div>
     </section>
 
-    <section class="sec" aria-labelledby="l-h3">
+    <section class="sec" aria-labelledby="l-h3" data-g="proj" data-c="lump">
       <div class="sec-h"><h2 id="l-h3">Lump sum by year</h2><p>Funds, PF and cash together. Tap a line name to hide it. Tap or hover the chart for the numbers.</p></div>
       <div class="cbox" id="l_c1"></div>
       <p class="fine" id="l_c1n"></p>
     </section>
 
-    <section class="sec" aria-labelledby="l-h4">
+    <section class="sec" aria-labelledby="l-h4" data-g="proj" data-c="lump">
       <div class="sec-h"><h2 id="l-h4">Year by year table</h2><p>Scroll sideways on a phone. The retirement year and your picked year are marked.</p></div>
       <div class="tw l-tw"><table class="wide">
         <thead><tr><th>Year</th><th class="n">Income that year</th><th class="n">Minimum</th><th class="n">Average</th><th class="n">Good run</th><th class="n">Net worth with home</th><th>Payouts</th></tr></thead>
@@ -1080,16 +1162,16 @@ label.ckr{cursor:pointer}
       </table></div>
     </section>
   </div>
-  <div id="paneI" class="pane" role="tabpanel" aria-labelledby="tabI" hidden>
+  <div id="paneI" class="pane" role="tabpanel" aria-labelledby="tabI">
     <div class="layout">
       <div class="col main">
-        <section class="sec" aria-labelledby="i-h1">
+        <section class="sec" aria-labelledby="i-h1" data-g="plan" data-c="where">
           <div class="sec-h"><h2 id="i-h1">1. Where each month's money goes, and why</h2><p>Worked out in a fixed order: cover first, then emergency fund, then goals, then growth. It follows your salary, loans, policies, funds and goals, and changes when they change.</p></div>
           <div id="i_rows"></div>
           <p class="fine">Amounts are suggestions from common rules of thumb and your own numbers, not a promise of returns and not personal advice. Premium guesses for new cover are rough, so get real quotes. Check big steps with a registered adviser.</p>
         </section>
       </div>
-      <aside class="col side" id="iResults" aria-label="Investing summary">
+      <aside class="col side" id="iResults" aria-label="Investing summary" data-g="plan" data-c="where">
         <div class="board">
           <p class="k">Invest each month</p>
           <p class="big"><span id="i_big">₹0</span></p>
@@ -1109,35 +1191,36 @@ label.ckr{cursor:pointer}
       </aside>
     </div>
 
-    <section class="sec" aria-labelledby="i-hs">
+    <section class="sec" aria-labelledby="i-hs" data-g="plan" data-c="where">
       <div class="sec-h"><h2 id="i-hs">Scorecard: is each thing worth keeping?</h2><p>Every policy, fund, investment and loan rated out of 5. Lowest first, so fix the top ones first. Open any card in My policies, Mutual funds or the Salary tab and tap Rating for the reasons.</p></div>
       <div id="i_score"></div>
     </section>
 
-    <section class="sec" aria-labelledby="i-hg">
+    <section class="sec" aria-labelledby="i-hg" data-g="plan" data-c="where">
       <div class="sec-h"><h2 id="i-hg">Better options you have not taken</h2><p>Where something you hold or do has a better choice. Each one is also in the Suggestion tab of its own card.</p></div>
       <div id="i_sugg"></div>
     </section>
 
-    <section class="sec" aria-labelledby="i-h2">
+    <section class="sec" aria-labelledby="i-h2" data-g="plan" data-c="where">
       <div class="sec-h"><h2 id="i-h2">2. What to do with your PLI and bonus</h2><p>Lump sums should not sit in the savings account. This splits each one.</p></div>
       <div id="i_lump"></div>
     </section>
 
-    <section class="sec" aria-labelledby="i-h3">
+    <section class="sec" aria-labelledby="i-h3" data-g="plan" data-c="where">
       <div class="sec-h"><h2 id="i-h3">3. Are you missing anything?</h2><p>Checked from everything you entered.</p></div>
       <ul class="chk-l" id="i_gaps"></ul>
     </section>
 
-    <section class="sec" aria-labelledby="i-h4">
+    <section class="sec" aria-labelledby="i-h4" data-g="plan" data-c="where">
       <div class="sec-h"><h2 id="i-h4">4. What to avoid</h2></div>
       <ul class="chk-l" id="i_avoid"></ul>
     </section>
 
-    <section class="sec" aria-labelledby="i-h5">
+    <section class="sec" aria-labelledby="i-h5" data-g="plan" data-c="where">
       <div class="sec-h"><h2 id="i-h5">5. Money calendar for the year</h2><p>What to do and when, so nothing is forgotten.</p></div>
       <div class="tw"><table class="wide"><thead><tr><th>Month</th><th>What to do</th></tr></thead><tbody id="i_cal"></tbody></table></div>
     </section>
+  </div>
   </div>
   <footer class="owh-foot">
     <p>&copy; <span id="owhYr">2026</span> DUKEKRRISH. All rights reserved. The design, code and original content of this page may not be copied or republished without permission.</p>
@@ -1146,6 +1229,8 @@ label.ckr{cursor:pointer}
   </footer>
 
 </div>
+
+<nav class="bnav" id="bnav" aria-label="Planner sections"><button type="button" data-g="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></button><button type="button" data-g="in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M6 12l6-6 6 6"/></svg><span>Income</span></button><button type="button" data-g="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v14M6 12l6 6 6-6"/></svg><span>Outgoing</span></button><button type="button" data-g="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg><span>Plan</span></button><button type="button" data-g="proj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-7 4 4 8-10"/></svg><span>Projection</span></button></nav>
 
 <div class="dock" id="dock">
   <div><small id="dK1">Invest today</small><b id="dLump">₹0</b></div>
@@ -1166,7 +1251,9 @@ label.ckr{cursor:pointer}
       var b='https://www.gstatic.com/firebasejs/10.12.2/';
       if(!window.firebase){await loadJs(b+'firebase-app-compat.js');await loadJs(b+'firebase-auth-compat.js');await loadJs(b+'firebase-firestore-compat.js')}
       if(!firebase.apps.length) firebase.initializeApp(cfg);
-      return {auth:firebase.auth(),db:firebase.firestore()};
+      var fs=firebase.firestore();
+      try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
+      return {auth:firebase.auth(),db:fs};
     })();
     FB.catch(function(){FB=null});
     return FB;
@@ -1179,12 +1266,14 @@ label.ckr{cursor:pointer}
   }
   window.OWH_READY=new Promise(function(res){
     function fin(){if(done)return;done=true;res()}
-    setTimeout(fin,7000);
+    setTimeout(fin,10000);
     fire().then(function(f){
       f.auth.onAuthStateChanged(function(u){
-        user=u||null;
-        if(user&&!window.OWH_UID){ if(done){location.reload();return} window.OWH_UID=user.uid }
+        user=u||null;window.OWH_USER=user;
+        if(user&&!window.OWH_UID) window.OWH_UID=user.uid;
+        var late=done;
         bar();fin();
+        if(late&&user&&typeof window.OWH_AUTHED==='function'){try{window.OWH_AUTHED(user)}catch(e){}}
       });
     }).catch(function(){bar();fin()});
   });
@@ -1195,7 +1284,7 @@ label.ckr{cursor:pointer}
       var f=await fire();
       return {doc:function(){
         var r=f.db.collection('planner_users').doc(user.uid);
-        return {get:function(){return r.get()},set:function(d){return r.set({json:d.json,ts:d.ts,email:user.email||'',updated:Date.now()})}};
+        return {get:function(){return Promise.race([r.get(),new Promise(function(_,rej){setTimeout(function(){rej({code:'timeout',message:'timeout'})},15000)})])},set:function(d){return r.set({json:d.json,ts:d.ts,prev:d.prev||'',email:user.email||'',updated:Date.now()})}};
       }};
     }
     if(n==='downloads'){
@@ -1761,7 +1850,7 @@ var BANDNAME=['Liquid fund or short FD','Short-duration debt and hybrid funds','
 function band(n){return n<=2?0:n<=5?1:n<=10?2:3}
 
 var M={
-  inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
+  biz:0,oth:0,inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
   ess:30000,wants:15000,ins:0,ef:200000,term:0,health:0,infl:6,
   sip:15000,mf:300000,mfRate:12,risk:'bal',edu:true,
   loans:[{t:'home',bal:3200000,emi:30000,rate:8.7,left:204,val:60,extra:5000,on:true}],
@@ -1776,21 +1865,21 @@ var TPL={
   loan:{t:'home',bal:0,emi:0,rate:8.7,left:0,val:0,extra:0,on:true},
   pol:{t:'ppf',val:0,inv:0,mo:0,ret:7.1,guar:0,pay:Y+15,mat:Y+15,on:true},
   goal:{k:'other',amt:5,year:Y+5,basis:'today',on:true},
-  reg:{t:'term',name:'',ins:'',no:'',prem:0,freq:'y',sum:0,pay:0,val:0,guar:0,ret:6,mat:0,inc:0,incFrom:0,incTo:0,paid:0,status:'act',note:'',on:true}
+  reg:{t:'term',name:'',ins:'',no:'',prem:0,freq:'y',pm:0,sum:0,pay:0,val:0,guar:0,ret:6,mat:0,inc:0,incFrom:0,incTo:0,paid:0,status:'act',note:'',on:true}
 };
 function mkGoal(k){var p=GP[k];return {k:k,amt:p[1],year:Y+p[2],basis:'today',on:true}}
 M.goals=[mkGoal('car'),mkGoal('home'),mkGoal('retire')];
 M.goals[0].amt=5;M.goals[1].amt=15;
 
-var NUM={m_inhand:['inhand',0,1e7],m_pfE:['pfE',0,1e6],m_pfR:['pfR',0,1e6],m_pfBal:['pfBal',0,1e9],
+var NUM={m_biz:['biz',0,1e8],m_oth:['oth',0,1e8],m_inhand:['inhand',0,1e7],m_pfE:['pfE',0,1e6],m_pfR:['pfR',0,1e6],m_pfBal:['pfBal',0,1e9],
   m_ess:['ess',0,1e7],m_wants:['wants',0,1e7],m_ins:['ins',0,1e6],m_ef:['ef',0,1e9],
   m_term:['term',0,1e5],m_health:['health',0,1e4],m_sip:['sip',0,1e7],m_mf:['mf',0,1e10]};
 var SEL={m_pfRate:'pfRate',m_hike:'hike',m_infl:'infl',m_mfRate:'mfRate',m_risk:'risk'};
 var FL={bal:[0,1e9],emi:[0,1e8],rate:[0,60],left:[0,600],extra:[0,1e7],val:[0,1e5]};
 var FP={val:[0,1e10],inv:[0,1e10],mo:[0,1e7],ret:[0,30],guar:[0,1e6],pay:[Y,Y+70],mat:[Y,Y+70]};
 var FG={amt:[0,1e6],year:[Y,Y+70]};
-var FR={prem:[0,1e8],sum:[0,1e6],pay:[0,Y+80],val:[0,1e10],guar:[0,1e6],ret:[0,30],mat:[0,Y+80],inc:[0,1e9],incFrom:[0,Y+80],incTo:[0,Y+80],paid:[0,1e9],name:'s',ins:'s',no:'s',note:'s'};
-var ROUND={left:1,pay:1,mat:1,year:1,incFrom:1,incTo:1};
+var FR={pm:[0,12],prem:[0,1e8],sum:[0,1e6],pay:[0,Y+80],val:[0,1e10],guar:[0,1e6],ret:[0,30],mat:[0,Y+80],inc:[0,1e9],incFrom:[0,Y+80],incTo:[0,Y+80],paid:[0,1e9],name:'s',ins:'s',no:'s',note:'s'};
+var ROUND={pm:1,left:1,pay:1,mat:1,year:1,incFrom:1,incTo:1};
 
 /* ---------- maths ---------- */
 function mrate(r){return Math.pow(1+r,1/12)-1}
@@ -1953,7 +2042,7 @@ function calc(){
   var polD=allP.map(function(p){return polCalc(p,H)});
   reg.rows.forEach(function(r){if(r.pi!==undefined) r.d=polD[r.pi]});
 
-  var T=M.inhand,E=M.ess,W=M.wants,I=M.ins+reg.protM;
+  var T=M.inhand+(M.biz||0)+(M.oth||0),E=M.ess,W=M.wants,I=M.ins+reg.protM;
   var EMI=0;loanD.forEach(function(d){if(d.on) EMI+=d.l.emi});
   var polM=0;polD.forEach(function(d){if(d.on&&d.stillPays) polM+=d.p.mo});
   var S0=T-E-EMI-W-I-polM,rem=Math.max(0,S0);
@@ -2530,44 +2619,26 @@ function renderTips(c){
 function update(){
   var c=calc(),g=buildGuide(c);
   lastC=c;lastG=g;
-  if(curTab==='m'){
-    renderEduCard(c);renderPolLink(c);
-    renderBoard(c,g);renderSummary(c,g);renderPlan(c);renderGoalsTable(c);
-    renderPay(c);renderTimeline(c);renderPolTable(c);renderReturns(c);renderTips(c);
-    hintFor('m_loans',function(i){return loanOut(c,i)});
-    hintFor('m_pols',function(i){return esc(polHint(c,i))});
-    hintFor('m_goals',function(i){return esc(goalHint(c,i))});
-  }else if(curTab==='p'){
-    renderPolicies(c);
-  }else if(curTab==='f'){
-    renderFunds(c);
-  }else if(curTab==='j'){
-    renderProj(c);
-  }else if(curTab==='i'){
-    renderInvest(c);
-  }else if(curTab==='l'){
-    renderLump(c);
-  }
-  lockSalary(c);syncHomeLoan();
-  renderBar(c);
+  function T(f){try{f()}catch(err){if(window.console) console.error(err)}}
+  T(function(){renderEduCard(c);renderPolLink(c)});
+  T(function(){renderBoard(c,g);renderSummary(c,g);renderPlan(c);renderGoalsTable(c)});
+  T(function(){renderPay(c);renderTimeline(c);renderPolTable(c);renderReturns(c);renderTips(c)});
+  T(function(){hintFor('m_loans',function(i){return loanOut(c,i)});hintFor('m_pols',function(i){return esc(polHint(c,i))});hintFor('m_goals',function(i){return esc(goalHint(c,i))})});
+  T(function(){renderPolicies(c)});
+  T(function(){renderFunds(c)});
+  T(function(){renderProj(c)});
+  T(function(){renderInvest(c)});
+  T(function(){renderLump(c)});
+  T(function(){lockSalary(c);syncHomeLoan()});
+  T(function(){renderBar(c);renderKpis(c);renderMonth(c)});
   scheduleSave();
 }
 window.moneyUpdate=update;
 
 /* ---------- tabs and education link ---------- */
 function showTab(w){
-  curTab=w;
-  ['E','M','P','F','J','L','I'].forEach(function(k){
-    var on=k.toLowerCase()===w;
-    $('pane'+k).hidden=!on;
-    $('tab'+k).setAttribute('aria-selected',String(on));
-  });
-  if(w==='e'){
-    $('dK1').textContent='Invest today';$('dK2').textContent='or monthly';
-    $('dLump').textContent=$('lump').textContent;$('dSip').textContent=$('sip').textContent;
-    $('dLink').setAttribute('href','#results');
-  }
-  update();
+  var map={e:['plan','edu'],m:['in','all'],p:['out','pol'],f:['out','inv'],j:['proj','all'],l:['proj','lump'],i:['plan','where']};
+  var t=map[w]||['home','all'];goView(t[0],t[1]);
 }
 function setEdu(on){
   M.edu=on;
@@ -2580,13 +2651,6 @@ function init(){
   DEFAULT_M=JSON.stringify(M);
   DEFAULT_E=window.eduApi?JSON.stringify(window.eduApi.get()):'';
   syncInputs();
-  $('tabE').addEventListener('click',function(){showTab('e')});
-  $('tabM').addEventListener('click',function(){showTab('m')});
-  $('tabP').addEventListener('click',function(){showTab('p')});
-  $('tabF').addEventListener('click',function(){showTab('f')});
-  $('tabJ').addEventListener('click',function(){showTab('j')});
-  $('tabI').addEventListener('click',function(){showTab('i')});
-  $('tabL').addEventListener('click',function(){showTab('l')});
   initFunds();initProj();initPay();initLump();
   $('m_edu').addEventListener('change',function(e){setEdu(e.target.checked)});
   $('e_link').addEventListener('change',function(e){setEdu(e.target.checked)});
@@ -2650,15 +2714,25 @@ function init(){
   }
   var st=null;
   try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){st=null}
-  if(st&&applyState(st)){lastLocalTs=st.ts||0;localTs0=lastLocalTs;savedAt=st.ts||0;saveMode='local'}
+  if(st&&applyState(st)){lastLocalTs=st.ts||0;localTs0=lastLocalTs;savedAt=st.ts||0;saveMode='local';if(st.u) touched=true}
+  if(window.OWH_UID) setKey(window.OWH_UID);
   ready=true;
   bindSafety();
-  showTab(st&&st.tab&&{e:1,m:1,p:1,f:1,j:1,i:1,l:1}[st.tab]?st.tab:'e');
+  initShell();
+  $('bNowSave').addEventListener('click',saveNow);
+  $('bLoadAcc').addEventListener('click',function(){loadFromAccount(false)});
+  $('bPrev').addEventListener('click',function(){loadFromAccount(true)});
+  $('appSync').addEventListener('click',function(){goView('home')});
+  $('appAcc').addEventListener('click',function(){goView('home')});
+  $('imp_btn').addEventListener('click',function(){$('imp_file').value='';$('imp_file').click()});
+  $('imp_file').addEventListener('change',function(e){importPolicies(e.target.files,$('imp_pw').value)});
+  window.OWH_AUTHED=function(){dbInit()};
+  goView(appG);
   dbInit();
 }
 /* ---- extra safety for saving: save when the page is hidden, catch every edit, and a backup file ---- */
 function flushNow(){
-  if(!ready||syncing||applying) return;
+  if(!ready||applying) return;
   clearTimeout(saveTimer);persist();clearTimeout(dbTimer);flushDb();
 }
 function backupSave(){
@@ -2686,12 +2760,256 @@ function backupLoad(file){
 function bindSafety(){
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden') flushNow()});
   window.addEventListener('pagehide',flushNow);
-  ['input','change'].forEach(function(ev){document.addEventListener(ev,function(){scheduleSave()})});
+  ['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){if(e&&e.isTrusted&&!applying&&e.target&&!(e.target.closest&&e.target.closest('#owhBox,#imp_pw,#mvCard,.chips'))) markTouched();scheduleSave()})});
+  document.addEventListener('click',function(e){if(e.isTrusted&&e.target.closest&&e.target.closest('#cards button')&&!e.target.closest('.bar,#owhTop')) markTouched()},true);
   $('bBak').addEventListener('click',backupSave);
   $('bRes').addEventListener('click',function(){$('bFile').value='';$('bFile').click()});
   $('bFile').addEventListener('change',function(e){backupLoad(e.target.files&&e.target.files[0])});
 }
 /* v7: save fixes, backup file, deposits card, earnings and debits */
+/* ================= app shell: bottom tabs, chips, month view, policy reader ================= */
+var GR={
+  home:{t:'Home',chips:null},
+  in:{t:'Income',chips:[['all','All'],['pay','Salary'],['bonus','Bonus and PLI'],['biz','Business'],['oth','Other income']]},
+  out:{t:'Outgoing',chips:[['all','All'],['spend','Spending'],['inv','Investment'],['pol','Policy'],['loan','Loans']]},
+  plan:{t:'Plan',chips:[['all','All'],['edu','Child education'],['goal','Goals'],['money','Money plan'],['where','Where to invest']]},
+  proj:{t:'Projection',chips:[['all','All'],['view','Overview'],['years','Year by year'],['lump','Lump sum'],['tax','Tax'],['score','Score']]}
+};
+var appG='home',appC={home:'all',in:'all',out:'all',plan:'all',proj:'all'};
+function applyView(){
+  var cards=document.querySelectorAll('#cards [data-g]');
+  for(var i=0;i<cards.length;i++){
+    var el=cards[i],g=el.getAttribute('data-g'),c=el.getAttribute('data-c');
+    el.classList.toggle('gOff',g!==appG);
+    el.classList.toggle('cOff',g===appG&&appC[appG]!=='all'&&c!==appC[appG]);
+  }
+  var nb=document.querySelectorAll('.bnav button');
+  for(var j=0;j<nb.length;j++){if(nb[j].getAttribute('data-g')===appG) nb[j].setAttribute('aria-current','page');else nb[j].removeAttribute('aria-current')}
+  var ch=$('chips'),def=GR[appG].chips;
+  if(!def){ch.hidden=true;ch.innerHTML=''}
+  else{
+    ch.hidden=false;
+    ch.innerHTML=def.map(function(x){return '<button type="button" data-c="'+x[0]+'" aria-pressed="'+(appC[appG]===x[0])+'">'+x[1]+'</button>'}).join('');
+  }
+}
+function goView(g,c){
+  appG=GR[g]?g:'home';
+  if(c) appC[appG]=c;
+  try{sessionStorage.setItem('fmp.view',appG+'|'+appC[appG])}catch(e){}
+  applyView();
+  update();
+  window.scrollTo(0,0);
+}
+var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function initShell(){
+  $('bnav').addEventListener('click',function(e){var b=e.target.closest('button');if(b) goView(b.getAttribute('data-g'))});
+  $('chips').addEventListener('click',function(e){var b=e.target.closest('button');if(b){appC[appG]=b.getAttribute('data-c');goView(appG)}});
+  document.addEventListener('click',function(e){
+    var h=e.target.closest('#cards .sec-h h2');
+    if(h){var s=h.closest('.sec');if(s) s.classList.toggle('shut')}
+    var go=e.target.closest('[data-goto]');
+    if(go){var p=go.getAttribute('data-goto').split(':');goView(p[0],p[1])}
+  });
+  var sw=null;
+  document.addEventListener('touchstart',function(e){sw=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),el:e.target}:null},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(!sw||!e.changedTouches.length) return;
+    var dx=e.changedTouches[0].clientX-sw.x,dy=e.changedTouches[0].clientY-sw.y;
+    if(Math.abs(dx)>90&&Math.abs(dy)<40&&Date.now()-sw.t<500&&!(sw.el.closest&&sw.el.closest('.tw,input,select,textarea,svg,.chips,table'))){
+      var ks=Object.keys(GR),i=ks.indexOf(appG)+(dx<0?1:-1);
+      if(i>=0&&i<ks.length) goView(ks[i]);
+    }
+    sw=null;
+  },{passive:true});
+  var now=new Date(),mm=$('mv_m'),yy=$('mv_y');
+  mm.innerHTML=MONTHS.map(function(n,i){return '<option value="'+(i+1)+'">'+n+'</option>'}).join('');
+  var ys='';for(var y=now.getFullYear();y<=now.getFullYear()+40;y++) ys+='<option value="'+y+'">'+y+'</option>';
+  yy.innerHTML=ys;mm.value=String(now.getMonth()+1);yy.value=String(now.getFullYear());
+  [mm,yy].forEach(function(el){el.addEventListener('change',function(){if(lastC) renderMonth(lastC)})});
+  $('mv_now').addEventListener('click',function(){mm.value=String(now.getMonth()+1);yy.value=String(now.getFullYear());if(lastC) renderMonth(lastC)});
+  var v=null;try{v=(sessionStorage.getItem('fmp.view')||'').split('|')}catch(e){}
+  if(v&&GR[v[0]]){appG=v[0];if(v[1]) appC[appG]=v[1]}
+  applyView();
+}
+function renderKpis(c){
+  var ko=keyOut(c),o={};ko.forEach(function(x){o[x.k]=x.v});
+  var rows=[['Invest each month',short(o.invest),0],[o.free<0?'Short each month':'Left over each month',short(Math.abs(o.free)),o.free<0],['Net worth',short(o.nw),0],['Money score',Math.round(o.score)+' of 100',0]];
+  $('kpis').innerHTML=rows.map(function(r){return '<div><small>'+r[0]+'</small><b'+(r[2]?' class="neg"':'')+'>'+r[1]+'</b></div>'}).join('');
+}
+function renderMonth(c){
+  var mo=+$('mv_m').value,yr=+$('mv_y').value,now=new Date(),cm=now.getMonth()+1,cy=now.getFullYear();
+  var n=(yr-cy)*12+(mo-cm),ny=Math.max(0,yr-cy),g=Math.pow(1+M.hike/100,ny),inf=Math.pow(1+M.infl/100,ny);
+  var past=n<0;
+  var sal=Math.round(M.inhand*g),ext=Math.round((M.biz||0)+(M.oth||0)),pli=mo===6?Math.round(INC.pliNet*g):0,bon=mo===9?Math.round(INC.bonusNet*g):0;
+  var inc=sal+ext+pli+bon;
+  var live=Math.round((M.ess+M.wants+M.ins)*inf),emi=0;
+  M.loans.forEach(function(l){if(l.on&&!past&&n<l.left) emi+=l.emi});
+  var prem=0,avgNote=false,pay=0,mats=[];
+  M.reg.forEach(function(r){
+    if(!r.on||r.status!=='act') return;
+    var stop=r.pay>0&&yr>=r.pay;
+    if(!stop&&r.prem>0){
+      var f=r.freq;
+      if(f==='m') prem+=r.prem;
+      else if(r.pm>0){
+        var step=f==='q'?3:f==='h'?6:12,d=((mo-r.pm)%step+step)%step;
+        if(d===0) prem+=r.prem;
+      }else{prem+=r.prem*FREQ[f][1]/12;avgNote=true}
+    }
+    if(r.inc>0&&r.incFrom>0&&yr>=r.incFrom&&yr<=(r.incTo||r.mat||r.incFrom+60)) pay+=r.inc/12;
+    if(r.mat===yr&&(r.guar>0||r.val>0)) mats.push((r.name||'Policy')+' matures in '+yr);
+  });
+  prem=Math.round(prem);pay=Math.round(pay);emi=Math.round(emi);
+  var sip=Math.round(M.sip*g);
+  var out=live+emi+prem+sip,left=inc+pay-out;
+  function row(k,v,cls){return '<div><dt>'+k+'</dt><dd'+(cls?' class="'+cls+'"':'')+'>'+v+'</dd></div>'}
+  $('mvBody').innerHTML='<dl>'+
+    row('Salary (in hand)',short(sal))+
+    (ext?row('Business and other income',short(ext)):'')+
+    (pli?row('PLI (June)',short(pli)):'')+(bon?row('Bonus (September)',short(bon)):'')+
+    (pay?row('Policy payouts (yearly sum spread by month)',short(pay)):'')+
+    row('Living costs',short(live))+
+    (emi?row('Loan EMIs',short(emi)):row('Loan EMIs','none'))+
+    row('Policy premiums due'+(avgNote?' (some average)':''),short(prem))+
+    row('SIP and investments',short(sip))+
+    row('Left in this month',(left<0?'-':'')+short(Math.abs(left)),left<0?'neg':'pos')+
+  '</dl>'+(mats.length?'<p class="fine">'+mats.map(esc).join('. ')+'.</p>':'')+
+  '<p class="fine">'+(past?'This month is in the past, so loan EMIs are not counted. ':'')+'An estimate from the numbers you typed. Set the premium due month in each policy for exact months.</p>';
+}
+/* ---- policy PDF reader (optional; the file never leaves this device) ---- */
+/* Reads the key facts of an Indian life insurance policy from the text of its PDF. Runs only in the browser; nothing is uploaded. */
+function polParse(raw){
+  var t=String(raw||'').replace(/[ \t]+/g,' ').replace(/[ ]{2,}/g,' ');
+  var flat=t.replace(/\s*\n\s*/g,' ');
+  var MN={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  function date(s){
+    var m=String(s||'').match(/(\d{1,2})\s*[-\/ ]\s*([A-Za-z]{3})[A-Za-z]*\s*[-\/ ]\s*(\d{4})/);
+    if(m&&MN[m[2].toLowerCase()]) return {d:+m[1],m:MN[m[2].toLowerCase()],y:+m[3]};
+    m=String(s||'').match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
+    return m?{d:+m[1],m:+m[2],y:+m[3]}:null;
+  }
+  function num(s){var n=parseFloat(String(s||'').replace(/,/g,''));return isFinite(n)?n:0}
+  function after(label,vre,span){
+    var re=new RegExp(label+'[^0-9A-Za-z]{0,'+(span||12)+'}?'+vre,'i');
+    var m=flat.match(re);return m?m[1]:'';
+  }
+  var o={ins:'',name:'',type:'gen',last4:'',start:null,mat:null,ppt:0,term:0,mode:'y',prem:0,sum:0,incM:0,incFirst:null,rop:false,found:0};
+  var im=flat.match(/(Axis Max Life|Max Life|HDFC Life|ICICI Prudential|SBI Life|LIC of India|Life Insurance Corporation of India|Tata AIA|Bajaj Allianz|Kotak (?:Mahindra )?Life|Aditya Birla Sun Life|PNB MetLife|Canara HSBC|Reliance Nippon|Edelweiss Tokio|Aegon Life)/i);
+  if(im) o.ins=im[1].replace(/^Max Life$/i,'Axis Max Life');
+  var nm=flat.match(/opting for\s+(?:the\s+)?(?:Axis\s+)?(?:Max Life\s+)?(.{4,80}?\bPlan)\b/i)||flat.match(/Key Feature Document for\s+(?:Axis\s+)?(?:Max Life\s+)?(.{4,80}?\bPlan)\b/i)||flat.match(/Policy:\s*(?:Axis\s+)?(?:Max Life\s+)?(.{4,80}?\bPlan)\b/i);
+  if(nm) o.name=nm[1].trim();
+  var pn=flat.match(/Policy (?:no|number)\.?[^0-9]{0,40}?(\d{6,14})/i);
+  if(pn) o.last4=pn[1].slice(-4);
+  var sd=flat.match(/Date of Commencement[^0-9]{0,110}?(\d{1,2}\s*[-\/ ]\s*[A-Za-z]{3,9}\s*[-\/ ]\s*\d{4})/i);
+  if(sd) o.start=date(sd[1]);
+  var md=flat.match(/(?:Policy )?(?:Maturity Date|Date of Maturity)[^0-9]{0,15}?(\d{1,2}\s*[-\/ ]\s*[A-Za-z]{3,9}\s*[-\/ ]\s*\d{4})/i);
+  if(md) o.mat=date(md[1]);
+  var pt=flat.match(/Premium Payment Term\s*(?:\(in years\))?\s*:?\s*(\d{1,2})\s*(?:Years|Yrs)?\b/i);if(pt) o.ppt=+pt[1];
+  var tm=flat.match(/Policy Term\s*(?:\(in years\))?\s*:?\s*(\d{1,2})\s*(?:Years|Yrs)?\b/i);if(tm) o.term=+tm[1];
+  var pm=flat.match(/Premium Payment (?:mode|frequency)[^A-Za-z]{0,6}(Annual|Yearly|Semi[- ]?annual|Half[- ]?yearly|Quarterly|Monthly|Single)/i);
+  if(pm){var w=pm[1].toLowerCase();o.mode=/month/.test(w)?'m':/quarter/.test(w)?'q':/semi|half/.test(w)?'h':'y';if(/single/.test(w)) o.single=true}
+  var pa=flat.match(/Total Premium Payable[^0-9]{0,120}?([\d,]{4,}(?:\.\d+)?)/i)||flat.match(/Premium Amount[^0-9]{0,25}?([\d,]{3,}(?:\.\d+)?)/i)||flat.match(/(?:Annualised|Annual|Installment) Premium(?: \(?(?:excluding|incl)[^)]*\)?)?[^0-9]{0,25}?([\d,]{4,}(?:\.\d+)?)/i);
+  if(pa) o.prem=Math.round(num(pa[1]));
+  var sa=flat.match(/Maturity Benefit\s*Sum Assured\s*:?\s*([\d,]{5,})/i)||flat.match(/Sum Assured(?: on Death)?\s*\(?[^0-9A-Za-z]{0,6}\)?:?[^0-9]{0,12}?([\d,]{5,}(?:\.\d+)?)/i);
+  if(sa) o.sum=Math.round(num(sa[1])/1000)/100; /* in lakh */
+  var ib=flat.match(/Income Benefit payable as per the frequency selected\s*([\d,]{3,}(?:\.\d+)?)/i)||flat.match(/(?:Monthly )?Income Benefit[^0-9]{0,25}?([\d,]{3,}(?:\.\d+)?)/i);
+  if(ib) o.incM=Math.round(num(ib[1]));
+  var fs=flat.match(/(?:first survival benefit|first income|first payout)[^0-9]{0,40}?(\d{1,2}\s*[-\/ ]\s*[A-Za-z]{3,9}\s*[-\/ ]\s*\d{4})/i);
+  if(fs) o.incFirst=date(fs[1]);
+  o.monthlyInc=/Monthly Income Benefit|Income Benefit payment frequency\s*Monthly/i.test(flat);
+  o.rop=/Return of Premium Option[^A-Za-z]{0,6}Yes/i.test(flat);
+  if(!o.mat&&o.start&&o.term) o.mat={d:o.start.d,m:o.start.m,y:o.start.y+o.term};
+  var low=flat.toLowerCase();
+  if(/health|mediclaim/.test(low)&&!/life insurance/.test(low)) o.type='health';
+  else if(o.incM>0||/monthly income|income advantage|income plan/.test(low.slice(0,6000))) o.type='income';
+  else if(/pure risk|term plan|term insurance|smart secure|protect/.test(low.slice(0,6000))&&!/savings plan/.test(low.slice(0,6000))) o.type='term';
+  else if(/unit linked|ulip/.test(low.slice(0,6000))&&!/non-linked/.test(low.slice(0,6000))) o.type='ulip';
+  else if(/saving|guarantee|endowment|wealth|money back/.test(low.slice(0,8000))) o.type=/money back/.test(low.slice(0,8000))?'mb':'endow';
+  ['ins','name','last4','start','mat','ppt','term','prem','sum','incM','incFirst'].forEach(function(k){if(o[k]) o.found++});
+  return o;
+}
+
+
+var PDFJS_V='3.11.174',pdfReady=null;
+function loadPdfJs(){
+  if(pdfReady) return pdfReady;
+  pdfReady=new Promise(function(res,rej){
+    var s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_V+'/pdf.min.js';
+    s.onload=function(){
+      fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_V+'/pdf.worker.min.js').then(function(r){return r.text()}).then(function(t){
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));res(window.pdfjsLib);
+      }).catch(rej);
+    };
+    s.onerror=function(){rej(new Error('load'))};
+    document.head.appendChild(s);
+  });
+  pdfReady.catch(function(){pdfReady=null});
+  return pdfReady;
+}
+function pdfText(file,pw){
+  return loadPdfJs().then(function(lib){
+    return file.arrayBuffer().then(function(buf){return lib.getDocument({data:buf,password:pw||undefined}).promise});
+  }).then(function(doc){
+    var n=Math.min(doc.numPages,80),out=[],p=Promise.resolve();
+    for(var i=1;i<=n;i++)(function(i){
+      p=p.then(function(){return doc.getPage(i)}).then(function(pg){return pg.getTextContent()}).then(function(tc){
+        var lines={};
+        tc.items.forEach(function(it){var y=Math.round(it.transform[5]/3);(lines[y]=lines[y]||[]).push([it.transform[4],it.str])});
+        out.push(Object.keys(lines).map(Number).sort(function(a,b){return b-a}).map(function(y){return lines[y].sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]}).join(' ')}).join('\n'));
+      });
+    })(i);
+    return p.then(function(){return out.join('\n')});
+  });
+}
+function polToReg(o){
+  var Yn=new Date().getFullYear(),Mn=new Date().getMonth()+1;
+  var r=JSON.parse(JSON.stringify(TPL.reg));
+  r.t=PT[o.type]?o.type:'gen';r.name=o.name||'Policy';r.ins=o.ins||'';r.no=o.last4?'ending '+o.last4:'';
+  r.prem=o.prem||0;r.freq=o.mode||'y';r.sum=o.sum||0;
+  if(o.start){r.pm=o.start.m}
+  if(o.start&&o.ppt) r.pay=o.start.y+o.ppt;
+  if(o.mat) r.mat=o.mat.y;
+  if(o.incM>0){
+    r.inc=o.monthlyInc?o.incM*12:o.incM;
+    r.incFrom=o.incFirst?o.incFirst.y:0;r.incTo=0;
+  }
+  if(o.start&&r.prem>0){
+    var yrs=Math.max(0,Yn-o.start.y+(Mn>=o.start.m?1:0));
+    if(o.ppt) yrs=Math.min(yrs,o.ppt);
+    r.paid=Math.round(r.prem*((FREQ[r.freq]||[0,1])[1])*yrs);
+  }
+  r.note='Read from your PDF on '+new Date().toLocaleDateString('en-IN')+'. Please check every number.';
+  return r;
+}
+function importPolicies(files,pw){
+  var box=$('imp_out');
+  if(!files||!files.length) return;
+  box.innerHTML='<p>Reading '+files.length+' file'+(files.length>1?'s':'')+'...</p>';
+  var msgs=[],p=Promise.resolve(),added=0;
+  Array.prototype.forEach.call(files,function(f){
+    p=p.then(function(){return pdfText(f,pw)}).then(function(t){
+      var o=polParse(t);
+      if(o.found<4){msgs.push('<p><b>'+esc(f.name)+':</b> could not find policy facts. Add this policy by hand.</p>');return}
+      var r=polToReg(o),same=-1;
+      M.reg.forEach(function(x,i){if(r.no&&x.no===r.no&&x.ins===r.ins) same=i});
+      var sample=M.reg.length&&M.reg.every(function(x){return /^Sample /.test(x.name)});
+      if(sample){M.reg=[];sample=false}
+      if(same>=0){M.reg[same]=r}else{M.reg.push(r);added++}
+      msgs.push('<p><b>'+esc(r.name)+'</b> ('+esc(r.ins)+'): premium '+short(r.prem)+' '+esc(FREQ_T[r.freq]||'')+', cover '+r.sum+' L, stops paying '+(r.pay||'?')+', ends '+(r.mat||'?')+(same>=0?' (updated)':' (added)')+'</p>');
+    }).catch(function(e){
+      var n=e&&e.name;
+      msgs.push('<p><b>'+esc(f.name)+':</b> '+(n==='PasswordException'?'this PDF has a password. Type it in the box and choose the file again.':'could not be read ('+esc(n||'error')+').')+'</p>');
+    });
+  });
+  p.then(function(){
+    touched=true;
+    renderRegs();update();persist();
+    box.innerHTML='<div class="imp-r">'+msgs.join('')+'<p class="fine">Read on this device. Nothing is uploaded. It is a best guess from the text, so check each policy below.</p></div>';
+  });
+}
+var FREQ_T={m:'monthly',q:'quarterly',h:'half-yearly',y:'yearly'};
+
 /* ================= My policies tab ================= */
 function escA(s){return esc(s).replace(/"/g,'&quot;')}
 function txt(id,label,key,val,cls){return '<label class="f'+(cls?' '+cls:'')+'"><span>'+label+'</span><input id="'+id+'" type="text" data-k="'+key+'" value="'+escA(val==null?'':val)+'" autocomplete="off"></label>'}
@@ -2706,7 +3024,7 @@ function regHTML(q,i){
     txt(p+'n','Plan name','name',q.name,'f-c')+txt(p+'i','Insurer','ins',q.ins,'f-t')+
     txt(p+'o','Policy number','no',q.no,'')+
     fld(p+'pr','Premium each time (₹)','prem',q.prem,100)+
-    '<label class="f"><span>Paid</span><select id="'+p+'f" data-k="freq">'+opts(FREQ,q.freq)+'</select></label>'+
+    '<label class="f"><span>Paid</span><select id="'+p+'f" data-k="freq">'+opts(FREQ,q.freq)+'</select></label>'+fld(p+'pm','Premium due month (1 to 12, 0 if not known)','pm',q.pm||0,1)+
     fld(p+'su',coverLbl,'sum',q.sum,1)+
     fld(p+'pa','Premiums stop in (year, 0 if not known)','pay',q.pay,1);
   if(sav){
@@ -2804,8 +3122,10 @@ function renderPolLink(c){
 }
 
 /* ================= saving, memory and the top bar ================= */
-var KEY='fmp.v3.'+(window.OWH_UID||'guest'),curTab='e',lastC=null,lastG=null,checkpoint=null,ready=false,applying=false;
+var KEY='fmp.v3.guest',curTab='e',lastC=null,lastG=null,checkpoint=null,ready=false,applying=false;
 var dbErr=false,retryT=null,DEFAULT_M='',DEFAULT_E='',saveTimer=null,dbTimer=null,dbDoc=null,dbBusy=false,dbPending=false,lastWritten='',saveMode='',savedAt=0,msgTimer=null,lastLocalTs=0,localTs0=0,syncing=false,needSave=false,syncTimer=null;
+/* cloud safety: nothing is written to the account until the account copy has been read, and example numbers are never pushed over real ones */
+var touched=false,cloudOK=false,cloudErr='',loadedJson='',loadedPrev='',dbTries=0,dbStarted=false,forcePush=false,noAccount=false,lastCloudAt=0,remoteSeen=0;
 
 function mergeItem(tpl,it,fix){
   var o={};
@@ -2853,6 +3173,7 @@ function mergeM(s){
   if(!SC[out.scen]) out.scen='base';
   return out;
 }
+
 function syncInputs(){
   Object.keys(NUM).forEach(function(id){$(id).value=M[NUM[id][0]]});
   Object.keys(SEL).forEach(function(id){$(id).value=String(M[SEL[id]])});
@@ -2861,7 +3182,7 @@ function syncInputs(){
   renderFundList();syncProjInputs();syncPayInputs();lockSalary({fund:fundsDerive()});
 }
 function stateKey(){return JSON.stringify({M:M,E:window.eduApi?window.eduApi.get():null,c:checkpoint})}
-function exportState(){return {v:3,ts:Date.now(),tab:curTab,M:M,E:window.eduApi?window.eduApi.get():null,chk:checkpoint}}
+function exportState(){return {v:3,ts:Date.now(),tab:curTab,M:M,E:window.eduApi?window.eduApi.get():null,chk:checkpoint,u:touched?1:0}}
 function applyState(st){
   if(!st||st.v!==3||!st.M) return false;
   applying=true;
@@ -2874,12 +3195,23 @@ function applyState(st){
   return true;
 }
 function when(ts){return new Date(ts).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+function cloudWhy(){
+  var c=cloudErr;
+  if(c==='permission-denied') return 'the account database refused (rules)';
+  if(c==='unavailable'||c==='timeout'||c==='unreachable') return 'no connection to the account, will retry';
+  return c||'error';
+}
 function renderSave(){
-  var el=$('bSave');if(!el) return;
-  if(!savedAt){el.textContent='Changes are saved automatically.';return}
-  var t=new Date(savedAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-  el.textContent=saveMode==='none'?'Could not save here. Export a file to keep your work.':
-    (dbDoc?(dbErr?'Saved on this device at '+t+'. Saving to your account failed, trying again.':'Saved to your account and this device at '+t+'.'):'Saved on this device only at '+t+' (no account link in this view). Press Save backup file now and then.');
+  var el=$('bSave'),ch=$('appSync');
+  var t=savedAt?new Date(savedAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'';
+  var txt,cls='';
+  if(!window.OWH_USER&&!dbDoc){txt=savedAt?'Saved on this device at '+t+'. Sign in to keep it on every device.':'Changes are saved on this device.'}
+  else if(saveMode==='none'){txt='Could not save on this device. Save a backup file.';cls='err'}
+  else if(!dbDoc||!cloudOK){txt='Account not reached: '+cloudWhy()+'. Your changes are safe on this device.';cls='err'}
+  else if(dbErr){txt='Saved on this device at '+t+'. Saving to your account failed ('+cloudWhy()+'), trying again.';cls='err'}
+  else{txt=lastCloudAt?'Saved to your account at '+new Date(lastCloudAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+'.':'Connected to your account.';cls='ok'}
+  if(el) el.textContent=txt;
+  if(ch){ch.className='chipS '+cls;ch.textContent=cls==='ok'?'Synced':cls==='err'?(window.OWH_USER?'Not synced':'Offline'):(window.OWH_USER?'Syncing':'Device only');ch.title=txt}
 }
 function persist(){
   var st=exportState();
@@ -2889,60 +3221,104 @@ function persist(){
 }
 function scheduleSave(){
   if(!ready||applying) return;
-  if(syncing){needSave=true;return}
   clearTimeout(saveTimer);saveTimer=setTimeout(persist,350);
 }
 function scheduleDb(){
-  if(!dbDoc) return;
+  if(!dbDoc||!cloudOK) return;
   clearTimeout(dbTimer);dbTimer=setTimeout(flushDb,700);
 }
 function flushDb(){
-  if(!dbDoc) return;
+  if(!dbDoc||!cloudOK) return;
+  if(!touched&&!forcePush) return;
   var key=stateKey();
-  if(key===lastWritten) return;
+  if(key===lastWritten&&!forcePush) return;
   if(dbBusy){dbPending=true;return}
   dbBusy=true;
-  var st=exportState();
-  dbDoc.set({json:JSON.stringify(st),ts:st.ts}).then(function(){lastWritten=key;dbErr=false}).catch(function(){dbErr=true;clearTimeout(retryT);retryT=setTimeout(function(){lastWritten='';scheduleDb()},8000)}).then(function(){
+  var st=exportState(),fp=forcePush;
+  dbDoc.set({json:JSON.stringify(st),ts:st.ts,prev:loadedJson||loadedPrev||''}).then(function(){lastWritten=key;dbErr=false;lastCloudAt=Date.now();if(fp) forcePush=false}).catch(function(e){dbErr=true;cloudErr=(e&&e.code)||'error';clearTimeout(retryT);retryT=setTimeout(function(){lastWritten='';scheduleDb()},8000)}).then(function(){
     dbBusy=false;renderSave();
     if(dbPending){dbPending=false;flushDb()}
   });
 }
-function endSync(){
-  clearTimeout(syncTimer);
-  if(!syncing) return;
-  syncing=false;
-  if(needSave){needSave=false;scheduleSave()}
+function endSync(){}
+function isPristineState(st){
+  try{return JSON.stringify(mergeM(st.M))===DEFAULT_M}catch(e){return false}
+}
+/* use one local save slot per account, and move any older shared-slot data across without losing it */
+function setKey(uid){
+  var nk='fmp.v3.'+uid;
+  if(KEY===nk) return;
+  var cur=null;try{cur=JSON.parse(localStorage.getItem(nk)||'null')}catch(e){}
+  if(cur&&cur.v===3&&cur.M&&(cur.u||!touched)&&(!touched||(cur.ts||0)>lastLocalTs)){
+    applyState(cur);lastLocalTs=localTs0=cur.ts||0;if(cur.u) touched=true;
+  }
+  KEY=nk;
 }
 function dbInit(){
+  if(dbStarted) return;
   var cl=window.claude;
-  if(!cl||typeof cl.use!=='function'){endSync();return}
-  syncing=true;syncTimer=setTimeout(endSync,15000);
+  if(!cl||typeof cl.use!=='function') return;
+  dbStarted=true;dbLoad();
+}
+function dbLoad(){
+  var cl=window.claude;
+  dbTries++;
+  var uid='';
   Promise.all([cl.use('user'),cl.use('db')]).then(function(r){
     var u=r[0],db=r[1];
-    if(!u||!db||typeof u.id!=='function') return null;
+    if(!u||!db||typeof u.id!=='function'){noAccount=true;return null}
     return u.id().then(function(id){
-      if(!id) return null;
+      if(!id){noAccount=true;return null}
+      uid=id;setKey(id);
       dbDoc=db.doc('data/users/'+id+'/planner');
-      return dbDoc.get();
+      return dbDoc.get().then(function(snap){return {snap:snap}});
     });
-  }).then(function(snap){
-    if(!dbDoc){endSync();return}
-    if(snap&&snap.exists){
-      var d=snap.data(),remote=null;
-      try{remote=JSON.parse(d.json)}catch(e){}
-      if(remote&&remote.v===3&&remote.ts>localTs0&&!needSave){
-        applyState(remote);
-        lastWritten=stateKey();
+  }).then(function(res){
+    if(!res){dbStarted=false;renderSave();return}
+    cloudOK=true;cloudErr='';noAccount=false;
+    var snap=res.snap,d=snap&&snap.exists?snap.data():null,remote=null;
+    try{remote=d&&JSON.parse(d.json)}catch(e){remote=null}
+    loadedJson=d&&d.json||'';loadedPrev=d&&d.prev||'';
+    var good=remote&&remote.v===3&&remote.M;
+    if(good){
+      remoteSeen=remote.ts||0;
+      if(!touched||(remote.ts>localTs0&&!sessTouched)){
+        if(touched&&!isPristineState(exportState())) {try{localStorage.setItem(KEY+'.bak',JSON.stringify(exportState()))}catch(e){}}
+        applyState(remote);lastWritten=stateKey();touched=true;
         showMsg('Loaded your saved plan from your account.');
-        update();
+        update();lastWritten=stateKey();
         try{localStorage.setItem(KEY,JSON.stringify(exportState()));lastLocalTs=remote.ts}catch(e){}
+      }else{
+        showMsg('Your changes on this device are newer. The account copy is kept as "previous copy".');
+        lastWritten='';scheduleDb();
       }
-    }
+    }else if(touched){lastWritten='';scheduleDb()}
+    lastCloudAt=d?(d.updated||Date.now()):0;
     renderSave();
-    endSync();
-    if(lastLocalTs) scheduleDb();
-  }).catch(function(){endSync()});
+  }).catch(function(e){
+    cloudErr=(e&&e.code)||(e&&e.message==='timeout'?'timeout':'unreachable');
+    dbStarted=false;renderSave();
+    clearTimeout(retryT);
+    if(dbTries<14) retryT=setTimeout(dbInit,Math.min(30000,3000*dbTries));
+  });
+}
+var sessTouched=false;
+function markTouched(){touched=true;sessTouched=true}
+function loadFromAccount(prev){
+  if(!dbDoc){showMsg('Sign in first.');return}
+  dbDoc.get().then(function(snap){
+    var d=snap&&snap.exists?snap.data():null,j=d?(prev?d.prev:d.json):'',st=null;
+    try{st=j&&JSON.parse(j)}catch(e){}
+    if(!st||st.v!==3||!st.M){showMsg(prev?'There is no previous copy in your account yet.':'There is no saved plan in your account yet.');return}
+    try{localStorage.setItem(KEY+'.bak',JSON.stringify(exportState()))}catch(e){}
+    applyState(st);markTouched();update();persist();flushDb();
+    showMsg((prev?'Previous copy':'Account copy')+' from '+when(st.ts)+' loaded.');
+  }).catch(function(e){cloudErr=(e&&e.code)||'error';renderSave();showMsg('Could not reach your account ('+cloudWhy()+').')});
+}
+function saveNow(){
+  clearTimeout(saveTimer);persist();
+  if(!dbDoc||!cloudOK){showMsg('Saved on this device. '+(window.OWH_USER?'Account not reached yet.':'Sign in to also keep it in your account.'));dbInit();return}
+  markTouched();lastWritten='';clearTimeout(dbTimer);flushDb();showMsg('Saving to your account...');
 }
 
 /* top bar: what the plan says now, and what changed since the last Recalculate */
@@ -3013,7 +3389,8 @@ function doReset(){
     if(window.eduApi&&DEFAULT_E) window.eduApi.set(JSON.parse(DEFAULT_E));
     checkpoint=null;
   }finally{applying=false}
-  update();persist();showMsg('Everything is back to the example values.');
+  touched=true;sessTouched=true;forcePush=true;
+  update();persist();flushDb();showMsg('Everything is back to the example values.');
 }
 
 /* ================= export ================= */
@@ -4395,7 +4772,7 @@ function extraPdf(R,b){
   b.push({t:'ul',items:R.ck.map(function(r){return '['+r[0]+'] '+r[1]+(r[2]?' - '+r[2]:'')})});
 }
 /* ================= Pay package, bonus, PLI ================= */
-M.ctc=1200000;M.basic=0;M.bonusMon=1;M.pli=0;M.inAuto=true;M.varInside=true;
+M.ctc=2000000;M.basic=0;M.bonusMon=1;M.pli=0;M.inAuto=true;M.varInside=true;
 NUM.m_ctc=['ctc',0,1e9];NUM.m_basic=['basic',0,1e7];NUM.m_bonusMon=['bonusMon',0,6];NUM.m_pli=['pli',0,1e8];
 var INC={m:0.2,bonusNet:0,pliNet:0,gross:0,tax:0,basic:0,bonusG:0,pliG:0,better:'new',auto:false,year:0};
 function margRate(ti,regime){var f=regime==='old'?taxOld:taxNew;return Math.max(0,Math.min(0.45,(f(ti+10000)-f(ti))/10000))}

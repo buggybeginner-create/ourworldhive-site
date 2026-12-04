@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-04.1';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-04.2';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -716,7 +716,7 @@ function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()
   var dm=l.match(/(\d{1,2})\s*[.\/\-]+\s*(\d{1,2})\s*[.\/\-]+\s*(\d{2,4})/);if(dm&&!date){var y=+dm[3];if(y<100)y+=2000;if(+dm[2]>=1&&+dm[2]<=12)date=new Date(y,dm[2]-1,+dm[1]).getTime();return}
   if(/\bTOTAL\b/.test(up))return;
   var heads=(up.match(/FREQ|STOP|START|DURATION|REASON|HEAD|REMARK/g)||[]).length;
-  if(heads>=2){var nm0=up.split(/FREQ|STOP|START|DURATION|REASON/)[0].replace(/[^A-Z0-9 ]/g,' ').trim(),sid=secFromText(nm0);saw=true;cur=sid||null;unk=sid?'':(nm0||'?');if(!sid&&nm0)skipped.push(nm0);last=null;return}
+  if(heads>=2){var nm0=up.split(/FREQ|STOP|START|DURATION|REASON/)[0].replace(/[^A-Z0-9 ]/g,' ').trim(),sid=/[A-Z]{3}/.test(nm0)?secFromText(nm0):null;saw=true;last=null;if(sid){cur=sid;unk=''}else if(/[A-Z]{3}/.test(nm0)){cur=null;unk=nm0;skipped.push(nm0)}return}
   /* times come first in the row (Freq, Stop, Start, Duration), then the reason and head */
   var tk=l.replace(/[|_~\[\]{}()]+/g,' ').replace(/(\d)\s*[:;.,]\s*(\d{2})(?!\d)/g,'$1:$2').split(/\s+/).filter(Boolean),times=[],k=0;
   var asTime=function(t){var m=t.match(/^(\d{1,2}):(\d{2})$/);if(m&&+m[1]<48&&+m[2]<60)return(+m[1])*60+(+m[2]);m=t.match(/^(\d{1,2})(\d{2})$/);if(m&&t.length>=3&&+m[1]<24&&+m[2]<60)return(+m[1])*60+(+m[2]);return null};
@@ -770,15 +770,15 @@ function parseWords(words){if(!words||!words.length)return null;
   var iFr=fx(/^FRE?Q/),iSt=fx(/^STOP$/),iSn=fx(/^START/),iDu=fx(/^DUR/),iRs=fx(/^REAS/),iHd=fx(/^HEAD/),nk=[iFr,iSt,iSn,iDu,iRs,iHd].filter(function(k){return k>=0}).length;
   if(nk>=2){
    var first=Math.min.apply(null,[iFr,iSt,iSn,iDu,iRs,iHd].filter(function(k){return k>=0})),nm=r.w.slice(0,first).map(function(w){return w.t}).join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim(),sid=/[A-Z]{3}/.test(nm)?secFromText(nm):null;
-   saw=true;cur=sid||null;unk=sid?'':nm;lost=false;last=null;if(!sid&&/[A-Z]{3}/.test(nm))skipped.push(nm);
+   saw=true;last=null;if(sid){cur=sid;unk=''}else if(/[A-Z]{3}/.test(nm)){cur=null;unk=nm;skipped.push(nm)}
    var X=function(k){return k>=0?r.w[k].x0:null};
    if(X(iSt)!=null&&X(iSn)!=null&&X(iDu)!=null&&X(iRs)!=null)cb={st:X(iSt)-25,sn:X(iSn)-25,du:X(iDu)-25,rs:Math.min(X(iRs)-20,r.w[iDu].x1+15),hd:X(iHd)!=null?X(iHd)-Math.max(30,r.w[iHd].x1-r.w[iHd].x0):X(iRs)+350};
    return}
-  if(/\bTOTAL\b/.test(up)){last=null;lost=true;return}
+  if(/\bTOTAL\b/.test(up)){last=null;return}
   var hasT=/\d{1,2}\s*[:.;]\s*\d{2}/.test(t);
   /* where is this row's section: the last header; after a TOTAL with no new header seen, the section is asked (red box) */
-  var sec=lost?null:cur,note='';
-  if(saw&&!cur&&unk&&!lost)note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.';
+  var sec=cur,note='';
+  if(saw&&!cur&&unk)note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.';
   var vs=null,ve=null,vd=null,rsT='',hdT='';
   if(cb){var st=[],sn=[],du=[],rs=[],hd=[];
    r.w.forEach(function(w){var x=w.x0;if(x>=cb.hd)hd.push(w.t);else if(x>=cb.rs)rs.push(w.t);else if(x>=cb.du)du.push(w.t);else if(x>=cb.sn)sn.push(w.t);else if(x>=cb.st)st.push(w.t)});

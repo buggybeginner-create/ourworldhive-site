@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-04.3';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-04.4';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -774,15 +774,15 @@ function parseWords(words){if(!words||!words.length)return null;
   var iFr=fx(/^FRE?Q/),iSt=fx(/^STOP$/),iSn=fx(/^START/),iDu=fx(/^DUR/),iRs=fx(/^REAS/),iHd=fx(/^HEAD/),nk=[iFr,iSt,iSn,iDu,iRs,iHd].filter(function(k){return k>=0}).length;
   if(nk>=2){
    var first=Math.min.apply(null,[iFr,iSt,iSn,iDu,iRs,iHd].filter(function(k){return k>=0})),nm=r.w.slice(0,first).map(function(w){return w.t}).join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim(),nm=nm.replace(/^[\d\s]+/,'').trim();var sid=/[A-Z]{3}/.test(nm)?(secFromText(nm)||secNear(nm)):null;
-   saw=true;last=null;if(sid){cur=sid;unk=''}else if(/[A-Z]{3}/.test(nm)){cur=null;unk=nm;skipped.push(nm)}
+   saw=true;last=null;lost=false;if(sid){cur=sid;unk=''}else if(/[A-Z]{3}/.test(nm)){cur=null;unk=nm;skipped.push(nm)}else{cur=null;unk='';lost=true}
    var X=function(k){return k>=0?r.w[k].x0:null};
    if(X(iSt)!=null&&X(iSn)!=null&&X(iDu)!=null&&X(iRs)!=null)cb={st:X(iSt)-25,sn:X(iSn)-25,du:X(iDu)-25,rs:Math.min(X(iRs)-20,r.w[iDu].x1+15),hd:X(iHd)!=null?X(iHd)-Math.max(30,r.w[iHd].x1-r.w[iHd].x0):X(iRs)+350};
    return}
-  if(/\bTOTAL\b/.test(up)){last=null;return}
+  if(/\bTOTAL\b/.test(up)){last=null;lost=true;return}
   var hasT=/\d{1,2}\s*[:.;]\s*\d{2}/.test(t);
   /* where is this row's section: the last header; after a TOTAL with no new header seen, the section is asked (red box) */
-  var sec=cur,note='';
-  if(saw&&!cur&&unk)note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.';
+  var sec=lost?null:cur,note='';
+  if(saw&&!cur&&unk&&!lost)note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.';
   var vs=null,ve=null,vd=null,rsT='',hdT='';
   if(cb){var st=[],sn=[],du=[],rs=[],hd=[];
    r.w.forEach(function(w){var x=w.x0;if(x>=cb.hd)hd.push(w.t);else if(x>=cb.rs)rs.push(w.t);else if(x>=cb.du)du.push(w.t);else if(x>=cb.sn)sn.push(w.t);else if(x>=cb.st)st.push(w.t)});

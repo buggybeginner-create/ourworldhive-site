@@ -163,7 +163,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Process Log by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-03.26';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-04.1';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Process Log';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -741,8 +741,11 @@ function parseSheet(text){var L=text.split(/\n/).map(function(l){return l.trim()
   var row={sec:cur,stM:stM,enM:enM,rs:rs0,dp:dp,ty:'stop',eq:'',ok:true};if(saw&&!cur){row.ok=false;row.note='Section "'+unk+'" not found in this app — tick the row and choose the section if it was misread.'}out.push(row);last=row});
  return{date:date,rows:out,skipped:skipped}}
 /* Monitor photo clean-up: grey, more contrast, a little brighter, small photos made bigger */
-function prepMon(img){var W=img.naturalWidth,sc=W<1600?1.8:1.2;if(Math.max(W,img.naturalHeight)*sc>5000)sc=5000/Math.max(W,img.naturalHeight);
- var c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(img.naturalHeight*sc);var x=c.getContext('2d');x.filter='grayscale(100%) contrast(155%) brightness(105%)';x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c}
+function prepMon(img){var W=img.naturalWidth,H=img.naturalHeight,sc=W<1600?2:1.2;if(Math.max(W,H)*sc>5000)sc=5000/Math.max(W,H);
+ var c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);
+ /* green channel only: the green header bars turn light like white cells, while dark text stays dark */
+ var d=x.getImageData(0,0,c.width,c.height),a=d.data;for(var i=0;i<a.length;i+=4){a[i]=a[i+2]=a[i+1]}x.putImageData(d,0,0);
+ var c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;var y=c2.getContext('2d');y.filter='contrast(155%) brightness(105%)';y.drawImage(c,0,0);return c2}
 function asTm(t){t=String(t).replace(/[;.]/g,':').replace(/[^0-9:]/g,'');var m=t.match(/(\d{1,2}):(\d{2})/);if(m&&+m[1]<48&&+m[2]<60)return(+m[1])*60+(+m[2]);m=t.match(/^(\d{1,2})(\d{2})$/);if(m&&+m[1]<24&&+m[2]<60)return(+m[1])*60+(+m[2]);return null}
 /* Reads the photo by word positions: words are put into rows by height (Y), and each green header row gives the left edge (X) of
    STOP, START, DURATION, REASON and HEAD, so every word lands in the column it stands under. Section = first column of the header row. */

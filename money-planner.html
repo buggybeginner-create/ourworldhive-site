@@ -897,7 +897,8 @@ body.cpOn{overflow:hidden}
     <div class="sec-h"><h2 id="p-himp">Find my policies (optional)</h2><p>Let the page find your policies in Gmail, or choose a policy PDF yourself. The facts are read on this device and nothing is uploaded. You can skip this and type each policy by hand.</p></div>
     <div class="row"><label class="f"><span>First name (for locked PDFs)</span><input id="imp_nm" type="text" autocomplete="off" placeholder="First name"></label><label class="f"><span>Date of birth (for locked PDFs)</span><input id="imp_dob" type="date" autocomplete="off"></label></div>
     <div class="row" style="margin-top:10px"><label class="f"><span>Other PDF password (optional)</span><input id="imp_pw" type="password" autocomplete="off"></label></div>
-    <p class="fine">Name and date of birth are used only to try the usual insurer passwords. They are not saved.</p>
+    <p class="fine">Name, date of birth and password are used only to try the usual insurer passwords. They are remembered on this phone only (not in your account) so you do not type them again.</p>
+    <div class="btn-row"><button type="button" class="btn" id="imp_forget">Forget saved details</button></div>
     <div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" id="imp_btn">Choose policy PDF</button><button type="button" class="btn" id="imp_mail">Find my policies in Gmail</button></div>
     <label class="f" style="margin-top:10px"><span>Gmail to read (leave empty to use the account you signed in with)</span><input id="imp_acc" type="email" inputmode="email" autocomplete="off" placeholder="name@gmail.com"></label>
     <div id="imp_accs" class="btn-row" style="margin-top:6px"></div>
@@ -3003,7 +3004,7 @@ function initShell(){
   $('mv_now').addEventListener('click',function(){mm.value=String(now.getMonth()+1);yy.value=String(now.getFullYear());if(lastC) renderMonth(lastC)});
   var v=null;try{v=(sessionStorage.getItem('fmp.view')||'').split('|')}catch(e){}
   if(v&&GR[v[0]]){appG=v[0]}
-  buildExtras();applyView();
+  buildExtras();applyView();impLoad();
 }
 var ICO={pay:'💼',bonus:'🎁',biz:'🏪',oth:'➕',spend:'🛒',inv:'📈',loan:'🏦',pol:'🛡️',edu:'🎓',goal:'🎯',money:'🧭',where:'💡',view:'🔭',years:'📅',lump:'💰',tax:'🧾',score:'⭐',top:'🏠'};
 function HLs(id,c){
@@ -3227,6 +3228,22 @@ function polToReg(o){
   }
   r.note='Read from your PDF on '+new Date().toLocaleDateString('en-IN')+'. Please check every number.';
   return r;
+}
+var IMPK='fmp.imp';
+function impLoad(){
+  var o={};try{o=JSON.parse(localStorage.getItem(IMPK)||'{}')||{}}catch(e){}
+  if($('imp_nm')&&o.nm) $('imp_nm').value=o.nm;
+  if($('imp_dob')&&o.dob) $('imp_dob').value=o.dob;
+  if($('imp_pw')&&o.pw) $('imp_pw').value=o.pw;
+  ['imp_nm','imp_dob','imp_pw'].forEach(function(id){var e=$(id);if(e) e.addEventListener('input',impSave)});
+  if($('imp_forget')) $('imp_forget').addEventListener('click',function(){
+    try{localStorage.removeItem(IMPK)}catch(e){}
+    ['imp_nm','imp_dob','imp_pw'].forEach(function(id){$(id).value=''});
+    $('imp_out').innerHTML='<p>Saved name, date of birth and password were removed from this device.</p>';
+  });
+}
+function impSave(){
+  try{localStorage.setItem(IMPK,JSON.stringify({nm:$('imp_nm').value,dob:$('imp_dob').value,pw:$('imp_pw').value}))}catch(e){}
 }
 var pwOk=null;
 function pwList(){

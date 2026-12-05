@@ -394,6 +394,13 @@ header.appHead{display:none}
 .backbar{position:sticky;top:calc(46px + env(safe-area-inset-top,0px));z-index:20;display:flex;align-items:center;gap:8px;margin:0 -12px;padding:10px 12px;background:var(--paper);border-bottom:1px solid var(--line);font:700 14px var(--body);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:var(--leaf)}
 .backbar span:first-child{font-size:22px;line-height:1}
 .backbar[hidden]{display:none}
+
+.xtra2{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+.xtra2 h3{margin:0 0 8px;font:700 13px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+.xtra2 .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ntbox{width:100%;box-sizing:border-box;font:14px var(--body);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical}
+
+.notHome .owh-foot{display:none}
 </style>
 </head><body>
 
@@ -620,21 +627,21 @@ header.appHead{display:none}
         </section>
 
                 <section class="sec" aria-labelledby="m-hb" data-g="in" data-c="bonus" style="order:30">
-          <div class="sec-h"><h2 id="m-hb">Bonus and PLI</h2><p>Once a year amounts. They are counted in the month you receive them.</p></div>
+          <div class="sec-h"><h2 id="m-hb">Bonus and PLI</h2><p>Once a year amounts. They are counted in the month you receive them.</p></div><div class="row"><label class="f"><span>Lowest part of the bonus you expect to get (%)</span><input id="m_bonLow" type="number" inputmode="decimal" min="0" step="5"></label></div><p class="fine" id="x_bon"></p>
           <div class="row"><label class="f"><span>Bonus in September (months of basic)</span><input id="m_bonusMon" type="number" inputmode="decimal" min="0" max="6" step="0.5"></label><label class="f"><span>PLI in June, after tax (₹)</span><input id="m_pli" type="number" inputmode="numeric" min="0" step="10000"></label></div>
           <div class="row" style="margin-top:12px"><div class="f"><span>&nbsp;</span><label class="chk"><input type="checkbox" id="m_varInside" checked><span>Bonus and PLI are already inside the package</span></label></div></div>
         </section>
         <section class="sec" aria-labelledby="m-hbz" data-g="in" data-c="biz" style="order:40">
-          <div class="sec-h"><h2 id="m-hbz">Business income</h2><p>What reaches you each month after your costs and tax. It is added to your take-home.</p></div>
+          <div class="sec-h"><h2 id="m-hbz">Business income</h2><p>What reaches you each month after your costs and tax. It is added to your take-home.</p></div><div class="row"><label class="f"><span>Business growth each year (%)</span><input id="m_bizGrow" type="number" inputmode="decimal" min="0" step="1"></label></div><p class="fine" id="x_biz"></p>
           <div class="row"><label class="f"><span>Business income per month (₹)</span><input id="m_biz" type="number" inputmode="numeric" min="0" step="1000"></label></div>
         </section>
         <section class="sec" aria-labelledby="m-hot" data-g="in" data-c="oth" style="order:50">
-          <div class="sec-h"><h2 id="m-hot">Other income</h2><p>Rent, interest, side work or anything else that comes every month. It is added to your take-home.</p></div>
+          <div class="sec-h"><h2 id="m-hot">Other income</h2><p>Rent, interest, side work or anything else that comes every month. It is added to your take-home.</p></div><div class="row"><label class="f"><span>Growth each year (%)</span><input id="m_othGrow" type="number" inputmode="decimal" min="0" step="1"></label></div><p class="fine" id="x_oth"></p>
           <div class="row"><label class="f"><span>Other income per month (₹)</span><input id="m_oth" type="number" inputmode="numeric" min="0" step="1000"></label></div>
         </section>
 
         <section class="sec" aria-labelledby="m-h1" data-g="in" data-c="pay">
-          <div class="sec-h"><h2 id="m-h1">1. Salary and PF</h2><p>Monthly amounts in ₹. In-hand salary is filled from your pay package above while that box is ticked.</p></div>
+          <div class="sec-h"><h2 id="m-h1">1. Salary and PF</h2><p>Monthly amounts in ₹. In-hand salary is filled from your pay package above while that box is ticked.</p></div><div class="row"><label class="f"><span>Lowest yearly increment you expect (%)</span><input id="m_incMin" type="number" inputmode="decimal" min="0" step="0.5"></label><label class="f"><span>Month your increment comes (1 to 12)</span><input id="m_incMon" type="number" inputmode="decimal" min="0" step="1"></label></div><p class="fine" id="x_sal"></p>
           <div class="row">
             <label class="f"><span>In-hand salary per month (₹)</span><input id="m_inhand" type="number" inputmode="numeric" min="0" step="1000"></label>
             <label class="f"><span>Your PF deduction per month (₹)</span><input id="m_pfE" type="number" inputmode="numeric" min="0" step="100"></label>
@@ -1866,7 +1873,7 @@ var BANDNAME=['Liquid fund or short FD','Short-duration debt and hybrid funds','
 function band(n){return n<=2?0:n<=5?1:n<=10?2:3}
 
 var M={
-  biz:0,oth:0,inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
+  biz:0,oth:0,notes:'{}',incMin:3,incMon:4,bonLow:70,bizGrow:0,othGrow:0,inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
   ess:30000,wants:15000,ins:0,ef:200000,term:0,health:0,infl:6,
   sip:15000,mf:300000,mfRate:12,risk:'bal',edu:true,
   loans:[{t:'home',bal:3200000,emi:30000,rate:8.7,left:204,val:60,extra:5000,on:true}],
@@ -1887,7 +1894,7 @@ function mkGoal(k){var p=GP[k];return {k:k,amt:p[1],year:Y+p[2],basis:'today',on
 M.goals=[mkGoal('car'),mkGoal('home'),mkGoal('retire')];
 M.goals[0].amt=5;M.goals[1].amt=15;
 
-var NUM={m_biz:['biz',0,1e8],m_oth:['oth',0,1e8],m_inhand:['inhand',0,1e7],m_pfE:['pfE',0,1e6],m_pfR:['pfR',0,1e6],m_pfBal:['pfBal',0,1e9],
+var NUM={m_incMin:['incMin',0,50],m_incMon:['incMon',1,12],m_bonLow:['bonLow',0,100],m_bizGrow:['bizGrow',0,100],m_othGrow:['othGrow',0,100],m_biz:['biz',0,1e8],m_oth:['oth',0,1e8],m_inhand:['inhand',0,1e7],m_pfE:['pfE',0,1e6],m_pfR:['pfR',0,1e6],m_pfBal:['pfBal',0,1e9],
   m_ess:['ess',0,1e7],m_wants:['wants',0,1e7],m_ins:['ins',0,1e6],m_ef:['ef',0,1e9],
   m_term:['term',0,1e5],m_health:['health',0,1e4],m_sip:['sip',0,1e7],m_mf:['mf',0,1e10]};
 var SEL={m_pfRate:'pfRate',m_hike:'hike',m_infl:'infl',m_mfRate:'mfRate',m_risk:'risk'};
@@ -2646,7 +2653,7 @@ function update(){
   T(function(){renderInvest(c)});
   T(function(){renderLump(c)});
   T(function(){lockSalary(c);syncHomeLoan()});
-  T(function(){renderBar(c);renderKpis(c);renderMonth(c);renderSums(c)});
+  T(function(){renderBar(c);renderKpis(c);renderMonth(c);renderSums(c);renderExtras(c)});
   scheduleSave();
 }
 window.moneyUpdate=update;
@@ -2799,9 +2806,10 @@ function applyView(){
     el.classList.toggle('gOff',g!==appG);
     el.classList.toggle('cOff',(g===appG&&appC[appG]!=='all'&&c!==appC[appG])||(!!openSec&&el!==openSec));
   }
+  document.body.classList.toggle('notHome',appG!=='home'||!!openSec);
   var nb=document.querySelectorAll('.bnav button');
   for(var j=0;j<nb.length;j++){if(nb[j].getAttribute('data-g')===appG) nb[j].setAttribute('aria-current','page');else nb[j].removeAttribute('aria-current')}
-  var ch=$('chips'),def=openSec?null:GR[appG].chips;
+  var ch=$('chips'),def=null;
   $('backbar').hidden=!openSec;
   if(!def){ch.hidden=true;ch.innerHTML=''}
   else{
@@ -2809,10 +2817,42 @@ function applyView(){
     ch.innerHTML=def.map(function(x){return '<button type="button" data-c="'+x[0]+'" aria-pressed="'+(appC[appG]===x[0])+'">'+x[1]+'</button>'}).join('');
   }
 }
+function openById(hid){
+  var h=document.getElementById(hid),sc=h&&h.closest('section.sec');
+  if(!sc) return;
+  if(openSec) openSec.classList.remove('open');
+  appG=sc.getAttribute('data-g')||appG;openY=openY||0;openSec=sc;sc.classList.add('open');
+  $('bbT').textContent=(sc.querySelector('.sumh .sn')||{}).textContent||'Back';
+  applyView();update();window.scrollTo(0,0);
+}
+var RL={'m-hp':['m-h1','m-hb','j-h7'],'m-h1':['m-hp','m-hb','m-h4','j-h2'],'m-hb':['m-hp','i-h2','j-h7'],'m-hbz':['m-hot','m-h1'],'m-hot':['m-hbz','m-h1'],
+ 'm-h2':['m-h4','m-h8','m-h3'],'m-h3':['f-h1','m-h7','m-h6'],'m-h4':['m-h2','j-h1'],'m-h5':['p-h1','m-h7'],'m-h6':['m-h6b','h-who','m-h3'],'p-h1':['p-s1','p-s2','m-h8'],'f-h1':['f-h2','m-h3','m-h7'],'h-who':['m-h6','m-h3']};
+function notesGet(){try{return JSON.parse(M.notes||'{}')||{}}catch(e){return {}}}
+function buildExtras(){
+  var secs=document.querySelectorAll('#cards section.sec[data-g]');
+  for(var i=0;i<secs.length;i++){
+    var sc=secs[i],hd=sc.querySelector('.sec-h h2');
+    if(!hd||!hd.id||sc.querySelector(':scope>.xtra2')) continue;
+    var rel=(RL[hd.id]||[]).map(function(id){var t=document.getElementById(id);return t?'<button type="button" class="btn" data-open="'+id+'">'+esc(t.textContent.replace(/^\s*\d+[A-Z]?\.\s*/,'').trim())+' ›</button>':''}).join('');
+    var d=document.createElement('div');d.className='xtra2';
+    d.innerHTML=(rel?'<h3>Related cards</h3><div class="btn-row">'+rel+'</div>':'')+'<h3>My notes</h3><textarea class="ntbox" data-nt="'+hd.id+'" rows="3" maxlength="600" placeholder="Write anything you want to remember about this card"></textarea>';
+    sc.appendChild(d);
+  }
+}
+function renderExtras(c){
+  var nt=notesGet(),tas=document.querySelectorAll('.ntbox');
+  for(var i=0;i<tas.length;i++){var k=tas[i].getAttribute('data-nt');if(document.activeElement!==tas[i]&&tas[i].value!==(nt[k]||'')) tas[i].value=nt[k]||''}
+  function set(id,t){var e=$(id);if(e) e.textContent=t}
+  var lo=1+M.incMin/100,pl=1+M.hike/100;
+  set('x_sal','In 5 years your in-hand salary is about '+short(M.inhand*Math.pow(pl,5))+' a month at your planned '+M.hike+'% hike, or about '+short(M.inhand*Math.pow(lo,5))+' a month if you only get the lowest '+M.incMin+'%. Increment comes in '+MONTHS[Math.max(0,Math.min(11,M.incMon-1))]+'.');
+  var tgt=INC.bonusNet||0,pk=M.ctc||0;
+  set('x_bon','Your expected bonus is '+(pk?(Math.round(M.bonusMon*(M.basic||pk*0.4/12)/pk*1000)/10):0)+'% of the package. If only '+M.bonLow+'% of it is paid you get about '+short(tgt*M.bonLow/100)+' after tax instead of '+short(tgt)+'.');
+  set('x_biz','At '+M.bizGrow+'% growth a year your business income is about '+short((M.biz||0)*Math.pow(1+M.bizGrow/100,5))+' a month in 5 years.');
+  set('x_oth','At '+M.othGrow+'% growth a year your other income is about '+short((M.oth||0)*Math.pow(1+M.othGrow/100,5))+' a month in 5 years.');
+}
 function goView(g,c){
   openSec=null;
   appG=GR[g]?g:'home';
-  if(c) appC[appG]=c;
   try{sessionStorage.setItem('fmp.view',appG+'|'+appC[appG])}catch(e){}
   applyView();
   update();
@@ -2825,10 +2865,13 @@ function initShell(){
   document.addEventListener('click',function(e){
     var sm=e.target.closest('#cards .sumh');
     if(sm){var sc=sm.closest('.sec');openY=window.pageYOffset;openSec=sc;sc.classList.add('open');$('bbT').textContent=(sc.querySelector('.sumh .sn')||{}).textContent||'Back';applyView();update();window.scrollTo(0,0)}
+    var op=e.target.closest('[data-open]');
+    if(op){openById(op.getAttribute('data-open'))}
     if(e.target.closest('#backbar')){if(openSec){openSec.classList.remove('open');openSec=null;applyView();update();window.scrollTo(0,openY)}}
     var go=e.target.closest('[data-goto]');
     if(go){var p=go.getAttribute('data-goto').split(':');goView(p[0],p[1])}
   });
+  document.addEventListener('input',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('ntbox')){var o=notesGet();o[t.getAttribute('data-nt')]=t.value;M.notes=JSON.stringify(o);scheduleSave()}});
   var sw=null;
   document.addEventListener('touchstart',function(e){sw=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),el:e.target}:null},{passive:true});
   document.addEventListener('touchend',function(e){
@@ -2847,8 +2890,8 @@ function initShell(){
   [mm,yy].forEach(function(el){el.addEventListener('change',function(){if(lastC) renderMonth(lastC)})});
   $('mv_now').addEventListener('click',function(){mm.value=String(now.getMonth()+1);yy.value=String(now.getFullYear());if(lastC) renderMonth(lastC)});
   var v=null;try{v=(sessionStorage.getItem('fmp.view')||'').split('|')}catch(e){}
-  if(v&&GR[v[0]]){appG=v[0];if(v[1]) appC[appG]=v[1]}
-  applyView();
+  if(v&&GR[v[0]]){appG=v[0]}
+  buildExtras();applyView();
 }
 var ICO={pay:'💼',bonus:'🎁',biz:'🏪',oth:'➕',spend:'🛒',inv:'📈',loan:'🏦',pol:'🛡️',edu:'🎓',goal:'🎯',money:'🧭',where:'💡',view:'🔭',years:'📅',lump:'💰',tax:'🧾',score:'⭐',top:'🏠'};
 function HLs(id,c){
@@ -2898,7 +2941,7 @@ function renderMonth(c){
   var mo=+$('mv_m').value,yr=+$('mv_y').value,now=new Date(),cm=now.getMonth()+1,cy=now.getFullYear();
   var n=(yr-cy)*12+(mo-cm),ny=Math.max(0,yr-cy),g=Math.pow(1+M.hike/100,ny),inf=Math.pow(1+M.infl/100,ny);
   var past=n<0;
-  var sal=Math.round(M.inhand*g),ext=Math.round((M.biz||0)+(M.oth||0)),pli=mo===6?Math.round(INC.pliNet*g):0,bon=mo===9?Math.round(INC.bonusNet*g):0;
+  var sal=Math.round(M.inhand*g),ext=Math.round((M.biz||0)*Math.pow(1+M.bizGrow/100,ny)+(M.oth||0)*Math.pow(1+M.othGrow/100,ny)),pli=mo===6?Math.round(INC.pliNet*g):0,bon=mo===9?Math.round(INC.bonusNet*g):0;
   var inc=sal+ext+pli+bon;
   var live=Math.round((M.ess+M.wants+M.ins)*inf),emi=0;
   M.loans.forEach(function(l){if(l.on&&!past&&n<l.left) emi+=l.emi});

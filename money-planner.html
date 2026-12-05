@@ -451,6 +451,7 @@ header.appHead{display:none}
       <button type="button" class="btn" id="bPdf">Export PDF</button>
       <button type="button" class="btn" id="bReset">Reset to examples</button>
       <button type="button" class="btn pri" id="bNowSave">Save now</button>
+      <button type="button" class="btn" id="bUndo">Undo last load</button>
       <button type="button" class="btn" id="bLoadAcc">Load from account</button>
       <button type="button" class="btn" id="bPrev">Restore previous copy</button>
       <button type="button" class="btn" id="bBak">Save backup file</button>
@@ -858,12 +859,20 @@ header.appHead{display:none}
   </div>
   <div id="paneP" class="pane" role="tabpanel" aria-labelledby="tabP">
   <section class="sec" id="polImp" aria-labelledby="p-himp" data-g="out" data-c="pol" style="order:-5">
-    <div class="sec-h"><h2 id="p-himp">Fill a policy from its PDF (optional)</h2><p>Choose your policy document or schedule. The facts are read on this device and nothing is uploaded. You can skip this and type the policy by hand.</p></div>
+    <div class="sec-h"><h2 id="p-himp">Find my policies (optional)</h2><p>Let the page find your policies in Gmail, or choose a policy PDF yourself. The facts are read on this device and nothing is uploaded. You can skip this and type each policy by hand.</p></div>
     <div class="row"><label class="f"><span>PDF password (only if it has one)</span><input id="imp_pw" type="password" autocomplete="off"></label></div>
-    <div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" id="imp_btn">Choose policy PDF</button></div>
+    <div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" id="imp_btn">Choose policy PDF</button><button type="button" class="btn" id="imp_mail">Find my policies in Gmail</button></div>
+    <p class="fine">Gmail: you allow read-only access once. Policy PDFs in your mail are read inside this page and nothing is stored or sent anywhere. Only life and health policy documents are picked up.</p>
     <input type="file" id="imp_file" accept="application/pdf,.pdf" multiple hidden>
     <div id="imp_out" role="status"></div>
   </section>
+  <section class="sec" id="hcCard" aria-labelledby="m-hhc" data-g="out" data-c="pol" style="order:-4">
+    <div class="sec-h"><h2 id="m-hhc">Health cover</h2><p>Add each health plan with its premium. The premium is taken from your salary in the plan and in the year by year projection, and it rises at the yearly rate you set.</p></div>
+    <div id="hc_list"></div>
+    <div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" id="hc_add">Add a health plan</button></div>
+    <div id="hc_sum"></div>
+  </section>
+
     <div class="layout">
       <div class="col main">
         <section class="sec" aria-labelledby="p-h1" data-g="out" data-c="pol">
@@ -1281,6 +1290,13 @@ header.appHead{display:none}
     FB.catch(function(){FB=null});
     return FB;
   }
+  window.OWH_GMAIL=function(){
+    return fire().then(function(f){
+      var u=f.auth.currentUser;if(!u) throw {code:'signin'};
+      var p=new firebase.auth.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/gmail.readonly');p.setCustomParameters({login_hint:u.email||''});
+      return u.reauthenticateWithPopup(p);
+    }).then(function(r){var t=r&&r.credential&&r.credential.accessToken;if(!t) throw {code:'notoken'};return t});
+  };
   function bar(){
     var w=$('owhWho'),i=$('owhIn'),o=$('owhOut');
     if(!w) return;
@@ -1860,6 +1876,8 @@ var PT={
 };
 var LIFE={term:1,income:1,endow:1,mb:1,ulip:1,pension:1};
 var FREQ={m:['Every month',12],q:['Every 3 months',4],h:['Every 6 months',2],y:['Every year',1]};
+var HCM={m:'Every month',q:'Every 3 months',y:'Every year',t:'Once for several years'};
+var FH={sum:[0,1000],prem:[0,1e8],term:[1,10],pm:[0,12],sy:[0,2200],rise:[0,50],name:'s',ins:'s',mem:'s'};
 var STAT={act:'Active',red:'Reduced cover or paid-up',lap:'Lapsed or stopped'};
 var RET={cons:[6.5,7.5,8.5,9.5],bal:[6.5,8,10,11.5],agg:[6.5,9,11,13]};
 var EQ={cons:[0,20,40,50],bal:[0,30,60,75],agg:[0,40,75,90]};
@@ -1873,7 +1891,7 @@ var BANDNAME=['Liquid fund or short FD','Short-duration debt and hybrid funds','
 function band(n){return n<=2?0:n<=5?1:n<=10?2:3}
 
 var M={
-  biz:0,oth:0,notes:'{}',incMin:3,incMon:4,bonLow:70,bizGrow:0,othGrow:0,inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
+  hc:[],biz:0,oth:0,notes:'{}',incMin:3,incMon:4,bonLow:70,bizGrow:0,othGrow:0,inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
   ess:30000,wants:15000,ins:0,ef:200000,term:0,health:0,infl:6,
   sip:15000,mf:300000,mfRate:12,risk:'bal',edu:true,
   loans:[{t:'home',bal:3200000,emi:30000,rate:8.7,left:204,val:60,extra:5000,on:true}],
@@ -1888,6 +1906,7 @@ var TPL={
   loan:{t:'home',bal:0,emi:0,rate:8.7,left:0,val:0,extra:0,on:true},
   pol:{t:'ppf',val:0,inv:0,mo:0,ret:7.1,guar:0,pay:Y+15,mat:Y+15,on:true},
   goal:{k:'other',amt:5,year:Y+5,basis:'today',on:true},
+  hc:{name:'',ins:'',sum:0,prem:0,mode:'y',term:1,pm:0,sy:0,rise:8,mem:'',on:true},
   reg:{t:'term',name:'',ins:'',no:'',prem:0,freq:'y',pm:0,sum:0,pay:0,val:0,guar:0,ret:6,mat:0,inc:0,incFrom:0,incTo:0,paid:0,status:'act',note:'',on:true}
 };
 function mkGoal(k){var p=GP[k];return {k:k,amt:p[1],year:Y+p[2],basis:'today',on:true}}
@@ -1902,7 +1921,7 @@ var FL={bal:[0,1e9],emi:[0,1e8],rate:[0,60],left:[0,600],extra:[0,1e7],val:[0,1e
 var FP={val:[0,1e10],inv:[0,1e10],mo:[0,1e7],ret:[0,30],guar:[0,1e6],pay:[Y,Y+70],mat:[Y,Y+70]};
 var FG={amt:[0,1e6],year:[Y,Y+70]};
 var FR={pm:[0,12],prem:[0,1e8],sum:[0,1e6],pay:[0,Y+80],val:[0,1e10],guar:[0,1e6],ret:[0,30],mat:[0,Y+80],inc:[0,1e9],incFrom:[0,Y+80],incTo:[0,Y+80],paid:[0,1e9],name:'s',ins:'s',no:'s',note:'s'};
-var ROUND={pm:1,left:1,pay:1,mat:1,year:1,incFrom:1,incTo:1};
+var ROUND={sy:1,term:1,pm:1,left:1,pay:1,mat:1,year:1,incFrom:1,incTo:1};
 
 /* ---------- maths ---------- */
 function mrate(r){return Math.pow(1+r,1/12)-1}
@@ -2065,7 +2084,8 @@ function calc(){
   var polD=allP.map(function(p){return polCalc(p,H)});
   reg.rows.forEach(function(r){if(r.pi!==undefined) r.d=polD[r.pi]});
 
-  var T=M.inhand+(M.biz||0)+(M.oth||0),E=M.ess,W=M.wants,I=M.ins+reg.protM;
+  var hcI=hcInfo();
+  var T=M.inhand+(M.biz||0)+(M.oth||0),E=M.ess,W=M.wants,I=M.ins+reg.protM+hcI.m;
   var EMI=0;loanD.forEach(function(d){if(d.on) EMI+=d.l.emi});
   var polM=0;polD.forEach(function(d){if(d.on&&d.stillPays) polM+=d.p.mo});
   var S0=T-E-EMI-W-I-polM,rem=Math.max(0,S0);
@@ -2141,7 +2161,7 @@ function calc(){
   return {lump:(INC.bonusNet||0)+(INC.pliNet||0),fund:fd,R:R,T:T,E:E,W:W,I:I,EMI:EMI,polM:polM,S0:S0,efTarget:efTarget,efNeed:efNeed,efAlloc:efAlloc,
     eduNeed:eduNeed,eduAlloc:eduAlloc,eduOn:eduOn,info:info,goals:order,goalNeed:goalNeed,goalAlloc:goalAlloc,
     need:need,free:rem,gapAmt:gapAmt,mixEq:mixEq,loanD:loanD,polD:polD,
-    reg:reg,cover:M.term+reg.life,termPure:M.term+reg.termPure,healthC:M.health+reg.health,
+    reg:reg,cover:M.term+reg.life,termPure:M.term+reg.termPure,healthC:M.health+reg.health+hcI.cover,Hc:hcI.m,hcRise:hcI.rise,hcYear:hcI.yr,hcN:hcI.n,
     assets:assets,loanBal:loanBalSum,netWorth:assets-loanBalSum,polVal:polVal,prop:prop,
     proj:{years:years,inv:inv,mf:mfv,pf:pfv,H:H},
     tl:{years:years,hold:hold,loans:loansBal,needs:needs,gets:gets,cum:cum,H:H,evKeys:evKeys,ev:ev}};
@@ -2198,6 +2218,42 @@ function render(boxId,arr,fn,emptyMsg,focusId){
 }
 var renderLoans=function(f){render('m_loans',M.loans,loanHTML,'No loans. Add one if you pay an EMI.',f)};
 var renderPols=function(f){render('m_pols',M.pols,polHTML,'No policies or investments added.',f)};
+function hcInfo(){
+  var o={m:0,yr:0,cover:0,n:0,rise:0},w=0;
+  (M.hc||[]).forEach(function(q){
+    if(!q.on) return;
+    var y=q.prem*(q.mode==='m'?12:q.mode==='q'?4:q.mode==='t'?1/Math.max(1,q.term):1);
+    o.yr+=y;o.cover+=q.sum;o.n++;w+=y*q.rise;
+  });
+  o.m=o.yr/12;o.rise=o.yr>0?w/o.yr:0;
+  return o;
+}
+function hcHTML(q,i){
+  var p='h'+i;
+  return '<div class="stage'+(q.on?'':' off')+'" data-i="'+i+'">'+head('Health plan',i,q.on,p+'x')+
+    txt(p+'n','Plan name','name',q.name,'f-c')+txt(p+'i','Insurer','ins',q.ins,'f-t')+
+    fld(p+'s','Cover (₹ lakh)','sum',q.sum,1,'f-h')+
+    fld(p+'p','Premium you pay each time (₹)','prem',q.prem,100,'f-h')+
+    '<label class="f f-h"><span>You pay it</span><select id="'+p+'m" data-k="mode">'+optsS(HCM,q.mode)+'</select></label>'+
+    (q.mode==='t'?fld(p+'t','Years one payment covers','term',q.term,1,'f-h'):'')+
+    (q.mode==='t'?fld(p+'y','First payment year','sy',q.sy,1,'f-h'):'')+
+    fld(p+'d','Premium due month (1 to 12, 0 if not known)','pm',q.pm,1,'f-h')+
+    fld(p+'r','Premium rise at each renewal (% a year)','rise',q.rise,0.5,'f-h')+
+    txt(p+'e','Who is covered','mem',q.mem,'f-c')+
+    '<p class="hint" data-hint></p></div>';
+}
+function hcHint(i){
+  var q=M.hc[i];
+  if(!q||!(q.prem>0)) return 'Enter the premium to see what it costs each month.';
+  var y=q.prem*(q.mode==='m'?12:q.mode==='q'?4:q.mode==='t'?1/Math.max(1,q.term):1);
+  return 'Works out to '+inr(Math.round(y/12))+' a month ('+inr(Math.round(y))+' a year). This is taken from your salary in the plan.';
+}
+var renderHc=function(f){render('hc_list',M.hc,hcHTML,'No health plan added yet. Add one, or choose its PDF above.',f)};
+function renderHcSum(c){
+  var e=$('hc_sum');if(!e) return;
+  var cov=M.hc.filter(function(q){return q.on}).reduce(function(t,q){return t+q.sum},0);
+  e.innerHTML=c.hcN?kvHTML([['Health plans counted',c.hcN+''],['Set aside from salary',inr(Math.round(c.Hc))+' a month'],['Yearly cost today',inr(Math.round(c.hcYear))],['Cover of these plans',short(cov*L)],['Total health cover counted',short(c.healthC*L)]],[],[]):'';
+}
 var renderGoals=function(f){render('m_goals',M.goals,goalHTML,'No other goals. Add one to see what to invest.',f)};
 
 function bindList(boxId,getArr,rerender,ranges,onSelect){
@@ -2647,6 +2703,7 @@ function update(){
   T(function(){renderBoard(c,g);renderSummary(c,g);renderPlan(c);renderGoalsTable(c)});
   T(function(){renderPay(c);renderTimeline(c);renderPolTable(c);renderReturns(c);renderTips(c)});
   T(function(){hintFor('m_loans',function(i){return loanOut(c,i)});hintFor('m_pols',function(i){return esc(polHint(c,i))});hintFor('m_goals',function(i){return esc(goalHint(c,i))})});
+  T(function(){hintFor('hc_list',function(i){return esc(hcHint(i))});renderHcSum(c)});
   T(function(){renderPolicies(c)});
   T(function(){renderFunds(c)});
   T(function(){renderProj(c)});
@@ -2696,6 +2753,13 @@ function init(){
   });
   $('m_addGoal').addEventListener('click',function(){
     M.goals.push(mkGoal('other'));renderGoals('g'+(M.goals.length-1)+'k');update();
+  });
+  $('hc_add').addEventListener('click',function(){
+    M.hc.push(JSON.parse(JSON.stringify(TPL.hc)));
+    renderHc('h'+(M.hc.length-1)+'n');update();
+  });
+  bindList('hc_list',function(){return M.hc},renderHc,FH,function(it,k,v){
+    if(k==='mode'){it.mode=v;if(v==='t'&&it.term<2) it.term=3}
   });
   $('p_add').addEventListener('click',function(){
     M.reg.push(JSON.parse(JSON.stringify(TPL.reg)));
@@ -2747,10 +2811,13 @@ function init(){
   $('bPrev').addEventListener('click',function(){loadFromAccount(true)});
   $('appSync').addEventListener('click',function(){goView('home')});
   $('appAcc').addEventListener('click',function(){goView('home')});
+  $('imp_mail').addEventListener('click',scanMail);
+  $('bUndo').addEventListener('click',restoreBak);
   $('imp_btn').addEventListener('click',function(){$('imp_file').value='';$('imp_file').click()});
   $('imp_file').addEventListener('change',function(e){importPolicies(e.target.files,$('imp_pw').value)});
   window.OWH_AUTHED=function(){dbInit()};
   goView(appG);
+  if(!st) pristineKey=stateKey();
   dbInit();
 }
 /* ---- extra safety for saving: save when the page is hidden, catch every edit, and a backup file ---- */
@@ -2826,7 +2893,7 @@ function openById(hid){
   applyView();update();window.scrollTo(0,0);
 }
 var RL={'m-hp':['m-h1','m-hb','j-h7'],'m-h1':['m-hp','m-hb','m-h4','j-h2'],'m-hb':['m-hp','i-h2','j-h7'],'m-hbz':['m-hot','m-h1'],'m-hot':['m-hbz','m-h1'],
- 'm-h2':['m-h4','m-h8','m-h3'],'m-h3':['f-h1','m-h7','m-h6'],'m-h4':['m-h2','j-h1'],'m-h5':['p-h1','m-h7'],'m-h6':['m-h6b','h-who','m-h3'],'p-h1':['p-s1','p-s2','m-h8'],'f-h1':['f-h2','m-h3','m-h7'],'h-who':['m-h6','m-h3']};
+ 'm-h2':['m-h4','m-h8','m-h3'],'m-h3':['f-h1','m-h7','m-h6'],'m-h4':['m-h2','j-h1'],'m-h5':['p-h1','m-h7'],'m-h6':['m-h6b','h-who','m-h3'],'p-h1':['p-s1','p-s2','m-h8'],'m-hhc':['p-h1','m-h2','j-h2'],'f-h1':['f-h2','m-h3','m-h7'],'h-who':['m-h6','m-h3']};
 function notesGet(){try{return JSON.parse(M.notes||'{}')||{}}catch(e){return {}}}
 function buildExtras(){
   var secs=document.querySelectorAll('#cards section.sec[data-g]');
@@ -2911,6 +2978,7 @@ function HLs(id,c){
     case 'f-h1':return [['Funds',(M.funds||[]).length+''],['SIP a month',f(sum(M.funds||[],'sip'))],['Value',f(sum(M.funds||[],'val'))]];
     case 'h-who':case 'h-stages':case 'h-assume':return [['Invest once today',f(ei.net||0)],['Or SIP a month',f(ei.sip||0)]];
     case 'm-s1':return [['Net worth',f(c.netWorth)],['Take-home a month',f(c.T)]];
+    case 'm-hhc':return [['Plans',(c.hcN||0)+''],['Set aside a month',f(c.Hc||0)],['Cover',f(c.healthC*L)]];
     case 'm-h8':return [['Life cover',f(c.cover*L)],['Health cover',f(c.healthC*L)]];
   }
   return null;
@@ -2960,9 +3028,22 @@ function renderMonth(c){
     if(r.inc>0&&r.incFrom>0&&yr>=r.incFrom&&yr<=(r.incTo||r.mat||r.incFrom+60)) pay+=r.inc/12;
     if(r.mat===yr&&(r.guar>0||r.val>0)) mats.push((r.name||'Policy')+' matures in '+yr);
   });
-  prem=Math.round(prem);pay=Math.round(pay);emi=Math.round(emi);
+  var hcDue=0,hcNote=false;
+  (M.hc||[]).forEach(function(q){
+    if(!q.on||!(q.prem>0)) return;
+    var rise=Math.pow(1+q.rise/100,ny),amt=q.prem*rise;
+    if(q.mode==='m'){hcDue+=amt;return}
+    if(!(q.pm>0)){hcDue+=amt*(q.mode==='q'?4:q.mode==='t'?1/Math.max(1,q.term):1)/12;hcNote=true;return}
+    if(q.mode==='q'){if(((mo-q.pm)%3+3)%3===0) hcDue+=amt;return}
+    if(q.mode==='y'){if(mo===q.pm) hcDue+=amt;return}
+    /* once for several years: due only in the renewal year and month */
+    var tm=Math.max(1,q.term);
+    if(!(q.sy>0)){hcDue+=amt/tm/12;hcNote=true;return}
+    if(mo===q.pm&&((yr-q.sy)%tm+tm)%tm===0) hcDue+=amt;
+  });
+  hcDue=Math.round(hcDue);prem=Math.round(prem);pay=Math.round(pay);emi=Math.round(emi);
   var sip=Math.round(M.sip*g);
-  var out=live+emi+prem+sip,left=inc+pay-out;
+  var out=live+emi+prem+hcDue+sip,left=inc+pay-out;
   function row(k,v,cls){return '<div><dt>'+k+'</dt><dd'+(cls?' class="'+cls+'"':'')+'>'+v+'</dd></div>'}
   $('mvBody').innerHTML='<dl>'+
     row('Salary (in hand)',short(sal))+
@@ -2972,6 +3053,7 @@ function renderMonth(c){
     row('Living costs',short(live))+
     (emi?row('Loan EMIs',short(emi)):row('Loan EMIs','none'))+
     row('Policy premiums due'+(avgNote?' (some average)':''),short(prem))+
+    (hcDue||(M.hc||[]).length?row('Health premium due'+(hcNote?' (average)':''),short(hcDue)):'')+
     row('SIP and investments',short(sip))+
     row('Left in this month',(left<0?'-':'')+short(Math.abs(left)),left<0?'neg':'pos')+
   '</dl>'+(mats.length?'<p class="fine">'+mats.map(esc).join('. ')+'.</p>':'')+
@@ -3027,6 +3109,21 @@ function polParse(raw){
   else if(/unit linked|ulip/.test(low.slice(0,6000))&&!/non-linked/.test(low.slice(0,6000))) o.type='ulip';
   else if(/saving|guarantee|endowment|wealth|money back/.test(low.slice(0,8000))) o.type=/money back/.test(low.slice(0,8000))?'mb':'endow';
   ['ins','name','last4','start','mat','ppt','term','prem','sum','incM','incFirst'].forEach(function(k){if(o[k]) o.found++});
+  /* health policy certificate (Care, Star, Niva Bupa and similar) */
+  var hn=flat.match(/Plan Name\s+(.+?)\s+Policy Period/i);
+  if(hn&&/Policy Certificate/i.test(flat)){
+    var hi=flat.match(/(Care Health Insurance|Star Health[A-Za-z &]*?Insurance|Niva Bupa[A-Za-z ]*|HDFC ERGO[A-Za-z ]*|ICICI Lombard|Aditya Birla Health|Bajaj Allianz|Tata AIG|New India Assurance|ManipalCigna|Cigna)/i);
+    var hs=flat.match(/Start Date.{0,25}?(\d{1,2}\s*-\s*[A-Za-z]{3,9}\s*-\s*\d{4})/i),he=flat.match(/End Date.{0,25}?(\d{1,2}\s*-\s*[A-Za-z]{3,9}\s*-\s*\d{4})/i);
+    var hp=flat.match(/Premium Paid\s*Rs\.?\s*([\d,]+(?:\.\d+)?)/i),hm=flat.match(/Premium Payment Mode\s*(Single|Annual|Yearly|Monthly|Quarterly|Half)/i),hsum=flat.match(/Sum Insured\s+(\d{5,9})\b/i);
+    o.hcDoc=true;o.type='health';o.name=hn[1].replace(/\s+(Mr|Mrs|Ms|Dr|S\/o|D\/o|W\/o|C\/o|Cover Type|Policy Period)\b.*$/i,'').trim();if(hi) o.ins=hi[1].trim().replace(/insurance/i,'Insurance');
+    o.start=hs?date(hs[1]):null;o.mat=he?date(he[1]):null;
+    o.prem=hp?Math.round(num(hp[1])):0;
+    var yrsCov=o.start&&o.mat?Math.max(1,Math.round(((o.mat.y*12+o.mat.m)-(o.start.y*12+o.start.m))/12)):1;
+    var w=hm?hm[1].toLowerCase():'annual';
+    if(/single/.test(w)){o.mode=yrsCov>1?'t':'y';o.term=yrsCov}else o.mode=/month/.test(w)?'m':/quarter/.test(w)?'q':'y';
+    o.sum=hsum?Math.round(num(hsum[1])/1000)/100:0;
+    o.ppt=0;o.found=0;['ins','name','start','mat','prem','sum'].forEach(function(k){if(o[k]) o.found++});
+  }
   return o;
 }
 
@@ -3083,15 +3180,22 @@ function polToReg(o){
   r.note='Read from your PDF on '+new Date().toLocaleDateString('en-IN')+'. Please check every number.';
   return r;
 }
-function importPolicies(files,pw){
+function importPolicies(files,pw,quiet){
   var box=$('imp_out');
   if(!files||!files.length) return;
   box.innerHTML='<p>Reading '+files.length+' file'+(files.length>1?'s':'')+'...</p>';
-  var msgs=[],p=Promise.resolve(),added=0;
+  var msgs=[],p=Promise.resolve(),added=0,skipped=0,found=0;
   Array.prototype.forEach.call(files,function(f){
     p=p.then(function(){return pdfText(f,pw)}).then(function(t){
       var o=polParse(t);
-      if(o.found<4){msgs.push('<p><b>'+esc(f.name)+':</b> could not find policy facts. Add this policy by hand.</p>');return}
+      if(o.found<4){if(quiet){skipped++;return}msgs.push('<p><b>'+esc(f.name)+':</b> could not find policy facts. Add this policy by hand.</p>');return}
+      if(o.hcDoc){
+        var hq={name:o.name||'Health plan',ins:o.ins||'',sum:o.sum||0,prem:o.prem||0,mode:o.mode||'y',term:o.term||1,pm:o.start?o.start.m:0,sy:o.start?o.start.y:0,rise:8,mem:'',on:true},dup=-1;
+        M.hc.forEach(function(x,i){if(x.name===hq.name&&x.ins===hq.ins) dup=i});
+        if(dup>=0){hq.mem=M.hc[dup].mem;hq.rise=M.hc[dup].rise;M.hc[dup]=hq}else{M.hc.push(hq);added++}
+        msgs.push('<p><b>'+esc(hq.name)+'</b> ('+esc(hq.ins)+'): cover '+hq.sum+' L, premium '+short(hq.prem)+' '+esc(HCM[hq.mode].toLowerCase())+(hq.mode==='t'?' ('+hq.term+' years)':'')+(dup>=0?' (updated)':' (added to Health cover)')+'</p>');
+        return;
+      }
       var r=polToReg(o),same=-1;
       M.reg.forEach(function(x,i){if(r.no&&x.no===r.no&&x.ins===r.ins) same=i});
       var sample=M.reg.length&&M.reg.every(function(x){return /^Sample /.test(x.name)});
@@ -3100,14 +3204,61 @@ function importPolicies(files,pw){
       msgs.push('<p><b>'+esc(r.name)+'</b> ('+esc(r.ins)+'): premium '+short(r.prem)+' '+esc(FREQ_T[r.freq]||'')+', cover '+r.sum+' L, stops paying '+(r.pay||'?')+', ends '+(r.mat||'?')+(same>=0?' (updated)':' (added)')+'</p>');
     }).catch(function(e){
       var n=e&&e.name;
+      if(quiet){skipped++;return}
       msgs.push('<p><b>'+esc(f.name)+':</b> '+(n==='PasswordException'?'this PDF has a password. Type it in the box and choose the file again.':'could not be read ('+esc(n||'error')+').')+'</p>');
     });
   });
-  p.then(function(){
+  return p.then(function(){
     touched=true;
-    renderRegs();update();persist();
+    renderRegs();renderHc();update();persist();
+    if(quiet) msgs.unshift('<p>Checked '+files.length+' PDF'+(files.length>1?'s':'')+' from Gmail: '+(files.length-skipped)+' looked like policies'+(skipped?', '+skipped+' were something else':'')+'.</p>');
     box.innerHTML='<div class="imp-r">'+msgs.join('')+'<p class="fine">Read on this device. Nothing is uploaded. It is a best guess from the text, so check each policy below.</p></div>';
   });
+}
+function gErr(e){
+  var c=e&&(e.code||e.status);
+  if(c==='signin') return 'Sign in first (Account on Home).';
+  if(c==='auth/popup-blocked') return 'The sign-in window was blocked. Allow pop-ups for this page and try again.';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request') return 'The Google window was closed, so Gmail was not opened.';
+  if(c==='auth/user-mismatch'||c==='auth/provider-already-linked'||c==='auth/credential-mismatch') return 'Please use the same Google account you signed in with.';
+  if(c===403) return 'Google did not allow Gmail reading. In Google Cloud for this project, turn on the Gmail API and add the gmail.readonly permission to the consent screen, then try again.';
+  if(c===401) return 'The Gmail permission expired. Try again.';
+  if(c==='auth/operation-not-allowed'||c==='auth/operation-not-supported-in-this-environment') return 'Gmail needs a Google sign-in, which is not possible in this view. Open the page in your browser.';
+  return 'Could not open Gmail ('+(c||'error')+'). You can still choose the PDF yourself.';
+}
+function gGet(tok,path){return fetch('https://gmail.googleapis.com/gmail/v1/users/me/'+path,{headers:{Authorization:'Bearer '+tok}}).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e}return r.json()})}
+function b64File(b,name){var s=b.replace(/-/g,'+').replace(/_/g,'/'),bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);return new File([u],name,{type:'application/pdf'})}
+function pdfParts(pl,out){
+  if(!pl) return;
+  if(pl.filename&&/\.pdf$/i.test(pl.filename)&&pl.body&&pl.body.attachmentId&&(pl.body.size||0)<8000000) out.push({id:pl.body.attachmentId,name:pl.filename});
+  (pl.parts||[]).forEach(function(x){pdfParts(x,out)});
+}
+var mailBusy=false;
+function scanMail(){
+  if(mailBusy) return;
+  var box=$('imp_out');
+  if(typeof window.OWH_GMAIL!=='function'){box.innerHTML='<p>Gmail is not available in this view.</p>';return}
+  mailBusy=true;$('imp_mail').disabled=true;
+  box.innerHTML='<p>Asking Google for read-only Gmail access...</p>';
+  var tok,files=[];
+  window.OWH_GMAIL().then(function(t){
+    tok=t;box.innerHTML='<p>Looking for policy mails...</p>';
+    return gGet(tok,'messages?maxResults=40&q='+encodeURIComponent('has:attachment filename:pdf (policy OR insurance OR premium OR certificate OR "key feature" OR schedule) newer_than:8y'));
+  }).then(function(r){
+    var ids=(r.messages||[]).map(function(m){return m.id}),p=Promise.resolve(),parts=[];
+    ids.forEach(function(id){
+      p=p.then(function(){return gGet(tok,'messages/'+id+'?format=full')}).then(function(m){var a=[];pdfParts(m.payload,a);a.forEach(function(x){if(parts.length<30) parts.push({mid:id,id:x.id,name:x.name})})}).catch(function(){});
+    });
+    return p.then(function(){return parts});
+  }).then(function(parts){
+    if(!parts.length){box.innerHTML='<p>No policy PDFs found in your mail. Choose the PDF yourself.</p>';return}
+    box.innerHTML='<p>Reading '+parts.length+' PDF'+(parts.length>1?'s':'')+'...</p>';
+    var p=Promise.resolve();
+    parts.forEach(function(x){p=p.then(function(){return gGet(tok,'messages/'+x.mid+'/attachments/'+x.id)}).then(function(a){files.push(b64File(a.data,x.name))}).catch(function(){})});
+    return p;
+  }).then(function(){
+    if(files.length) return importPolicies(files,$('imp_pw').value,true);
+  }).catch(function(e){box.innerHTML='<p>'+esc(gErr(e))+'</p>'}).then(function(){mailBusy=false;$('imp_mail').disabled=false});
 }
 var FREQ_T={m:'monthly',q:'quarterly',h:'half-yearly',y:'yearly'};
 
@@ -3252,6 +3403,7 @@ function mergeM(s){
   function list(key,tpl,fix){if(Array.isArray(s[key])) out[key]=s[key].slice(0,40).map(function(it){return mergeItem(TPL[tpl],it||{},fix)})}
   list('loans','loan',function(o){if(!LOANT[o.t]) o.t='other'});
   list('pols','pol',function(o){if(!POLT[o.t]) o.t='other'});
+  list('hc','hc',function(o){if(!HCM[o.mode]) o.mode='y';o.term=Math.min(10,Math.max(1,Math.round(o.term)));o.pm=Math.min(12,Math.max(0,Math.round(o.pm)))});
   list('goals','goal',function(o){if(!GP[o.k]) o.k='other';if(o.basis!=='future') o.basis='today'});
   list('reg','reg',function(o){if(!PT[o.t]) o.t='gen';if(!FREQ[o.freq]) o.freq='y';if(!STAT[o.status]) o.status='act'});
   if(Array.isArray(s.funds)){
@@ -3279,7 +3431,7 @@ function syncInputs(){
   Object.keys(NUM).forEach(function(id){$(id).value=M[NUM[id][0]]});
   Object.keys(SEL).forEach(function(id){$(id).value=String(M[SEL[id]])});
   $('m_edu').checked=M.edu;$('e_link').checked=M.edu;
-  renderLoans();renderPols();renderGoals();renderRegs();
+  renderLoans();renderPols();renderGoals();renderRegs();renderHc();
   renderFundList();syncProjInputs();syncPayInputs();lockSalary({fund:fundsDerive()});
 }
 function stateKey(){return JSON.stringify({M:M,E:window.eduApi?window.eduApi.get():null,c:checkpoint})}
@@ -3332,6 +3484,7 @@ function flushDb(){
   if(!dbDoc||!cloudOK) return;
   if(!touched&&!forcePush) return;
   var key=stateKey();
+  if(!forcePush&&pristineKey&&key===pristineKey) return;
   if(key===lastWritten&&!forcePush) return;
   if(dbBusy){dbPending=true;return}
   dbBusy=true;
@@ -3383,7 +3536,8 @@ function dbLoad(){
     var good=remote&&remote.v===3&&remote.M;
     if(good){
       remoteSeen=remote.ts||0;
-      if(!touched||(remote.ts>localTs0&&!sessTouched)){
+      var legacy=!remote.u;
+      if(!touched||(remote.ts>localTs0&&!sessTouched&&!legacy)){
         if(touched&&!isPristineState(exportState())) {try{localStorage.setItem(KEY+'.bak',JSON.stringify(exportState()))}catch(e){}}
         applyState(remote);lastWritten=stateKey();touched=true;
         showMsg('Loaded your saved plan from your account.');
@@ -3403,7 +3557,12 @@ function dbLoad(){
     if(dbTries<14) retryT=setTimeout(dbInit,Math.min(30000,3000*dbTries));
   });
 }
-var sessTouched=false;
+var sessTouched=false,pristineKey='';
+function restoreBak(){
+  var st=null;try{st=JSON.parse(localStorage.getItem(KEY+'.bak')||'null')}catch(e){}
+  if(!st||st.v!==3||!st.M){showMsg('There is no earlier copy on this device.');return}
+  applyState(st);markTouched();update();persist();flushDb();showMsg('Your earlier copy from this device is back.');
+}
 function markTouched(){touched=true;sessTouched=true}
 function loadFromAccount(prev){
   if(!dbDoc){showMsg('Sign in first.');return}
@@ -4338,7 +4497,8 @@ function simulate(c,key,xtra){
   for(h=0;h<N;h++){
     var ret=h>=retN,gk=powk(1+hk,h),ik=powk(1+g,h);
     var salary=ret?0:(c.T*12+c.lump)*gk;
-    var live=ret?(c.E+c.W)*12*M.retPct/100*ik:(c.E+c.W+c.I)*12*ik;
+    var hkk=powk(1+(c.hcRise||0)/100,h);
+    var live=ret?(c.E+c.W)*12*M.retPct/100*ik+c.Hc*12*hkk:(c.E+c.W+c.I-c.Hc)*12*ik+c.Hc*12*hkk;
     var sip=ret?0:(M.sip+xtra)*12*gk,pfIn=ret?0:(M.pfE+M.pfR)*12*gk;
     var r=ret?rr:mr;
     if(h===2&&sc[4]<0) mf*=1+sc[4]/100;

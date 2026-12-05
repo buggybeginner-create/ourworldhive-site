@@ -665,7 +665,7 @@ body.cpOn{overflow:hidden}
                 <section class="sec" aria-labelledby="m-hb" data-g="in" data-c="bonus" style="order:30">
           <div class="sec-h"><h2 id="m-hb">Bonus and PLI</h2><p>Once a year amounts. They are counted in the month you receive them.</p></div><div class="row"><label class="f"><span>Lowest part of the bonus you expect to get (%)</span><input id="m_bonLow" type="number" inputmode="decimal" min="0" step="5"></label></div><p class="fine" id="x_bon"></p>
           <div class="row"><label class="f"><span>Bonus in September (months of basic)</span><input id="m_bonusMon" type="number" inputmode="decimal" min="0" max="6" step="0.5"></label><label class="f"><span>PLI in June, after tax (₹)</span><input id="m_pli" type="number" inputmode="numeric" min="0" step="10000"></label></div>
-          <div class="row" style="margin-top:12px"><div class="f"><span>&nbsp;</span><label class="chk"><input type="checkbox" id="m_varInside" checked><span>Bonus and PLI are already inside the package</span></label></div></div>
+          <div class="row" style="margin-top:12px"><label class="f"><span>Is your bonus part of the package (CTC)?</span><select id="m_bonIn"><option value="1">Yes, it is inside the CTC</option><option value="0">No, it is paid on top of the CTC</option></select></label><label class="f"><span>Is your PLI part of the package (CTC)?</span><select id="m_pliIn"><option value="1">Yes, it is inside the CTC</option><option value="0">No, it is paid on top of the CTC</option></select></label></div>
         </section>
         <section class="sec" aria-labelledby="m-hbz" data-g="in" data-c="biz" style="order:40">
           <div class="sec-h"><h2 id="m-hbz">Business income</h2><p>What reaches you each month after your costs and tax. It is added to your take-home.</p></div><div class="row"><label class="f"><span>Business growth each year (%)</span><input id="m_bizGrow" type="number" inputmode="decimal" min="0" step="1"></label></div><p class="fine" id="x_biz"></p>
@@ -3340,12 +3340,9 @@ function cpBuild(c){
     rows.push(['Package a year',yr(M.ctc),'','What you entered in Your pay package']);
     rows.push(['Minus employer PF',yr(M.pfR*12),'m',inr(M.pfR)+' a month x 12. It is part of the package but never reaches your bank.']);
     rows.push(['Salary left after that',yr(base),'t']);
-    if(M.varInside) rows.push(['Taxable salary',yr(I.gross),'','Bonus and PLI are already inside the package, so nothing is added.']);
-    else{
-      rows.push(['Plus bonus before tax',yr(I.bonusG),'p']);
-      rows.push(['Plus PLI before tax',yr(I.pliG),'p']);
-      rows.push(['Taxable salary',yr(I.gross),'t']);
-    }
+    if(!M.bonIn) rows.push(['Plus bonus before tax',yr(I.bonusG),'p','Paid on top of the CTC, so it is added']);
+    if(!M.pliIn) rows.push(['Plus PLI before tax',yr(I.pliG),'p','Paid on top of the CTC, so it is added']);
+    rows.push(['Taxable salary',yr(I.gross),M.bonIn&&M.pliIn?'':'t',M.bonIn&&M.pliIn?'Bonus and PLI are inside the CTC, so nothing is added.':(M.bonIn?'Bonus is inside the CTC.':M.pliIn?'PLI is inside the CTC.':'')]);
     rows.push(['Minus income tax',yr(I.tax),'m',(I.better==='new'?'New':'Old')+' regime is cheaper for you. Details are in Income tax below.']);
     rows.push(['Minus your PF',yr(M.pfE*12),'m',inr(M.pfE)+' a month x 12']);
     rows.push(['Take-home for the whole year',yr(I.year),'t']);
@@ -3595,6 +3592,7 @@ function mergeM(s){
     else if(typeof s[k]==='string') out[k]=s[k];
   });
   if(s.hkv===undefined&&s.hike!==undefined) out.hike=5;
+  if(typeof s.bonIn!=='boolean'&&typeof s.varInside==='boolean'){out.bonIn=s.varInside;out.pliIn=s.varInside}
   if(!RET[out.risk]) out.risk='bal';
   function list(key,tpl,fix){if(Array.isArray(s[key])) out[key]=s[key].slice(0,40).map(function(it){return mergeItem(TPL[tpl],it||{},fix)})}
   list('loans','loan',function(o){if(!LOANT[o.t]) o.t='other'});
@@ -5229,7 +5227,7 @@ function extraPdf(R,b){
   b.push({t:'ul',items:R.ck.map(function(r){return '['+r[0]+'] '+r[1]+(r[2]?' - '+r[2]:'')})});
 }
 /* ================= Pay package, bonus, PLI ================= */
-M.ctc=2000000;M.basic=0;M.bonusMon=1;M.pli=0;M.inAuto=true;M.varInside=true;
+M.ctc=2000000;M.basic=0;M.bonusMon=1;M.pli=0;M.inAuto=true;M.varInside=true;M.bonIn=true;M.pliIn=true;
 NUM.m_ctc=['ctc',0,1e9];NUM.m_basic=['basic',0,1e7];NUM.m_bonusMon=['bonusMon',0,6];NUM.m_pli=['pli',0,1e8];
 var INC={m:0.2,bonusNet:0,pliNet:0,gross:0,tax:0,basic:0,bonusG:0,pliG:0,better:'new',auto:false,year:0};
 function margRate(ti,regime){var f=regime==='old'?taxOld:taxNew;return Math.max(0,Math.min(0.45,(f(ti+10000)-f(ti))/10000))}
@@ -5238,7 +5236,7 @@ function syncIncome(){
   var m=0.2,pliG=0,tx,i,gross=M.gross;
   for(i=0;i<4;i++){
     pliG=M.pli>0?M.pli/(1-m):0;
-    if(auto){gross=Math.round(M.varInside?base:base+bonusG+pliG);M.gross=gross}
+    if(auto){gross=Math.round(base+(M.bonIn?0:bonusG)+(M.pliIn?0:pliG));M.gross=gross}
     tx=taxCalc({});
     m=Math.min(0.42,margRate(tx.better==='new'?tx.tiN:tx.tiO,tx.better));
   }
@@ -5267,12 +5265,13 @@ function renderPay(c){
   el.innerHTML=kvHTML(rows,warns,goods)+'<div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" data-calc="inhand">How is in-hand worked out? ›</button></div>';
 }
 function syncPayInputs(){
-  $('m_inAuto').checked=!!M.inAuto;$('m_varInside').checked=!!M.varInside;
+  $('m_inAuto').checked=!!M.inAuto;$('m_bonIn').value=M.bonIn?'1':'0';$('m_pliIn').value=M.pliIn?'1':'0';
 }
 function initPay(){
   $('paneM').addEventListener('change',function(e){
     if(e.target.id==='m_inAuto'){M.inAuto=e.target.checked;update()}
-    else if(e.target.id==='m_varInside'){M.varInside=e.target.checked;update()}
+    else if(e.target.id==='m_bonIn'){M.bonIn=e.target.value==='1';update()}
+    else if(e.target.id==='m_pliIn'){M.pliIn=e.target.value==='1';update()}
   });
 }
 

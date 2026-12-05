@@ -862,6 +862,8 @@ header.appHead{display:none}
     <div class="sec-h"><h2 id="p-himp">Find my policies (optional)</h2><p>Let the page find your policies in Gmail, or choose a policy PDF yourself. The facts are read on this device and nothing is uploaded. You can skip this and type each policy by hand.</p></div>
     <div class="row"><label class="f"><span>PDF password (only if it has one)</span><input id="imp_pw" type="password" autocomplete="off"></label></div>
     <div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" id="imp_btn">Choose policy PDF</button><button type="button" class="btn" id="imp_mail">Find my policies in Gmail</button></div>
+    <label class="f" style="margin-top:10px"><span>Gmail to read (leave empty to use the account you signed in with)</span><input id="imp_acc" type="email" inputmode="email" autocomplete="off" placeholder="name@gmail.com"></label>
+    <div id="imp_accs" class="btn-row" style="margin-top:6px"></div>
     <p class="fine">Gmail: you allow read-only access once. Policy PDFs in your mail are read inside this page and nothing is stored or sent anywhere. Only life and health policy documents are picked up.</p>
     <input type="file" id="imp_file" accept="application/pdf,.pdf" multiple hidden>
     <div id="imp_out" role="status"></div>
@@ -1290,12 +1292,16 @@ header.appHead{display:none}
     FB.catch(function(){FB=null});
     return FB;
   }
-  window.OWH_GMAIL=function(){
-    return fire().then(function(f){
-      var u=f.auth.currentUser;if(!u) throw {code:'signin'};
-      var p=new firebase.auth.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/gmail.readonly');p.setCustomParameters({login_hint:u.email||''});
-      return u.reauthenticateWithPopup(p);
-    }).then(function(r){var t=r&&r.credential&&r.credential.accessToken;if(!t) throw {code:'notoken'};return t});
+  window.OWH_GMAIL=function(hint){
+    return fire().then(function(){
+      var app;try{app=firebase.app('gmail')}catch(e){app=firebase.initializeApp(cfg,'gmail')}
+      var a=app.auth();
+      return a.setPersistence(firebase.auth.Auth.Persistence.NONE).then(function(){
+        var p=new firebase.auth.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/gmail.readonly');
+        p.setCustomParameters({login_hint:hint||(user&&user.email)||'',prompt:'select_account'});
+        return a.signInWithPopup(p);
+      });
+    }).then(function(r){var t=r&&r.credential&&r.credential.accessToken;if(!t) throw {code:'notoken'};return {token:t,email:(r.user&&r.user.email)||''}});
   };
   function bar(){
     var w=$('owhWho'),i=$('owhIn'),o=$('owhOut');
@@ -1891,7 +1897,7 @@ var BANDNAME=['Liquid fund or short FD','Short-duration debt and hybrid funds','
 function band(n){return n<=2?0:n<=5?1:n<=10?2:3}
 
 var M={
-  hc:[],biz:0,oth:0,notes:'{}',incMin:3,incMon:4,bonLow:70,bizGrow:0,othGrow:0,inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
+  mails:'',hc:[],biz:0,oth:0,notes:'{}',incMin:3,incMon:4,bonLow:70,bizGrow:0,othGrow:0,inhand:150000,pfE:6000,pfR:6000,pfBal:400000,pfRate:8.25,hike:5,
   ess:30000,wants:15000,ins:0,ef:200000,term:0,health:0,infl:6,
   sip:15000,mf:300000,mfRate:12,risk:'bal',edu:true,
   loans:[{t:'home',bal:3200000,emi:30000,rate:8.7,left:204,val:60,extra:5000,on:true}],
@@ -2710,7 +2716,7 @@ function update(){
   T(function(){renderInvest(c)});
   T(function(){renderLump(c)});
   T(function(){lockSalary(c);syncHomeLoan()});
-  T(function(){renderBar(c);renderKpis(c);renderMonth(c);renderSums(c);renderExtras(c)});
+  T(function(){renderBar(c);renderKpis(c);renderMonth(c);renderSums(c);renderExtras(c);renderAccs()});
   scheduleSave();
 }
 window.moneyUpdate=update;
@@ -2812,6 +2818,7 @@ function init(){
   $('appSync').addEventListener('click',function(){goView('home')});
   $('appAcc').addEventListener('click',function(){goView('home')});
   $('imp_mail').addEventListener('click',scanMail);
+  $('imp_accs').addEventListener('click',function(e){var x=e.target.closest('[data-acc]');if(x){$('imp_acc').value=x.getAttribute('data-acc');scanMail()}});
   $('bUndo').addEventListener('click',restoreBak);
   $('imp_btn').addEventListener('click',function(){$('imp_file').value='';$('imp_file').click()});
   $('imp_file').addEventListener('change',function(e){importPolicies(e.target.files,$('imp_pw').value)});
@@ -3184,7 +3191,7 @@ function importPolicies(files,pw,quiet){
   var box=$('imp_out');
   if(!files||!files.length) return;
   box.innerHTML='<p>Reading '+files.length+' file'+(files.length>1?'s':'')+'...</p>';
-  var msgs=[],p=Promise.resolve(),added=0,skipped=0,found=0;
+  var msgs=[],p=Promise.resolve(),added=0,skipped=0,found=0,locked=0;
   Array.prototype.forEach.call(files,function(f){
     p=p.then(function(){return pdfText(f,pw)}).then(function(t){
       var o=polParse(t);
@@ -3204,14 +3211,14 @@ function importPolicies(files,pw,quiet){
       msgs.push('<p><b>'+esc(r.name)+'</b> ('+esc(r.ins)+'): premium '+short(r.prem)+' '+esc(FREQ_T[r.freq]||'')+', cover '+r.sum+' L, stops paying '+(r.pay||'?')+', ends '+(r.mat||'?')+(same>=0?' (updated)':' (added)')+'</p>');
     }).catch(function(e){
       var n=e&&e.name;
-      if(quiet){skipped++;return}
+      if(quiet){if(n==='PasswordException') locked++;else skipped++;return}
       msgs.push('<p><b>'+esc(f.name)+':</b> '+(n==='PasswordException'?'this PDF has a password. Type it in the box and choose the file again.':'could not be read ('+esc(n||'error')+').')+'</p>');
     });
   });
   return p.then(function(){
     touched=true;
     renderRegs();renderHc();update();persist();
-    if(quiet) msgs.unshift('<p>Checked '+files.length+' PDF'+(files.length>1?'s':'')+' from Gmail: '+(files.length-skipped)+' looked like policies'+(skipped?', '+skipped+' were something else':'')+'.</p>');
+    if(quiet) msgs.unshift('<p>Checked '+files.length+' PDF'+(files.length>1?'s':'')+' from Gmail: '+(files.length-skipped-locked)+' looked like policies'+(skipped?', '+skipped+' were something else':'')+(locked?', '+locked+' are locked with a password (type the password above and tap again)':'')+'.</p>');
     box.innerHTML='<div class="imp-r">'+msgs.join('')+'<p class="fine">Read on this device. Nothing is uploaded. It is a best guess from the text, so check each policy below.</p></div>';
   });
 }
@@ -3234,29 +3241,41 @@ function pdfParts(pl,out){
   (pl.parts||[]).forEach(function(x){pdfParts(x,out)});
 }
 var mailBusy=false;
+function mailList(){return (M.mails||'').split(',').filter(Boolean)}
+function renderAccs(){
+  var e=$('imp_accs');if(!e) return;
+  e.innerHTML=mailList().map(function(m){return '<button type="button" class="btn" data-acc="'+esc(m)+'">Use '+esc(m)+'</button>'}).join('');
+}
 function scanMail(){
   if(mailBusy) return;
-  var box=$('imp_out');
+  var box=$('imp_out'),hint=($('imp_acc').value||'').trim().toLowerCase();
   if(typeof window.OWH_GMAIL!=='function'){box.innerHTML='<p>Gmail is not available in this view.</p>';return}
   mailBusy=true;$('imp_mail').disabled=true;
-  box.innerHTML='<p>Asking Google for read-only Gmail access...</p>';
-  var tok,files=[];
-  window.OWH_GMAIL().then(function(t){
-    tok=t;box.innerHTML='<p>Looking for policy mails...</p>';
-    return gGet(tok,'messages?maxResults=40&q='+encodeURIComponent('has:attachment filename:pdf (policy OR insurance OR premium OR certificate OR "key feature" OR schedule) newer_than:8y'));
-  }).then(function(r){
-    var ids=(r.messages||[]).map(function(m){return m.id}),p=Promise.resolve(),parts=[];
+  box.innerHTML='<p>Asking Google for read-only Gmail access'+(hint?' for '+esc(hint):'')+'...</p>';
+  var tok,who='',files=[],nMail=0;
+  window.OWH_GMAIL(hint).then(function(r){
+    tok=r.token;who=r.email||hint;box.innerHTML='<p>Looking for policy mails in '+esc(who||'your Gmail')+'...</p>';
+    var q1='has:attachment filename:pdf (policy OR insurance OR premium OR certificate OR schedule OR "key feature" OR welcome)';
+    var q2='has:attachment filename:pdf from:(maxlife OR axismaxlife OR careinsurance OR hdfclife OR licindia OR iciciprulife OR sbilife OR starhealth OR nivabupa OR bajajallianz OR tataaia OR kotaklife OR digit OR acko OR hdfcergo OR icicilombard)';
+    return Promise.all([q1,q2].map(function(q){return gGet(tok,'messages?maxResults=40&q='+encodeURIComponent(q)).catch(function(e){if(e&&e.status===403||e&&e.status===401) throw e;return {messages:[]}})}));
+  }).then(function(rs){
+    var seen={},ids=[];
+    rs.forEach(function(r){(r.messages||[]).forEach(function(m){if(!seen[m.id]){seen[m.id]=1;ids.push(m.id)}})});
+    ids=ids.slice(0,60);nMail=ids.length;
+    var p=Promise.resolve(),parts=[];
     ids.forEach(function(id){
-      p=p.then(function(){return gGet(tok,'messages/'+id+'?format=full')}).then(function(m){var a=[];pdfParts(m.payload,a);a.forEach(function(x){if(parts.length<30) parts.push({mid:id,id:x.id,name:x.name})})}).catch(function(){});
+      p=p.then(function(){return gGet(tok,'messages/'+id+'?format=full')}).then(function(m){var a=[];pdfParts(m.payload,a);a.forEach(function(x){if(parts.length<40) parts.push({mid:id,id:x.id,name:x.name})})}).catch(function(){});
     });
     return p.then(function(){return parts});
   }).then(function(parts){
-    if(!parts.length){box.innerHTML='<p>No policy PDFs found in your mail. Choose the PDF yourself.</p>';return}
-    box.innerHTML='<p>Reading '+parts.length+' PDF'+(parts.length>1?'s':'')+'...</p>';
+    if(!parts.length){box.innerHTML='<p>'+esc(who||'This Gmail')+' has no policy PDFs ('+nMail+' mails checked). If your policy mails arrive in another Gmail, type that address above and try again, or choose the PDF yourself.</p>';return}
+    box.innerHTML='<p>Reading '+parts.length+' PDF'+(parts.length>1?'s':'')+' from '+nMail+' mails...</p>';
     var p=Promise.resolve();
     parts.forEach(function(x){p=p.then(function(){return gGet(tok,'messages/'+x.mid+'/attachments/'+x.id)}).then(function(a){files.push(b64File(a.data,x.name))}).catch(function(){})});
     return p;
   }).then(function(){
+    var em=(who||hint||'').toLowerCase();
+    if(em&&mailList().indexOf(em)<0){var l=mailList();l.push(em);M.mails=l.slice(-5).join(',');markTouched();renderAccs();scheduleSave()}
     if(files.length) return importPolicies(files,$('imp_pw').value,true);
   }).catch(function(e){box.innerHTML='<p>'+esc(gErr(e))+'</p>'}).then(function(){mailBusy=false;$('imp_mail').disabled=false});
 }

@@ -1044,7 +1044,26 @@ body.cpOn{overflow:hidden}
   <div id="paneJ" class="pane" role="tabpanel" aria-labelledby="tabJ">
     <div class="layout">
       <div class="col main">
-        <section class="sec" aria-labelledby="j-h1" data-g="proj" data-c="view">
+        <section class="sec" aria-labelledby="j-hnw" style="order:-9" data-g="proj" data-c="nw">
+      <div class="sec-h"><h2 id="j-hnw">Net worth, today and ahead</h2><p>What you own minus what you owe, now and every year ahead.</p></div>
+      <div id="nw_now"></div>
+      <div id="nw_ms"></div>
+      <div class="cbox" id="nw_c"></div>
+      <div class="tw"><table class="wide"><thead><tr><th>Year</th><th class="n">Age</th><th class="n">Assets</th><th class="n">Loans</th><th class="n">Net worth</th><th class="n">Change</th></tr></thead><tbody id="nw_tbl"></tbody></table></div>
+      <p class="fine" id="nw_n"></p>
+    </section>
+    <section class="sec" aria-labelledby="j-hsv" style="order:-8" data-g="proj" data-c="sav">
+      <div class="sec-h"><h2 id="j-hsv">Savings each year (projected)</h2><p>How much you put in, what it earns and where your savings stand at the end of each year.</p></div>
+      <div class="cbox" id="sv_c"></div>
+      <div class="tw"><table class="wide"><thead><tr><th>Year</th><th class="n">Age</th><th class="n">Income</th><th class="n">Spent</th><th class="n">Put in</th><th class="n">Growth</th><th class="n">Goals</th><th class="n">Kept cash</th><th class="n">Savings end</th></tr></thead><tbody id="sv_tbl"></tbody></table></div>
+      <p class="fine" id="sv_n"></p>
+    </section>
+    <section class="sec" aria-labelledby="j-hai" style="order:-7" data-g="proj" data-c="ai">
+      <div class="sec-h"><h2 id="j-hai">Smart insights</h2><p>Checks run on your own numbers. They are automatic rules, not advice from a person.</p></div>
+      <div id="ai_sum"></div>
+      <div id="ai_list"></div>
+    </section>
+    <section class="sec" aria-labelledby="j-h1" data-g="proj" data-c="view">
           <div class="sec-h"><h2 id="j-h1">1. Your plan for the years ahead</h2><p>Everything else comes from the other tabs: salary, SIP, funds, loans, policies, goals and child education.</p></div>
           <div class="row">
             <label class="f"><span>Your age now</span><input id="j_age" type="number" inputmode="numeric" min="18" max="70" step="1"></label>
@@ -3006,7 +3025,7 @@ function initShell(){
   if(v&&GR[v[0]]){appG=v[0]}
   buildExtras();applyView();impLoad();
 }
-var ICO={pay:'💼',bonus:'🎁',biz:'🏪',oth:'➕',spend:'🛒',inv:'📈',loan:'🏦',pol:'🛡️',edu:'🎓',goal:'🎯',money:'🧭',where:'💡',view:'🔭',years:'📅',lump:'💰',tax:'🧾',score:'⭐',top:'🏠'};
+var ICO={pay:'💼',bonus:'🎁',biz:'🏪',oth:'➕',spend:'🛒',inv:'📈',loan:'🏦',pol:'🛡️',edu:'🎓',goal:'🎯',money:'🧭',where:'💡',view:'🔭',nw:'🏛️',sav:'📊',ai:'🧠',years:'📅',lump:'💰',tax:'🧾',score:'⭐',top:'🏠'};
 function HLs(id,c){
   var f=short,ei=window.eduInfo||{},on=function(a){return a.filter(function(x){return x.on!==false})},sum=function(a,k){return a.reduce(function(t,x){return t+(+x[k]||0)},0)};
   switch(id){
@@ -3019,6 +3038,9 @@ function HLs(id,c){
     case 'm-h3':return [['SIP a month',f(M.sip)],['Funds today',f(M.mf)],['Return assumed',M.mfRate+'%']];
     case 'm-h4':return [['EMIs a month',f(c.EMI)],['Loans',on(M.loans).length+''],['Balance',f(sum(on(M.loans),'bal'))]];
     case 'm-h5':return [['Items',on(M.pols).length+''],['Value now',f(sum(on(M.pols),'val'))],['Put in a month',f(sum(on(M.pols),'mo'))]];
+    case 'j-hnw':{var q=c.proj2&&c.proj2.sim;if(!q) return null;var P0=q.P;return [['Net worth today',f(q.nw[0])],['At retirement',f(dv(q,P0.retN,q.nwRet))],['Assets today',f(q.mf[0]+q.pf[0]+q.cash[0]+q.pol[0]+q.prop[0])]]}
+    case 'j-hsv':{var q2=c.proj2&&c.proj2.sim;if(!q2) return null;var P2=q2.P;return [['Savings today',f(q2.sav[0])],['At retirement',f(dv(q2,P2.retN,q2.savRet))],['Put in this year',f(q2.inv[0]||0)]]}
+    case 'j-hai':{var q3=c.proj2&&c.proj2.sc;if(!q3) return null;return [['Money score',q3.score+' / 100'],['Readiness',Math.round(c.proj2.sim.ready)+'%']]}
     case 'm-h6':case 'm-h6b':return [['Goals',on(M.goals).length+''],['Total needed',(Math.round(sum(on(M.goals),'amt')*10)/10)+' L (today)']];
     case 'p-h1':return [['Policies',on(M.reg).length+''],['Premiums a year',f(c.reg.yearly)],['Life cover',f(c.cover*L)]];
     case 'f-h1':return [['Funds',(M.funds||[]).length+''],['SIP a month',f(sum(M.funds||[],'sip'))],['Value',f(sum(M.funds||[],'val'))]];
@@ -3285,7 +3307,7 @@ function importPolicies(files,pw,quiet){
         return;
       }
       var r=polToReg(o),same=-1;
-      M.reg.forEach(function(x,i){if(r.no&&x.no===r.no&&x.ins===r.ins) same=i});
+      M.reg.forEach(function(x,i){if(r.no&&regKey(x)===regKey(r)&&sameIns(x.ins,r.ins)) same=i});
       var sample=M.reg.length&&M.reg.every(function(x){return /^Sample /.test(x.name)});
       if(sample){M.reg=[];sample=false}
       if(same>=0){M.reg[same]=r}else{M.reg.push(r);added++}
@@ -3298,6 +3320,7 @@ function importPolicies(files,pw,quiet){
   });
   return p.then(function(){
     touched=true;
+    var dd=dedupeRegsIn(M);if(dd) cutNote+=dd;
     renderRegs();renderHc();update();persist();
     if(quiet) msgs.unshift('<p>Checked '+files.length+' PDF'+(files.length>1?'s':'')+' from Gmail: '+(files.length-skipped-locked)+' looked like policies'+(skipped?', '+skipped+' were something else':'')+(locked?', '+locked+' are locked and the password did not open them':'')+'.</p>');
     if(quiet&&locked) msgs.splice(1,0,'<p>Enter your first name and date of birth above (Max Life locks its PDFs with the first 2 letters of your first name in capitals and your date of birth as DDMMYYYY), or type the password in the other box, then tap again.</p>');
@@ -3396,7 +3419,9 @@ function applyReceipts(list){
     used++;
     msgs.push('<p><b>'+esc(x.name)+'</b> (ending '+esc(l4)+'): you really pay '+inr(r.amt)+' '+esc(FREQ_T[mode])+how+', last paid '+esc(when)+'.</p>');
   });
-  if(used){touched=true;renderRegs();update();persist()}
+  var dd2=dedupeRegsIn(M);if(dd2) cutNote+=dd2;
+  if(used||dd2){touched=true;renderRegs();update();persist()}
+  if(dd2) msgs.push('<p>Removed '+dd2+' duplicate polic'+(dd2>1?'ies':'y')+' (same policy number).</p>');
   return msgs;
 }
 var mailBusy=false;
@@ -3581,6 +3606,123 @@ document.addEventListener('click',function(e){
 },true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&cpOpen) cpClose()});
 
+/* ================= net worth, year-wise savings, smart insights, duplicate clean-up ================= */
+function regKey(r){var m=String((r&&r.no)||'').match(/(\d{4})\D*$/);return m?m[1]:''}
+function regScore(r){
+  return (r.sum>0?2:0)+(r.mat>0?2:0)+(r.inc>0?2:0)+(r.val>0?1:0)+(r.guar>0?1:0)+(r.pay>0?1:0)+(r.pm>0?1:0)+(r.paid>0?1:0)+(/Read from your PDF/.test(r.note||'')?3:0);
+}
+function sameIns(a,b){a=String(a||'').toLowerCase().trim();b=String(b||'').toLowerCase().trim();return !a||!b||a===b||a.indexOf(b)>-1||b.indexOf(a)>-1}
+function dedupeRegsIn(m){
+  if(!m||!Array.isArray(m.reg)) return 0;
+  var out=[],removed=0;
+  m.reg.forEach(function(r){
+    var k=regKey(r),at=-1;
+    if(k) out.forEach(function(x,i){if(at<0&&regKey(x)===k&&sameIns(x.ins,r.ins)) at=i});
+    if(at<0){out.push(r);return}
+    var a=out[at],keep=regScore(r)>regScore(a)?r:a,oth=keep===r?a:r,rc=/payment receipt/;
+    if(rc.test(oth.note||'')&&!rc.test(keep.note||'')){keep.prem=oth.prem;keep.freq=oth.freq}
+    if(!keep.name||/^Policy ending/.test(keep.name)) keep.name=oth.name||keep.name;
+    if(!keep.ins) keep.ins=oth.ins||'';
+    if(!(keep.sum>0)&&oth.sum>0) keep.sum=oth.sum;
+    out[at]=keep;removed++;
+  });
+  m.reg=out;
+  return removed;
+}
+var cutNote=0;
+function cleanDupes(){
+  var n=dedupeRegsIn(M);
+  if(n){cutNote+=n;touched=true;renderRegs();update();persist()}
+  return n;
+}
+
+function proYr(sim,h){return sim.yrs[h]}
+function proMiles(sim){
+  var out=[],ms=[[25e5,'₹25 lakh'],[5e6,'₹50 lakh'],[1e7,'₹1 crore'],[2e7,'₹2 crore'],[5e7,'₹5 crore'],[1e8,'₹10 crore']];
+  ms.forEach(function(m){
+    var at=-1;
+    for(var h=0;h<sim.nw.length;h++){if(dv(sim,h,sim.nw[h])>=m[0]){at=h;break}}
+    if(at===0) out.push([m[1],'already crossed']);
+    else if(at>0) out.push([m[1],'in '+sim.yrs[at]+' (age '+sim.ages[at]+')']);
+  });
+  return out;
+}
+function renderPro(c,sim,sc,tx){
+  var P=sim.P,N=P.N,retN=P.retN,real=M.real?" in today's money":'',h;
+  var D=function(a,i){return dv(sim,i,a[i])};
+  /* ---- net worth ---- */
+  var ass=function(i){return sim.mf[i]+sim.pf[i]+sim.cash[i]+sim.pol[i]+sim.prop[i]};
+  var rows=[['Mutual funds',short(sim.mf[0])],['PF balance',short(sim.pf[0])],['Cash and emergency fund',short(sim.cash[0])],['Policy value',short(sim.pol[0])],['Property',short(sim.prop[0])],
+    ['Total assets',short(ass(0))],['Loans you owe',short(sim.loan[0])],['Net worth today',short(sim.nw[0])]];
+  $('nw_now').innerHTML=kvHTML(rows,[],[]);
+  var mi=proMiles(sim);
+  $('nw_ms').innerHTML=mi.length?'<p class="cmp-p" style="margin:10px 0 4px">Milestones'+esc(real)+'</p>'+mi.map(function(m){return '<div class="ckr"><span class="chip ok">'+esc(m[0])+'</span><span><b>'+esc(m[1])+'</b></span></div>'}).join(''):'';
+  var labs=sim.yrs.map(String);
+  drawChart('nw_c',{x:labs,tips:yAges(sim),label:'Assets, loans and net worth from '+sim.yrs[0]+' to '+sim.yrs[N],marks:[{i:retN,t:'Retire'}],
+    series:[
+      {k:'as',l:'Assets',type:'line',color:'var(--k-goal)',vals:sim.nw.map(function(v,i){return dv(sim,i,ass(i))})},
+      {k:'lo',l:'Loans',type:'line',color:'var(--k-ef)',vals:sim.loan.map(function(v,i){return dv(sim,i,v)})},
+      {k:'nw',l:'Net worth',type:'line',color:'var(--ink)',vals:sim.nw.map(function(v,i){return dv(sim,i,v)})}
+    ]});
+  var th='';
+  for(h=0;h<=N;h++){
+    var a=dv(sim,h,ass(h)),l=dv(sim,h,sim.loan[h]),n=dv(sim,h,sim.nw[h]),pv=h?dv(sim,h-1,sim.nw[h-1]):null;
+    var ch=pv!==null&&pv>0?Math.round((n/pv-1)*1000)/10:null;
+    th+='<tr'+(h===retN?' class="cur-r"':'')+' data-a="'+Math.round(a)+'" data-l="'+Math.round(l)+'" data-n="'+Math.round(n)+'"><td>'+sim.yrs[h]+'</td><td class="n">'+sim.ages[h]+'</td><td class="n">'+short(a)+'</td><td class="n">'+short(l)+'</td><td class="n"><b>'+short(n)+'</b></td><td class="n">'+(ch===null?'':(ch>0?'+':'')+trim(ch)+'%')+'</td></tr>';
+  }
+  $('nw_tbl').innerHTML=th;
+  $('nw_n').textContent='Assets are your funds, PF, cash, policy values and property. Loans are subtracted. Property grows at the rate in "Your home"'+(M.real?', and every figure is shown in today\'s money':'')+'. The retirement year is highlighted.';
+  /* ---- year-wise savings ---- */
+  var sv=[];
+  for(h=0;h<N;h++){
+    var spent=sim.live[h]+sim.emi[h]+sim.prem[h];
+    sv.push({y:sim.yrs[h],age:sim.ages[h],inc:D(sim.inc,h),spent:dv(sim,h,spent),inv:D(sim.inv,h),gr:D(sim.intr,h),goal:D(sim.goal,h),end:dv(sim,h+1,sim.sav[h+1]),add:dv(sim,h+1,sim.sav[h+1])-dv(sim,h,sim.sav[h]),left:D(sim.left,h)});
+  }
+  drawChart('sv_c',{x:sv.map(function(r){return String(r.y)}),tips:yAges(sim).slice(0,N),label:'Money put in and growth earned each year, with the net change in savings',marks:[{i:retN,t:'Retire'}],
+    series:[
+      {k:'inv',l:'Put in (SIP and PF)',type:'bar',color:'var(--k-goal)',vals:sv.map(function(r){return r.inv})},
+      {k:'gr',l:'Growth earned',type:'bar',color:'var(--k-free)',vals:sv.map(function(r){return r.gr})},
+      {k:'add',l:'Net change in savings',type:'line',color:'var(--ink)',vals:sv.map(function(r){return r.add})}
+    ]});
+  var st='';
+  sv.forEach(function(r,i){
+    st+='<tr'+(i===retN?' class="cur-r"':'')+' data-end="'+Math.round(r.end)+'" data-add="'+Math.round(r.add)+'" data-inv="'+Math.round(r.inv)+'" data-gr="'+Math.round(r.gr)+'" data-goal="'+Math.round(r.goal)+'" data-left="'+Math.round(r.left)+'"><td>'+r.y+'</td><td class="n">'+r.age+'</td><td class="n">'+short(r.inc)+'</td><td class="n">'+short(r.spent)+'</td><td class="n">'+short(r.inv)+'</td><td class="n">'+short(r.gr)+'</td><td class="n">'+(r.goal>0?'-'+short(r.goal):'')+'</td><td class="n">'+short(Math.max(0,r.add-r.inv-r.gr+r.goal))+'</td><td class="n"><b>'+short(r.end)+'</b></td></tr>';
+  });
+  $('sv_tbl').innerHTML=st;
+  var tin=sv.slice(0,retN).reduce(function(t,r){return t+r.inv},0),tgr=sv.slice(0,retN).reduce(function(t,r){return t+r.gr},0);
+  $('sv_n').textContent='Until you retire you put in about '+short(tin)+' and growth adds about '+short(tgr)+real+'. "Savings end" is funds, PF and cash at the end of that year. Goal fees paid from savings are shown as a minus.';
+  /* ---- smart insights (rules on your numbers, no outside service) ---- */
+  var ins=[],T=c.T,pay=(T+M.pfE)*12;
+  function add(tone,t,d){ins.push({tone:tone,t:t,d:d})}
+  if(sim.gap>0) add('fix','Retirement is short by '+short(sim.gap),'You are on track for '+Math.round(sim.ready)+'% of what you need. Adding about '+short(sim.extra)+' a month to the SIP now, raised each year with your hike, closes it.');
+  else add('ok','Retirement is covered','Your savings at '+P.retAge+' cover the need in this scenario ('+Math.round(sim.ready)+'%).');
+  var m1=proMiles(sim).filter(function(x){return /crore/.test(x[0])})[0];
+  if(m1) add('ok','Net worth reaches '+m1[0],m1[1]+'. At retirement it is about '+short(dv(sim,retN,sim.nwRet))+real+'.');
+  var fix=c.E+c.EMI+c.I,efm=fix>0?M.ef/fix:0;
+  add(efm>=6?'ok':efm>=3?'watch':'fix','Emergency fund covers '+trim(Math.round(efm*10)/10)+' months','Aim for 6 months of fixed costs ('+short(c.efTarget)+'). '+(efm<6?'About '+short(Math.max(0,c.efTarget-M.ef))+' is still to build.':'You are there.'));
+  var tc=c.termPure*L,need=pay*10;
+  add(tc>=need?'ok':tc>=need*0.5?'watch':'fix','Life cover: '+short(tc)+' of pure term','A common aim is 10 times yearly pay, about '+short(need)+'. '+(tc<need?'The gap is about '+short(need-tc)+'. Savings plans and money-back policies add little real cover.':''));
+  var hc=c.healthC*L;
+  add(hc>=1e6?'ok':hc>0?'watch':'fix','Health cover: '+short(hc),'A family floater of ₹10 lakh or more is the usual aim. Add your health plans in the Health cover card.');
+  var pshare=T>0?c.I/T*100:0;
+  add(pshare<=12?'ok':pshare<=20?'watch':'fix','Premiums take '+trim(Math.round(pshare))+'% of take-home','Insurance premiums, including health, are '+short(c.I)+' a month. Over 15 to 20% usually means too many savings-type policies.');
+  var ep=T>0?c.EMI/T*100:0;
+  if(c.EMI>0){var lf=-1;for(h=0;h<=N;h++){if(sim.loan[h]<=0){lf=h;break}}
+    add(ep<=30?'ok':ep<=50?'watch':'fix','Loans take '+trim(Math.round(ep))+'% of take-home',(lf>0?'You are loan-free by '+sim.yrs[lf]+'. ':'')+'Under 30% is comfortable.');}
+  var rate=T+M.pfE+M.pfR>0?(M.sip+M.xtra+M.pfE+M.pfR+c.polM)/(T+M.pfE+M.pfR)*100:0;
+  add(rate>=25?'ok':rate>=15?'watch':'fix','Saving rate about '+trim(Math.round(rate))+'%','SIP, PF and policy deposits as a share of pay. 25% or more is strong.');
+  add(tx.better==='new'?'ok':'watch','The '+(tx.better==='new'?'new':'old')+' tax regime is cheaper for you','It saves about '+short(tx.save)+' a year.'+(tx.better==='old'&&tx.room80c>0?' You can still use '+short(tx.room80c)+' of the 80C limit.':''));
+  if(c.gapAmt>0) add('fix','The monthly plan is short by '+short(c.gapAmt),'Goals, education and the emergency fund need more than what is left each month. Open Where each month goes.');
+  if(cutNote>0) add('watch','Duplicate policies were removed','The same policy number was found '+(cutNote+1)+' times, so one copy was kept. Check the Policy card once.');
+  var nf=ins.filter(function(x){return x.tone==='fix'}).length,nwt=ins.filter(function(x){return x.tone==='watch'}).length;
+  $('ai_sum').innerHTML='<p class="cmp-p" style="margin:0 0 8px">'+nf+' to fix, '+nwt+' to watch, '+(ins.length-nf-nwt)+' fine. Money score '+sc.score+' of 100.</p>';
+  var ord={fix:0,watch:1,ok:2};
+  $('ai_list').innerHTML=ins.sort(function(a,b){return ord[a.tone]-ord[b.tone]}).map(function(x){
+    return '<div class="ckr"><span class="chip '+x.tone+'">'+(x.tone==='ok'?'Fine':x.tone==='watch'?'Watch':'Fix')+'</span><span><b>'+esc(x.t)+'</b><small>'+esc(x.d)+'</small></span></div>';
+  }).join('');
+  c.proPrev={nw0:sim.nw[0],end:sv.length?sv[sv.length-1].end:0,ins:ins.length};
+}
+
 /* ================= My policies tab ================= */
 function escA(s){return esc(s).replace(/"/g,'&quot;')}
 function txt(id,label,key,val,cls){return '<label class="f'+(cls?' '+cls:'')+'"><span>'+label+'</span><input id="'+id+'" type="text" data-k="'+key+'" value="'+escA(val==null?'':val)+'" autocomplete="off"></label>'}
@@ -3744,6 +3886,7 @@ function mergeM(s){
   Object.keys(PJ).forEach(function(id){var p=PJ[id];out[p[0]]=Math.min(p[2],Math.max(p[1],out[p[0]]))});
   out.retRet=Math.min(12,Math.max(4,out.retRet));
   if(!SC[out.scen]) out.scen='base';
+  dedupeRegsIn(out);
   return out;
 }
 
@@ -5187,6 +5330,7 @@ function renderProj(c){
   }
   $('j_tbl').innerHTML=th;
   renderDeposits(c,sim);renderEarn(c,sim);
+  renderPro(c,sim,sc,tx);
 }
 
 function homeLoans(c){return c.loanD.filter(function(d){return d.on&&d.l.t==='home'})}

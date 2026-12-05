@@ -87,7 +87,7 @@ function updWatch(){
   function hash(t){var x=5381;for(var i=0;i<t.length;i++)x=((x<<5)+x+t.charCodeAt(i))|0;return t.length+':'+x}
   function get(mode){var u=mode==='no-store'?url+(url.indexOf('?')<0?'?':'&')+'_v='+Date.now():url;
     return fetch(u,{cache:mode,credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(hash)}
-  function pill(){if(shown||!d.body)return;shown=true;var st=d.createElement('style');
+  function pill(){if(shown||!d.body||d.getElementById('owhUpd'))return;shown=true;var st=d.createElement('style');
     st.textContent='#owhUpd{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:2147483001;display:flex;align-items:center;gap:4px;padding:6px 6px 6px 14px;border-radius:24px;background:linear-gradient(135deg,#F97316,#EA580C);color:#fff;font:700 14px/1.2 system-ui,sans-serif;box-shadow:0 8px 22px rgba(194,65,12,.4);animation:owhUpdIn .35s ease-out;max-width:calc(100vw - 28px)}#owhUpd button{appearance:none;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:6px 4px}#owhUpd .x{opacity:.85;font-size:17px;padding:4px 9px}@keyframes owhUpdIn{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}';
     d.head.appendChild(st);var b=d.createElement('div');b.id='owhUpd';b.setAttribute('role','status');
     b.innerHTML='<button type="button">🔄 Update Available · Tap To Update</button><button type="button" class="x" aria-label="Close">×</button>';

@@ -895,7 +895,9 @@ body.cpOn{overflow:hidden}
   <div id="paneP" class="pane" role="tabpanel" aria-labelledby="tabP">
   <section class="sec" id="polImp" aria-labelledby="p-himp" data-g="out" data-c="pol" style="order:-5">
     <div class="sec-h"><h2 id="p-himp">Find my policies (optional)</h2><p>Let the page find your policies in Gmail, or choose a policy PDF yourself. The facts are read on this device and nothing is uploaded. You can skip this and type each policy by hand.</p></div>
-    <div class="row"><label class="f"><span>PDF password (only if it has one)</span><input id="imp_pw" type="password" autocomplete="off"></label></div>
+    <div class="row"><label class="f"><span>First name (for locked PDFs)</span><input id="imp_nm" type="text" autocomplete="off" placeholder="First name"></label><label class="f"><span>Date of birth (for locked PDFs)</span><input id="imp_dob" type="date" autocomplete="off"></label></div>
+    <div class="row" style="margin-top:10px"><label class="f"><span>Other PDF password (optional)</span><input id="imp_pw" type="password" autocomplete="off"></label></div>
+    <p class="fine">Name and date of birth are used only to try the usual insurer passwords. They are not saved.</p>
     <div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" id="imp_btn">Choose policy PDF</button><button type="button" class="btn" id="imp_mail">Find my policies in Gmail</button></div>
     <label class="f" style="margin-top:10px"><span>Gmail to read (leave empty to use the account you signed in with)</span><input id="imp_acc" type="email" inputmode="email" autocomplete="off" placeholder="name@gmail.com"></label>
     <div id="imp_accs" class="btn-row" style="margin-top:6px"></div>
@@ -2892,7 +2894,7 @@ function backupLoad(file){
 function bindSafety(){
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden') flushNow()});
   window.addEventListener('pagehide',flushNow);
-  ['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){if(e&&e.isTrusted&&!applying&&e.target&&!(e.target.closest&&e.target.closest('#owhBox,#imp_pw,#mvCard,.chips'))) markTouched();scheduleSave()})});
+  ['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){if(e&&e.isTrusted&&!applying&&e.target&&!(e.target.closest&&e.target.closest('#owhBox,#imp_pw,#imp_nm,#imp_dob,#mvCard,.chips'))) markTouched();scheduleSave()})});
   document.addEventListener('click',function(e){if(e.isTrusted&&e.target.closest&&e.target.closest('#cards button')&&!e.target.closest('.bar,#owhTop')) markTouched()},true);
   $('bBak').addEventListener('click',backupSave);
   $('bRes').addEventListener('click',function(){$('bFile').value='';$('bFile').click()});
@@ -3226,15 +3228,38 @@ function polToReg(o){
   r.note='Read from your PDF on '+new Date().toLocaleDateString('en-IN')+'. Please check every number.';
   return r;
 }
+var pwOk=null;
+function pwList(){
+  var out=[],typed=($('imp_pw').value||'').trim(),nm=($('imp_nm').value||'').replace(/[^A-Za-z]/g,'').toUpperCase(),d=$('imp_dob').value||'';
+  if(typed) out.push(typed);
+  if(/^\d{4}-\d\d-\d\d$/.test(d)){
+    var p=d.split('-'),dm=p[2]+p[1],full=dm+p[0];
+    if(nm.length>=2) out.push(nm.slice(0,2)+full);
+    out.push(full,dm+p[0].slice(2));
+    if(nm.length>=4){out.push(nm.slice(0,4)+dm,nm.slice(0,4).toLowerCase()+dm)}
+  }
+  return out.filter(function(x,i){return out.indexOf(x)===i});
+}
+function pdfTextAny(f,pws){
+  var list=[undefined].concat(pwOk?[pwOk]:[],pws.filter(function(x){return x!==pwOk})),i=0;
+  function next(){
+    var pw=list[i++];
+    return pdfText(f,pw).then(function(t){if(pw) pwOk=pw;return t},function(e){
+      if(e&&e.name==='PasswordException'&&i<list.length) return next();
+      throw e;
+    });
+  }
+  return next();
+}
 function importPolicies(files,pw,quiet){
   var box=$('imp_out');
   if(!files||!files.length) return;
   box.innerHTML='<p>Reading '+files.length+' file'+(files.length>1?'s':'')+'...</p>';
-  var msgs=[],p=Promise.resolve(),added=0,skipped=0,found=0,locked=0;
+  var msgs=[],p=Promise.resolve(),added=0,skipped=0,found=0,locked=0,opened=0,other=[],pws=pwList();pwOk=null;
   Array.prototype.forEach.call(files,function(f){
-    p=p.then(function(){return pdfText(f,pw)}).then(function(t){
+    p=p.then(function(){return pdfTextAny(f,pws)}).then(function(t){
       var o=polParse(t);
-      if(o.found<4){if(quiet){skipped++;return}msgs.push('<p><b>'+esc(f.name)+':</b> could not find policy facts. Add this policy by hand.</p>');return}
+      if(o.found<4){if(quiet){skipped++;if(other.length<8) other.push(f.name);return}msgs.push('<p><b>'+esc(f.name)+':</b> could not find policy facts. Add this policy by hand.</p>');return}
       if(o.hcDoc){
         var hq={name:o.name||'Health plan',ins:o.ins||'',sum:o.sum||0,prem:o.prem||0,mode:o.mode||'y',term:o.term||1,pm:o.start?o.start.m:0,sy:o.start?o.start.y:0,rise:8,mem:'',on:true},dup=-1;
         M.hc.forEach(function(x,i){if(x.name===hq.name&&x.ins===hq.ins) dup=i});
@@ -3251,13 +3276,15 @@ function importPolicies(files,pw,quiet){
     }).catch(function(e){
       var n=e&&e.name;
       if(quiet){if(n==='PasswordException') locked++;else skipped++;return}
-      msgs.push('<p><b>'+esc(f.name)+':</b> '+(n==='PasswordException'?'this PDF has a password. Type it in the box and choose the file again.':'could not be read ('+esc(n||'error')+').')+'</p>');
+      msgs.push('<p><b>'+esc(f.name)+':</b> '+(n==='PasswordException'?'this PDF has a password and none of the passwords tried opened it. Fill your first name and date of birth above, or type the password, and choose the file again.':'could not be read ('+esc(n||'error')+').')+'</p>');
     });
   });
   return p.then(function(){
     touched=true;
     renderRegs();renderHc();update();persist();
-    if(quiet) msgs.unshift('<p>Checked '+files.length+' PDF'+(files.length>1?'s':'')+' from Gmail: '+(files.length-skipped-locked)+' looked like policies'+(skipped?', '+skipped+' were something else':'')+(locked?', '+locked+' are locked with a password (type the password above and tap again)':'')+'.</p>');
+    if(quiet) msgs.unshift('<p>Checked '+files.length+' PDF'+(files.length>1?'s':'')+' from Gmail: '+(files.length-skipped-locked)+' looked like policies'+(skipped?', '+skipped+' were something else':'')+(locked?', '+locked+' are locked and the password did not open them':'')+'.</p>');
+    if(quiet&&locked) msgs.splice(1,0,'<p>Enter your first name and date of birth above (Max Life locks its PDFs with the first 2 letters of your first name in capitals and your date of birth as DDMMYYYY), or type the password in the other box, then tap again.</p>');
+    if(quiet&&other.length) msgs.splice(1,0,'<p>Opened but not policies: '+other.map(esc).join(', ')+(skipped>other.length?' and more':'')+'.</p>');
     box.innerHTML='<div class="imp-r">'+msgs.join('')+'<p class="fine">Read on this device. Nothing is uploaded. It is a best guess from the text, so check each policy below.</p></div>';
   });
 }
@@ -3295,11 +3322,11 @@ function scanMail(){
   window.OWH_GMAIL(hint).then(function(r){
     tok=r.token;who=r.email||hint;box.innerHTML='<p>Looking for policy mails in '+esc(who||'your Gmail')+'...</p>';
     var q1='has:attachment filename:pdf (policy OR insurance OR premium OR certificate OR schedule OR "key feature" OR welcome)';
-    var q2='has:attachment filename:pdf from:(maxlife OR axismaxlife OR careinsurance OR hdfclife OR licindia OR iciciprulife OR sbilife OR starhealth OR nivabupa OR bajajallianz OR tataaia OR kotaklife OR digit OR acko OR hdfcergo OR icicilombard)';
+    var q2='has:attachment filename:pdf from:(maxlifeinsurance.com OR axismaxlife.com OR maxlife OR axismaxlife OR careinsurance.com OR carehealthinsurance.com OR careinsurance OR hdfclife OR licindia OR iciciprulife OR sbilife OR starhealth OR nivabupa OR bajajallianz OR tataaia OR kotaklife OR digit OR acko OR hdfcergo OR icicilombard)';
     return Promise.all([q1,q2].map(function(q){return gGet(tok,'messages?maxResults=40&q='+encodeURIComponent(q)).catch(function(e){if(e&&e.status===403||e&&e.status===401) throw e;return {messages:[]}})}));
   }).then(function(rs){
     var seen={},ids=[];
-    rs.forEach(function(r){(r.messages||[]).forEach(function(m){if(!seen[m.id]){seen[m.id]=1;ids.push(m.id)}})});
+    rs.slice().reverse().forEach(function(r){(r.messages||[]).forEach(function(m){if(!seen[m.id]){seen[m.id]=1;ids.push(m.id)}})});
     ids=ids.slice(0,60);nMail=ids.length;
     var p=Promise.resolve(),parts=[];
     ids.forEach(function(id){

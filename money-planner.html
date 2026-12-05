@@ -3306,6 +3306,66 @@ function pdfParts(pl,out){
   if(pl.filename&&/\.pdf$/i.test(pl.filename)&&pl.body&&pl.body.attachmentId&&(pl.body.size||0)<8000000) out.push({id:pl.body.attachmentId,name:pl.filename});
   (pl.parts||[]).forEach(function(x){pdfParts(x,out)});
 }
+function b64Text(b){try{var t=atob(b.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++) u[i]=t.charCodeAt(i);return new TextDecoder('utf-8').decode(u)}catch(e){return ''}}
+function mailText(pl,out){
+  if(!pl) return out;
+  if(pl.mimeType==='text/plain'&&pl.body&&pl.body.data) out.push(b64Text(pl.body.data));
+  (pl.parts||[]).forEach(function(x){mailText(x,out)});
+  return out;
+}
+/* premium receipts: the real amount and how often it is paid, read from the receipt mails (no password needed) */
+function readReceipts(tok){
+  var q='from:(axismaxlife.com OR maxlifeinsurance.com OR hdfclife.com OR licindia.in OR iciciprulife.com OR icicilife.com OR sbilife.co.in OR tataaia.com OR kotaklife.com) ("Amount Paid" OR "Premium Receipt" OR "Payment Receipt") newer_than:500d';
+  return gGet(tok,'messages?maxResults=80&q='+encodeURIComponent(q)).then(function(r){
+    var ids=(r.messages||[]).map(function(m){return m.id}),by={},p=Promise.resolve();
+    ids.forEach(function(id){
+      p=p.then(function(){return gGet(tok,'messages/'+id+'?format=full')}).then(function(m){
+        var tx=mailText(m.payload,[]).join('\n')||(m.snippet||'');
+        var no=(tx.match(/Policy\s*no\.?\s*:?\s*(\d{6,12})/i)||[])[1],am=(tx.match(/Amount\s*Paid\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/i)||[])[1];
+        var ts=+m.internalDate||0;
+        if(no&&am&&ts) (by[no]=by[no]||[]).push({t:ts,a:parseFloat(am.replace(/,/g,''))});
+      }).catch(function(){});
+    });
+    return p.then(function(){return by});
+  }).then(function(by){
+    var out=[];
+    Object.keys(by).forEach(function(no){
+      var l=by[no].sort(function(a,b){return a.t-b.t}),seen={},u=[];
+      l.forEach(function(x){var k=new Date(x.t).toISOString().slice(0,10)+x.a;if(!seen[k]){seen[k]=1;u.push(x)}});
+      var mode=null;
+      if(u.length>=2){
+        var gaps=[];for(var i=1;i<u.length;i++) gaps.push((u[i].t-u[i-1].t)/864e5);
+        gaps.sort(function(a,b){return a-b});var g=gaps[Math.floor(gaps.length/2)];
+        mode=g<=45?'m':g<=135?'q':g<=270?'h':'y';
+      }
+      out.push({no:no,amt:u[u.length-1].a,mode:mode,n:u.length,last:u[u.length-1].t});
+    });
+    return out;
+  });
+}
+function applyReceipts(list){
+  var msgs=[],used=0;
+  list.forEach(function(r){
+    var l4=r.no.slice(-4),hit=-1;
+    M.reg.forEach(function(x,i){if(x.no&&x.no.slice(-4)===l4) hit=i});
+    var when=new Date(r.last).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    if(hit<0){msgs.push('<p>Receipts for policy ending '+esc(l4)+': '+inr(r.amt)+(r.mode?' '+esc(FREQ_T[r.mode]):'')+', last paid '+esc(when)+'. This policy is not in your list yet, so nothing was changed.</p>');return}
+    var x=M.reg[hit],mode=r.mode,how='';
+    if(!mode&&x.prem>0){
+      var best=null,bd=9;
+      [['m',12],['q',4],['h',2],['y',1]].forEach(function(f){var ra=r.amt*f[1]/x.prem,d=Math.abs(ra-1.06);if(ra>=0.97&&ra<=1.2&&d<bd){bd=d;best=f[0]}});
+      if(best){mode=best;how=' (worked out from the amount, check it)'}
+    }
+    if(!mode){msgs.push('<p><b>'+esc(x.name)+'</b> (ending '+esc(l4)+'): last receipt '+inr(r.amt)+' on '+esc(when)+'. Only one receipt, so I could not tell how often you pay. Please set the premium and pay mode yourself.</p>');return}
+    x.prem=r.amt;x.freq=mode;
+    r.mode=mode;
+    x.note=(x.note?x.note+' ':'')+'Premium and how often you pay it were taken from '+r.n+' payment receipt'+(r.n>1?'s':'')+' in Gmail (last '+when+').';
+    used++;
+    msgs.push('<p><b>'+esc(x.name)+'</b> (ending '+esc(l4)+'): you really pay '+inr(r.amt)+' '+esc(FREQ_T[mode])+how+', last paid '+esc(when)+'.</p>');
+  });
+  if(used){touched=true;renderRegs();update();persist()}
+  return msgs;
+}
 var mailBusy=false;
 function mailList(){return (M.mails||'').split(',').filter(Boolean)}
 function renderAccs(){
@@ -3343,6 +3403,12 @@ function scanMail(){
     var em=(who||hint||'').toLowerCase();
     if(em&&mailList().indexOf(em)<0){var l=mailList();l.push(em);M.mails=l.slice(-5).join(',');markTouched();renderAccs();scheduleSave()}
     if(files.length) return importPolicies(files,$('imp_pw').value,true);
+  }).then(function(){
+    return readReceipts(tok).then(function(list){
+      var m=applyReceipts(list);
+      if(!list.length) m=['<p>No premium receipts found in this Gmail.</p>'];
+      box.insertAdjacentHTML('beforeend','<div class="imp-r"><p><b>Premium receipts</b></p>'+m.join('')+'</div>');
+    }).catch(function(){});
   }).catch(function(e){box.innerHTML='<p>'+esc(gErr(e))+'</p>'}).then(function(){mailBusy=false;$('imp_mail').disabled=false});
 }
 var FREQ_T={m:'monthly',q:'quarterly',h:'half-yearly',y:'yearly'};

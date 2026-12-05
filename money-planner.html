@@ -373,7 +373,7 @@ header.appHead{display:none}
 .saveRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media (min-width:760px){
   .wrap{max-width:880px}
-  .kpis{grid-template-columns:repeat(4,1fr)}
+  .kpis{grid-template-columns:repeat(3,1fr)}
   .bnav{left:50%;right:auto;width:min(560px,100%);transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}
 }
 
@@ -401,6 +401,41 @@ header.appHead{display:none}
 .ntbox{width:100%;box-sizing:border-box;font:14px var(--body);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical}
 
 .notHome .owh-foot{display:none}
+
+/* ===== How it is worked out page ===== */
+[data-calc]{cursor:pointer}
+.sumh .hl div[data-calc]{border-style:dashed}
+.sumh .hl div[data-calc] small::after,.kpis div[data-calc] small::after{content:" \24D8";color:var(--leaf)}
+.cpBtn{display:inline-flex;align-items:center;gap:6px}
+body.cpOn{overflow:hidden}
+.cpPage{position:fixed;inset:0;z-index:80;background:var(--paper);overflow-y:auto;padding-bottom:40px;-webkit-overflow-scrolling:touch}
+.cpPage[hidden]{display:none}
+.cpBar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:var(--leaf);color:#fff}
+.cpBar b{font:700 17px var(--display)}
+.cpBar button{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1;width:38px;height:38px;border-radius:10px;cursor:pointer}
+.cpNav{position:sticky;top:calc(54px + env(safe-area-inset-top,0px));z-index:2;display:flex;gap:8px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left,0px));background:var(--paper);border-bottom:1px solid var(--line);scrollbar-width:none}
+.cpNav::-webkit-scrollbar{display:none}
+.cpNav button{flex:0 0 auto;font:600 13px var(--body);padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.cpNav button[aria-current]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.cpBody{max-width:720px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-left,0px))}
+.cps{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.cps h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:700 15px var(--display);letter-spacing:.04em;text-transform:uppercase}
+.cpi,.cpn{margin:4px 0 8px;color:var(--ink2);font-size:13px}
+.cpn{margin:8px 0 0;font-size:12px}
+.cpl{margin:0}
+.cpl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.cpl dt{min-width:0;color:var(--ink)}
+.cpl dt small{display:block;color:var(--ink2);font-size:11.5px;margin-top:1px}
+.cpl dd{margin:0;font-weight:700;text-align:right;white-space:nowrap}
+.cpl .m dd{color:var(--warn)}
+.cpl .m dd::before{content:"- "}
+.cpl .p dd::before{content:"+ "}
+.cpl .t{border-bottom:1px solid var(--ink2)}
+.cpl .t dt{font-weight:700}
+.cpl .big{background:var(--hl);margin:0 -8px;padding:10px 8px;border-radius:8px;border-bottom:0}
+.cpl .big dt{font-weight:700}
+.cpl .big dd{color:var(--leaf);font-size:17px}
+.cpl .neg dd{color:var(--warn)}
 </style>
 </head><body>
 
@@ -2909,7 +2944,8 @@ function buildExtras(){
     if(!hd||!hd.id||sc.querySelector(':scope>.xtra2')) continue;
     var rel=(RL[hd.id]||[]).map(function(id){var t=document.getElementById(id);return t?'<button type="button" class="btn" data-open="'+id+'">'+esc(t.textContent.replace(/^\s*\d+[A-Z]?\.\s*/,'').trim())+' ›</button>':''}).join('');
     var d=document.createElement('div');d.className='xtra2';
-    d.innerHTML=(rel?'<h3>Related cards</h3><div class="btn-row">'+rel+'</div>':'')+'<h3>My notes</h3><textarea class="ntbox" data-nt="'+hd.id+'" rows="3" maxlength="600" placeholder="Write anything you want to remember about this card"></textarea>';
+    var ck=CALCS[hd.id];
+    d.innerHTML=(ck?'<button type="button" class="btn pri" data-calc="'+ck+'">How is this worked out? ›</button>':'')+(rel?'<h3>Related cards</h3><div class="btn-row">'+rel+'</div>':'')+'<h3>My notes</h3><textarea class="ntbox" data-nt="'+hd.id+'" rows="3" maxlength="600" placeholder="Write anything you want to remember about this card"></textarea>';
     sc.appendChild(d);
   }
 }
@@ -2990,6 +3026,8 @@ function HLs(id,c){
   }
   return null;
 }
+var CALCK={'In hand a month':'inhand','Tax a year':'tax','Bonus after tax':'bonus','PLI':'bonus','Take-home a month':'flow','Emergency fund':'ef','Package a year':'inhand'};
+var CALCS={'m-hp':'inhand','m-h1':'inhand','m-hb':'bonus','m-h2':'flow','m-h3':'flow','m-s1':'flow'};
 function renderSums(c){
   var secs=document.querySelectorAll('#cards section.sec[data-g]');
   for(var i=0;i<secs.length;i++){
@@ -3003,14 +3041,15 @@ function renderSums(c){
     var sub='';
     if(!hl){var p=sc.querySelector('.sec-h p');sub=p?p.textContent.trim().split(/(?<=[.!?])\s/)[0].slice(0,110):''}
     var html='<div class="st"><span class="ico">'+(ICO[sc.getAttribute('data-c')]||'📄')+'</span><b class="sn">'+esc(ttl)+'</b><span class="chev">›</span></div>'+
-      (hl?'<div class="hl">'+hl.map(function(x){return '<div><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>'}).join('')+'</div>':(sub?'<p class="sub2">'+esc(sub)+'</p>':''));
+      (hl?'<div class="hl">'+hl.map(function(x){var ck=CALCK[x[0]];return '<div'+(ck?' data-calc="'+ck+'" role="button"':'')+'><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>'}).join('')+'</div>':(sub?'<p class="sub2">'+esc(sub)+'</p>':''));
     if(box._h!==html){box.innerHTML=html;box._h=html}
   }
 }
 function renderKpis(c){
   var ko=keyOut(c),o={};ko.forEach(function(x){o[x.k]=x.v});
-  var rows=[['Invest each month',short(o.invest),0],[o.free<0?'Short each month':'Left over each month',short(Math.abs(o.free)),o.free<0],['Net worth',short(o.nw),0],['Money score',Math.round(o.score)+' of 100',0]];
-  $('kpis').innerHTML=rows.map(function(r){return '<div><small>'+r[0]+'</small><b'+(r[2]?' class="neg"':'')+'>'+r[1]+'</b></div>'}).join('');
+  var rows=[['Invest each month',short(o.invest),0,'flow'],[o.free<0?'Short each month':'Left over each month',short(Math.abs(o.free)),o.free<0,'flow'],['Net worth',short(o.nw),0],['Money score',Math.round(o.score)+' of 100',0]];
+  rows.splice(2,0,['In-hand salary a month',short(M.inhand),0,'inhand'],['Take-home a month',short(c.T),0,'flow']);
+  $('kpis').innerHTML=rows.map(function(r){return '<div'+(r[3]?' data-calc="'+r[3]+'" role="button"':'')+'><small>'+r[0]+'</small><b'+(r[2]?' class="neg"':'')+'>'+r[1]+'</b></div>'}).join('');
 }
 function renderMonth(c){
   var mo=+$('mv_m').value,yr=+$('mv_y').value,now=new Date(),cm=now.getMonth()+1,cy=now.getFullYear();
@@ -3280,6 +3319,144 @@ function scanMail(){
   }).catch(function(e){box.innerHTML='<p>'+esc(gErr(e))+'</p>'}).then(function(){mailBusy=false;$('imp_mail').disabled=false});
 }
 var FREQ_T={m:'monthly',q:'quarterly',h:'half-yearly',y:'yearly'};
+
+/* ================= How it is worked out (single page) ================= */
+function cpRows(rows){
+  return '<dl class="cpl">'+rows.map(function(r){
+    var k=r[2]||'';
+    return '<div class="'+k+'"><dt>'+esc(r[0])+(r[3]?'<small>'+esc(r[3])+'</small>':'')+'</dt><dd>'+esc(r[1])+'</dd></div>';
+  }).join('')+'</dl>';
+}
+function cpSec(id,ico,title,intro,rows,note){
+  return '<section class="cps" id="cp_'+id+'"><h3><span>'+ico+'</span>'+esc(title)+'</h3>'+(intro?'<p class="cpi">'+esc(intro)+'</p>':'')+cpRows(rows)+(note?'<p class="cpn">'+esc(note)+'</p>':'')+'</section>';
+}
+function cpBuild(c){
+  var I=INC,tx=I.tx||taxCalc({}),out='',pc=function(v){return trim(Math.round(v*10)/10)+'%'};
+  var yr=function(v){return inr(v)};
+  /* 1 in-hand salary */
+  var rows=[];
+  if(I.auto){
+    var base=Math.max(0,M.ctc-M.pfR*12),reg=I.year-I.bonusNet-I.pliNet,mo=reg/12;
+    rows.push(['Package a year',yr(M.ctc),'','What you entered in Your pay package']);
+    rows.push(['Minus employer PF',yr(M.pfR*12),'m',inr(M.pfR)+' a month x 12. It is part of the package but never reaches your bank.']);
+    rows.push(['Salary left after that',yr(base),'t']);
+    if(M.varInside) rows.push(['Taxable salary',yr(I.gross),'','Bonus and PLI are already inside the package, so nothing is added.']);
+    else{
+      rows.push(['Plus bonus before tax',yr(I.bonusG),'p']);
+      rows.push(['Plus PLI before tax',yr(I.pliG),'p']);
+      rows.push(['Taxable salary',yr(I.gross),'t']);
+    }
+    rows.push(['Minus income tax',yr(I.tax),'m',(I.better==='new'?'New':'Old')+' regime is cheaper for you. Details are in Income tax below.']);
+    rows.push(['Minus your PF',yr(M.pfE*12),'m',inr(M.pfE)+' a month x 12']);
+    rows.push(['Take-home for the whole year',yr(I.year),'t']);
+    rows.push(['Minus bonus after tax',yr(I.bonusNet),'m','It comes once, in September, so it is not part of the monthly salary.']);
+    rows.push(['Minus PLI after tax',yr(I.pliNet),'m','It comes once, in June.']);
+    rows.push(['Left for 12 regular months',yr(reg),'t']);
+    rows.push(['Divided by 12',inr(mo),'','Rounded to the nearest ₹100']);
+    rows.push(['In-hand salary a month',inr(M.inhand),'big']);
+  }else{
+    rows.push(['In-hand salary a month',inr(M.inhand),'big','You typed this. Tick "Work out my in-hand salary" in Your pay package to have it worked out.']);
+    rows.push(['Times 12 months',yr(M.inhand*12),'']);
+    rows.push(['Plus bonus after tax',yr(I.bonusNet),'p']);
+    rows.push(['Plus PLI after tax',yr(I.pliNet),'p']);
+    rows.push(['Take-home for the whole year',yr(I.year),'t']);
+  }
+  out+=cpSec('inhand','💼','In-hand salary','How your yearly package becomes the money that comes into the bank each month.',rows,'Tax is an estimate. Your payslip decides the real figure.');
+  /* 2 bonus and pli */
+  rows=[
+    ['Basic salary a month',inr(I.basic),'',M.basic>0?'You entered this':'40% of the package divided by 12'],
+    ['Bonus months of basic',trim(M.bonusMon)+'','' ],
+    ['Bonus before tax',yr(I.bonusG),'t'],
+    ['Tax cut on the last rupees',pc(I.m*100),'m','The tax rate at the top of your income, applied to the bonus'],
+    ['Bonus after tax, in September',yr(I.bonusNet),'big'],
+    ['If only '+M.bonLow+'% is paid',yr(I.bonusNet*M.bonLow/100),''],
+    ['PLI after tax, in June',I.pliNet>0?yr(I.pliNet):'None','big',I.pliNet>0?'You entered this after tax. Before tax it is about '+short(I.pliG)+'.':'']
+  ];
+  out+=cpSec('bonus','🎁','Bonus and PLI','Bonus is basic x months. Both come once a year, and are added to the plan in their own months.',rows);
+  /* 3 tax */
+  rows=[
+    ['Taxable salary',yr(tx.sal),'t'],
+    ['New regime: after standard deduction ₹75,000',yr(tx.tiN),''],
+    ['New regime tax with 4% cess',yr(tx.tn),I.better==='new'?'big':''],
+    ['Old regime: deductions taken',yr(tx.dedO),'','Standard ₹50,000, 80C '+short(tx.c80)+', NPS '+short(tx.nps)+', health premium 80D '+short(tx.d80)+', HRA '+short(tx.hra)+', home loan interest '+short(tx.hli)],
+    ['Old regime: income after deductions',yr(tx.tiO),''],
+    ['Old regime tax with 4% cess',yr(tx.to),I.better==='old'?'big':''],
+    ['Cheaper for you',(I.better==='new'?'New':'Old')+' regime, by '+inr(tx.save),'t']
+  ];
+  out+=cpSec('tax','🧾','Income tax','Both regimes are worked out and the cheaper one is used. Surcharge is not included.',rows);
+  /* 4 where the month goes */
+  var ins=c.I-(c.Hc||0);
+  rows=[
+    ['In-hand salary',inr(M.inhand),''],
+    ['Plus business and other income',inr((M.biz||0)+(M.oth||0)),'p'],
+    ['Take-home a month',inr(c.T),'t'],
+    ['Minus living cost',inr(c.E+c.W),'m','Needs '+inr(c.E)+' and wants '+inr(c.W)],
+    ['Minus loan EMIs',inr(c.EMI),'m'],
+    ['Minus insurance premiums',inr(ins),'m','Monthly share of life and other premiums'],
+    ['Minus health cover',inr(c.Hc||0),'m','Monthly share of your health plans'],
+    ['Minus policy deposits that still run',inr(c.polM),'m'],
+    ['Left to invest',inr(c.S0),c.S0<0?'neg':'t'],
+    ['Plan needs each month',inr(c.need),'','Emergency fund '+inr(c.efNeed)+' + education '+inr(c.eduNeed)+' + goals '+inr(c.goalNeed)],
+    ['Given to emergency fund',inr(c.efAlloc),'m','Target '+short(c.efTarget)+' (6 months of fixed costs), you have '+short(M.ef)],
+    ['Given to child education',inr(c.eduAlloc),'m','Needs '+inr(c.eduNeed)],
+    ['Given to goals',inr(c.goalAlloc),'m','Needs '+inr(c.goalNeed)+', shortest goal first'],
+    [c.gapAmt>0?'Short each month':'Free each month',inr(c.gapAmt>0?c.gapAmt:c.free),c.gapAmt>0?'big neg':'big',c.gapAmt>0?'Plan needs '+inr(c.need)+' but only '+inr(Math.max(0,c.S0))+' is left':'']
+  ];
+  out+=cpSec('flow','🧭','Where each month goes','Take-home minus fixed costs is what is left to invest. It is shared in this order: emergency fund, education, goals.',rows);
+  /* 5 emergency fund */
+  rows=[
+    ['Living cost (needs and wants)',inr(c.E+c.W),''],
+    ['Loan EMIs',inr(c.EMI),''],
+    ['Insurance and health premiums',inr(c.I),''],
+    ['Fixed costs a month',inr(c.E+c.EMI+c.I),'t','Wants are not counted here'],
+    ['Times 6 months = target',yr(c.efTarget),'t'],
+    ['You have now',yr(M.ef),''],
+    ['Still to build',yr(Math.max(0,c.efTarget-M.ef)),'m'],
+    ['Spread over 24 months',inr(c.efNeed)+' a month','big']
+  ];
+  out+=cpSec('ef','🛟','Emergency fund','Six months of fixed costs, built over two years.',rows);
+  /* 6 growth */
+  var g=1+M.hike/100,lo=1+M.incMin/100;
+  rows=[['In-hand now',inr(M.inhand),''],['Planned hike a year',M.hike+'%','','Lowest increment you set: '+M.incMin+'%, comes in '+MONTHS[Math.max(0,Math.min(11,M.incMon-1))]]];
+  [1,3,5,10].forEach(function(n){rows.push(['After '+n+' year'+(n>1?'s':''),inr(M.inhand*Math.pow(g,n))+' a month',n===5?'big':'',inr(M.inhand)+' x '+trim(g)+' to the power '+n+'. At the lowest increment: '+short(M.inhand*Math.pow(lo,n))])});
+  out+=cpSec('grow','📈','Salary growth','Every future year in Month view and Projection uses this hike.',rows);
+  return out;
+}
+var cpOpen=false;
+function cpShow(key,noPush){
+  if(!lastC) return;
+  var o=$('cpPage');
+  if(!o){
+    o=document.createElement('div');o.id='cpPage';o.className='cpPage';
+    o.innerHTML='<div class="cpBar"><button type="button" id="cpBack" aria-label="Close">‹</button><b>How it is worked out</b></div><div class="cpNav" id="cpNav"></div><div class="cpBody" id="cpBody"></div>';
+    document.body.appendChild(o);
+    $('cpBack').addEventListener('click',cpClose);
+    $('cpNav').addEventListener('click',function(e){var b=e.target.closest('button');if(b) cpGo(b.getAttribute('data-k'))});
+  }
+  $('cpBody').innerHTML=cpBuild(lastC);
+  $('cpNav').innerHTML=[['inhand','In-hand'],['bonus','Bonus and PLI'],['tax','Tax'],['flow','Each month'],['ef','Emergency fund'],['grow','Growth']].map(function(x){return '<button type="button" data-k="'+x[0]+'">'+x[1]+'</button>'}).join('');
+  o.hidden=false;document.body.classList.add('cpOn');
+  if(!cpOpen&&!noPush){try{history.pushState({cp:1},'')}catch(e){}}
+  cpOpen=true;
+  cpGo(key||'inhand');
+}
+function cpGo(k){
+  var e=$('cp_'+k),b=$('cpBody');
+  var bs=document.querySelectorAll('#cpNav button');for(var i=0;i<bs.length;i++){if(bs[i].getAttribute('data-k')===k) bs[i].setAttribute('aria-current','true');else bs[i].removeAttribute('aria-current')}
+  if(e){var p=$('cpPage');p.scrollTop=Math.max(0,e.offsetTop-96)}
+}
+function cpClose(){
+  var o=$('cpPage');if(!o||!cpOpen) return;
+  o.hidden=true;document.body.classList.remove('cpOn');cpOpen=false;
+  try{if(history.state&&history.state.cp) history.back()}catch(e){}
+}
+window.addEventListener('popstate',function(){var o=$('cpPage');if(o&&cpOpen){o.hidden=true;document.body.classList.remove('cpOn');cpOpen=false}});
+document.addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-calc]');
+  if(!t) return;
+  e.stopPropagation();e.preventDefault();cpShow(t.getAttribute('data-calc'));
+},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&cpOpen) cpClose()});
 
 /* ================= My policies tab ================= */
 function escA(s){return esc(s).replace(/"/g,'&quot;')}
@@ -5087,7 +5264,7 @@ function renderPay(c){
   var warns=[],goods=[];
   if(I.auto) goods.push('In-hand is worked out from the package, so it changes by itself when you change the package, PF, bonus or PLI. Untick the box above to type your own.');
   warns.push('Bonus and PLI are counted in the plan as extra money that comes once a year, and they grow with your yearly hike. Tax is an estimate; your payslip decides.');
-  el.innerHTML=kvHTML(rows,warns,goods);
+  el.innerHTML=kvHTML(rows,warns,goods)+'<div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" data-calc="inhand">How is in-hand worked out? ›</button></div>';
 }
 function syncPayInputs(){
   $('m_inAuto').checked=!!M.inAuto;$('m_varInside').checked=!!M.varInside;

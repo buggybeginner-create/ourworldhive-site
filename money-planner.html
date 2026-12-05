@@ -3339,8 +3339,9 @@ function readReceipts(tok){
       p=p.then(function(){return gGet(tok,'messages/'+id+'?format=full')}).then(function(m){
         var tx=mailText(m.payload,[]).join('\n')||(m.snippet||'');
         var no=(tx.match(/Policy\s*no\.?\s*:?\s*(\d{6,12})/i)||[])[1],am=(tx.match(/Amount\s*Paid\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/i)||[])[1];
-        var ts=+m.internalDate||0;
-        if(no&&am&&ts) (by[no]=by[no]||[]).push({t:ts,a:parseFloat(am.replace(/,/g,''))});
+        var ts=+m.internalDate||0,ix=tx.search(/Policy\s*no/i),nmx='';
+        if(ix>0) nmx=tx.slice(0,ix).split(/[!\n]/).map(function(z){return z.trim()}).filter(Boolean).pop()||'';
+        if(no&&am&&ts) (by[no]=by[no]||[]).push({t:ts,a:parseFloat(am.replace(/,/g,'')),nm:nmx});
       }).catch(function(){});
     });
     return p.then(function(){return by});
@@ -3355,7 +3356,7 @@ function readReceipts(tok){
         gaps.sort(function(a,b){return a-b});var g=gaps[Math.floor(gaps.length/2)];
         mode=g<=45?'m':g<=135?'q':g<=270?'h':'y';
       }
-      out.push({no:no,amt:u[u.length-1].a,mode:mode,n:u.length,last:u[u.length-1].t});
+      out.push({no:no,amt:u[u.length-1].a,mode:mode,n:u.length,last:u[u.length-1].t,nm:(u.filter(function(x){return x.nm}).pop()||{}).nm||''});
     });
     return out;
   });
@@ -3366,7 +3367,22 @@ function applyReceipts(list){
     var l4=r.no.slice(-4),hit=-1;
     M.reg.forEach(function(x,i){if(x.no&&x.no.slice(-4)===l4) hit=i});
     var when=new Date(r.last).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-    if(hit<0){msgs.push('<p>Receipts for policy ending '+esc(l4)+': '+inr(r.amt)+(r.mode?' '+esc(FREQ_T[r.mode]):'')+', last paid '+esc(when)+'. This policy is not in your list yet, so nothing was changed.</p>');return}
+    if(hit<0){
+      var gm=r.mode,gh='';
+      if(!gm){gm=r.amt<15000?'m':'y';gh=' (only one receipt, so this is a guess, please check)'}
+      var nm=r.nm.replace(/\s+/g,' ').trim(),ins='';
+      if(/^Dear\b|Thank you|^Policy/i.test(nm)||nm.length>70) nm='';
+      var mi=nm.match(/^(Axis Max Life|Max Life|HDFC Life|ICICI Prudential|ICICI Pru|SBI Life|LIC|Tata AIA|Kotak Life|Bajaj Allianz)\s+(.*)$/i);
+      if(mi){ins=mi[1];nm=mi[2]}
+      var rg=JSON.parse(JSON.stringify(TPL.reg));
+      rg.name=nm||'Policy ending '+l4;rg.ins=ins;rg.no='ending '+l4;rg.prem=r.amt;rg.freq=gm;
+      rg.t=/secure|term|protect|raksha|shield/i.test(nm)?'term':/income/i.test(nm)?'income':/ulip|signature|wealth.*unit|invest/i.test(nm)?'ulip':/guarantee|wealth|savings|endow|assure/i.test(nm)?'endow':'term';
+      rg.note='Added from '+r.n+' payment receipt'+(r.n>1?'s':'')+' in Gmail (last '+when+'). Open this card to add cover, end year and income from the policy document.';
+      if(M.reg.length&&M.reg.every(function(z){return /^Sample /.test(z.name)})) M.reg=[];
+      M.reg.push(rg);used++;
+      msgs.push('<p><b>'+esc(rg.name)+'</b> (ending '+esc(l4)+') added from receipts: '+inr(r.amt)+' '+esc(FREQ_T[gm])+gh+', last paid '+esc(when)+'. The policy PDF was not read, so cover and end year are empty: add them in the policy card.</p>');
+      return;
+    }
     var x=M.reg[hit],mode=r.mode,how='';
     if(!mode&&x.prem>0){
       var best=null,bd=9;

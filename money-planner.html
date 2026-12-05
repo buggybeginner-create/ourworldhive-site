@@ -685,7 +685,13 @@ body.cpOn .bnav{z-index:90}
 
                 <section class="sec" aria-labelledby="m-hb" data-g="in" data-c="bonus" style="order:30">
           <div class="sec-h"><h2 id="m-hb">Bonus and PLI</h2><p>Once a year amounts. They are counted in the month you receive them.</p></div><div class="row"><label class="f"><span>Lowest part of the bonus you expect to get (%)</span><input id="m_bonLow" type="number" inputmode="decimal" min="0" step="5"></label></div><p class="fine" id="x_bon"></p>
-          <div class="row"><label class="f"><span>Bonus in September (months of basic)</span><input id="m_bonusMon" type="number" inputmode="decimal" min="0" max="6" step="0.5"></label><label class="f"><span>PLI in June, after tax (₹)</span><input id="m_pli" type="number" inputmode="numeric" min="0" step="10000"></label></div>
+          <div hidden><label class="f"><span>Bonus in September (months of basic)</span><input id="m_bonusMon" type="number" inputmode="decimal" min="0" max="6" step="0.5"></label><label class="f"><span>PLI in June, after tax (₹)</span><input id="m_pli" type="number" inputmode="numeric" min="0" step="10000"></label></div>
+          <p class="seglab">Bonus</p>
+          <div class="row"><label class="f"><span>I know my bonus as</span><select id="m_bonUnit"><option value="mon">Months of basic</option><option value="pct">% of CTC</option><option value="amt">Amount (₹) before tax</option></select></label><label class="f"><span id="m_bonValL">Months of basic</span><input id="m_bonVal" type="number" inputmode="decimal" min="0" step="any"></label></div>
+          <p class="fine" id="m_bonNote"></p>
+          <p class="seglab">PLI</p>
+          <div class="row"><label class="f"><span>I know my PLI as</span><select id="m_pliUnit"><option value="amt">Amount (₹) after tax</option><option value="pct">% of CTC, before tax</option><option value="mon">Months of basic, before tax</option></select></label><label class="f"><span id="m_pliValL">Amount (₹) after tax</span><input id="m_pliVal" type="number" inputmode="decimal" min="0" step="any"></label></div>
+          <p class="fine" id="m_pliNote"></p>
           <div class="row" style="margin-top:12px"><label class="f"><span>Is your bonus part of the package (CTC)?</span><select id="m_bonIn"><option value="1">Yes, it is inside the CTC</option><option value="0">No, it is paid on top of the CTC</option></select></label><label class="f"><span>Is your PLI part of the package (CTC)?</span><select id="m_pliIn"><option value="1">Yes, it is inside the CTC</option><option value="0">No, it is paid on top of the CTC</option></select></label></div>
         </section>
         <section class="sec" aria-labelledby="m-hbz" data-g="in" data-c="biz" style="order:40">
@@ -3907,6 +3913,7 @@ function mergeM(s){
   });
   if(s.hkv===undefined&&s.hike!==undefined) out.hike=5;
   if(typeof s.bonIn!=='boolean'&&typeof s.varInside==='boolean'){out.bonIn=s.varInside;out.pliIn=s.varInside}
+  if(s.bonVal===undefined){out.bonUnit='mon';out.bonVal=out.bonusMon;out.pliUnit='amt';out.pliVal=out.pli}
   if(!RET[out.risk]) out.risk='bal';
   function list(key,tpl,fix){if(Array.isArray(s[key])) out[key]=s[key].slice(0,40).map(function(it){return mergeItem(TPL[tpl],it||{},fix)})}
   list('loans','loan',function(o){if(!LOANT[o.t]) o.t='other'});
@@ -5543,20 +5550,36 @@ function extraPdf(R,b){
   b.push({t:'ul',items:R.ck.map(function(r){return '['+r[0]+'] '+r[1]+(r[2]?' - '+r[2]:'')})});
 }
 /* ================= Pay package, bonus, PLI ================= */
-M.ctc=2000000;M.basic=0;M.bonusMon=1;M.pli=0;M.inAuto=true;M.varInside=true;M.bonIn=true;M.pliIn=true;
-NUM.m_ctc=['ctc',0,1e9];NUM.m_basic=['basic',0,1e7];NUM.m_bonusMon=['bonusMon',0,6];NUM.m_pli=['pli',0,1e8];
+M.ctc=2000000;M.basic=0;M.bonusMon=1;M.pli=0;M.inAuto=true;M.varInside=true;M.bonIn=true;M.pliIn=true;M.bonUnit='mon';M.bonVal=1;M.pliUnit='amt';M.pliVal=0;
+NUM.m_ctc=['ctc',0,1e9];NUM.m_basic=['basic',0,1e7];NUM.m_bonusMon=['bonusMon',0,6];NUM.m_pli=['pli',0,1e8];NUM.m_bonVal=['bonVal',0,1e9];NUM.m_pliVal=['pliVal',0,1e9];
 var INC={m:0.2,bonusNet:0,pliNet:0,gross:0,tax:0,basic:0,bonusG:0,pliG:0,better:'new',auto:false,year:0};
 function margRate(ti,regime){var f=regime==='old'?taxOld:taxNew;return Math.max(0,Math.min(0.45,(f(ti+10000)-f(ti))/10000))}
+function bonGross(basic){var v=M.bonVal||0;return M.bonUnit==='pct'?M.ctc*v/100:(M.bonUnit==='amt'?v:basic*v)}
+function pliGross(basic,m){var v=M.pliVal||0;return M.pliUnit==='pct'?M.ctc*v/100:(M.pliUnit==='mon'?basic*v:(v>0?v/(1-m):0))}
+var UNL={mon:['Months of basic','0.5'],pct:['% of CTC','0.1'],amt:['Amount (₹)','1000']};
+function unitUi(){
+  var bl={mon:'Months of basic',pct:'Bonus, % of CTC',amt:'Bonus amount (₹), before tax'}[M.bonUnit]||'Bonus',pl={amt:'PLI amount (₹), after tax',pct:'PLI, % of CTC (before tax)',mon:'PLI, months of basic (before tax)'}[M.pliUnit]||'PLI';
+  if($('m_bonValL')) $('m_bonValL').textContent=bl;
+  if($('m_pliValL')) $('m_pliValL').textContent=pl;
+  if($('m_bonUnit')) $('m_bonUnit').value=M.bonUnit;
+  if($('m_pliUnit')) $('m_pliUnit').value=M.pliUnit;
+}
+function unitNotes(){
+  var I=INC,ct=M.ctc||0,b=$('m_bonNote'),p=$('m_pliNote');
+  if(b) b.textContent='That is about '+short(I.bonusG)+' before tax'+(I.basic>0?', '+trim(Math.round(I.bonusG/I.basic*100)/100)+' of basic':'')+(ct>0?', '+trim(Math.round(I.bonusG/ct*1000)/10)+'% of CTC':'')+', and about '+short(I.bonusNet)+' in hand.';
+  if(p) p.textContent=I.pliG>0?'That is about '+short(I.pliG)+' before tax'+(ct>0?', '+trim(Math.round(I.pliG/ct*1000)/10)+'% of CTC':'')+', and about '+short(I.pliNet)+' in hand.':'No PLI counted.';
+}
 function syncIncome(){
-  var auto=!!(M.inAuto&&M.ctc>0),basic=M.basic>0?M.basic:M.ctc*0.4/12,bonusG=basic*M.bonusMon,base=Math.max(0,M.ctc-M.pfR*12);
+  var auto=!!(M.inAuto&&M.ctc>0),basic=M.basic>0?M.basic:M.ctc*0.4/12,bonusG=bonGross(basic),base=Math.max(0,M.ctc-M.pfR*12);
   var m=0.2,pliG=0,tx,i,gross=M.gross;
   for(i=0;i<4;i++){
-    pliG=M.pli>0?M.pli/(1-m):0;
+    pliG=pliGross(basic,m);
     if(auto){gross=Math.round(base+(M.bonIn?0:bonusG)+(M.pliIn?0:pliG));M.gross=gross}
     tx=taxCalc({});
     m=Math.min(0.42,margRate(tx.better==='new'?tx.tiN:tx.tiO,tx.better));
   }
-  var tax=Math.min(tx.tn,tx.to),bonusNet=bonusG*(1-m),pliNet=M.pli;
+  var tax=Math.min(tx.tn,tx.to),bonusNet=bonusG*(1-m),pliNet=M.pliUnit==='amt'?(M.pliVal||0):pliG*(1-m);
+  M.pli=Math.round(pliNet);M.bonusMon=M.bonUnit==='mon'?(M.bonVal||0):(basic>0?Math.round(bonusG/basic*100)/100:0);
   INC={m:m,bonusNet:bonusNet,pliNet:pliNet,gross:M.gross,tax:tax,basic:basic,bonusG:bonusG,pliG:pliG,better:tx.better,auto:auto,tx:tx};
   if(auto){
     INC.year=M.gross-tax-M.pfE*12;
@@ -5566,6 +5589,7 @@ function syncIncome(){
 }
 function renderPay(c){
   var el=$('m_payOut');if(!el) return;
+  unitNotes();
   var I=INC,rows=[];
   rows.push(['Package taken',inr(M.ctc)+' a year']);
   rows.push(['Basic used',inr(I.basic)+' a month'+(M.basic>0?'':' (40% of package, change it above)')]);
@@ -5581,13 +5605,15 @@ function renderPay(c){
   el.innerHTML=kvHTML(rows,warns,goods)+'<div class="btn-row" style="margin-top:10px"><button type="button" class="btn pri" data-calc="inhand">How is in-hand worked out? ›</button></div>';
 }
 function syncPayInputs(){
-  $('m_inAuto').checked=!!M.inAuto;$('m_bonIn').value=M.bonIn?'1':'0';$('m_pliIn').value=M.pliIn?'1':'0';
+  $('m_inAuto').checked=!!M.inAuto;$('m_bonIn').value=M.bonIn?'1':'0';$('m_pliIn').value=M.pliIn?'1':'0';unitUi();
 }
 function initPay(){
   $('paneM').addEventListener('change',function(e){
     if(e.target.id==='m_inAuto'){M.inAuto=e.target.checked;update()}
     else if(e.target.id==='m_bonIn'){M.bonIn=e.target.value==='1';update()}
     else if(e.target.id==='m_pliIn'){M.pliIn=e.target.value==='1';update()}
+    else if(e.target.id==='m_bonUnit'){var g=INC.bonusG||0,bs=INC.basic||0,ct=M.ctc||0,u=e.target.value;M.bonUnit=u;M.bonVal=u==='amt'?Math.round(g):(u==='pct'?(ct>0?Math.round(g/ct*10000)/100:0):(bs>0?Math.round(g/bs*100)/100:0));$('m_bonVal').value=M.bonVal;unitUi();update()}
+    else if(e.target.id==='m_pliUnit'){var pg=INC.pliG||0,pn=INC.pliNet||0,pb=INC.basic||0,pc=M.ctc||0,pu=e.target.value;M.pliUnit=pu;M.pliVal=pu==='amt'?Math.round(pn):(pu==='pct'?(pc>0?Math.round(pg/pc*10000)/100:0):(pb>0?Math.round(pg/pb*100)/100:0));$('m_pliVal').value=M.pliVal;unitUi();update()}
   });
 }
 

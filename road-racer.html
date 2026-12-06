@@ -229,7 +229,7 @@ function drawSkyScene(x,W,H,k,t,cam,hy,spd){
    kept on the phone, so a track opens offline after the first time.
    Copyright DUKEKRRISH. All rights reserved.
    ===================================================================== */
-const RR_VER='2026-12-06.4';
+const RR_VER='2026-12-06.5';
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -727,5 +727,12 @@ function mapSvg(reg,hl,W,H,mini){const tr=TRACKS.filter(T=>T.reg===reg);let bb;
  tl.querySelectorAll('.trk').forEach(b=>{const T=TRACKS[+b.dataset.i];if(!T)return;b.insertAdjacentHTML('afterbegin','<span class="tmap">'+mapSvg(T.reg,T.id,300,70,1)+'</span>')})}}
 (function(){const st=document.createElement('style');st.textContent='.rmap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 12px;padding:10px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(10,22,44,.9),rgba(14,40,46,.8))}.rmap .rm{flex:1 1 260px;min-width:0;max-width:520px}.rmap .ri{flex:1 1 160px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:#c9d8ec}.rmap .ri b{font:800 17px var(--d);color:#fff}.rmap .lg{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:11px}.rmap .lg i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:-4px}.trk{position:relative}.trk .tmap{display:block;width:100%;height:70px;border-radius:10px;background:rgba(6,12,28,.6);margin-bottom:6px;overflow:hidden}';document.head.appendChild(st)})();
 if(document.getElementById('menu')&&!document.getElementById('menu').hidden)renderMenu();
+</script>
+<script>
+/* Update Available pill: compares this page's RR_VER with the live file */
+(function(){function chk(){if(!navigator.onLine||document.getElementById('updP'))return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const RR_VER='([^']+)'/);if(!m||m[1]===RR_VER)return;
+ const b=document.createElement('button');b.id='updP';b.textContent='\u2B06 Update Available \u00b7 Tap To Update';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;border:0;border-radius:999px;padding:11px 18px;font:800 14px system-ui,sans-serif;color:#1b1200;background:#ffb020;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+ b.onclick=()=>{location.replace(location.pathname+'?u='+Date.now())};document.body.appendChild(b)}).catch(()=>{})}
+ setTimeout(chk,4000);setInterval(chk,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})})();
 </script>
 </body></html>

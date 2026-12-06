@@ -59,7 +59,9 @@ h3 i{font-style:normal;font-size:10px;padding:2px 7px;border-radius:20px;backgro
 #fixB{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:auto;border:0;border-radius:18px;padding:14px 22px;font:800 18px var(--d);color:#1b1200;background:#ffb020;box-shadow:0 8px 24px rgba(0,0,0,.45)}#fixB small{display:block;font-size:11px;opacity:.75}
 #bl,#br{flex:1;max-width:170px}#bb{width:92px;font-size:28px;background:rgba(150,20,20,.45)}
 #bb small{display:block;font:700 10px var(--b)}
-.pm{position:fixed;inset:0;z-index:8;background:rgba(4,8,18,.7);display:grid;place-items:center}
+.pm{position:fixed;inset:0;z-index:8;background:rgba(4,8,18,.72);display:grid;place-items:center;pointer-events:auto;overflow:auto;padding:14px}
+.pm .box{width:min(380px,100%);max-height:calc(100dvh - 28px);overflow:auto}.pm .ps{margin:10px 0 4px;font:700 11px var(--b);letter-spacing:1px;color:#9fb3cc;text-align:left}.pm .seg{display:flex;gap:6px}.pm .seg button{flex:1;padding:9px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:700 13px var(--b)}.pm .seg button.on{background:#ffb020;color:#1b1200;border-color:#ffb020}.pm .sw{display:flex;gap:8px;flex-wrap:wrap}.pm .sw button{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25)}.pm .sw button.on{border-color:#fff;box-shadow:0 0 0 2px #ffb020}
+#hornB{position:absolute;left:14px;bottom:calc(118px + env(safe-area-inset-bottom));pointer-events:auto;touch-action:none;width:62px;height:62px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,16,34,.55);font-size:26px;color:#fff}#hornB.on{background:#ffb020}
 .box{width:min(360px,90vw);padding:20px;border-radius:20px;background:#0e1b2e;border:1px solid var(--line);text-align:center}
 .btn{display:block;width:100%;margin-top:10px;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--acc),#ff6a3d);color:#1a0d00;font:800 16px var(--d)}
 .btn.alt{background:var(--glass);border:1px solid var(--line);color:var(--ink)}
@@ -99,7 +101,8 @@ h3 i{font-style:normal;font-size:10px;padding:2px 7px;border-radius:20px;backgro
  <div class="gbox" id="gbox"><button id="gu" aria-label="Gear Up">&#9650;</button><button id="gd" aria-label="Gear Down">&#9660;</button></div>
  <div class="ctl"><button id="bl" aria-label="Steer Left">&#9664;</button><button id="bb" aria-label="Brake">&#128721;<small>BRAKE</small></button><button id="br" aria-label="Steer Right">&#9654;</button></div>
  <button id="fixB" hidden>&#128295; Call Mechanic <small>+15 S</small></button>
- <div class="pm" id="pm" hidden><div class="box"><h3 style="font-size:20px;margin-top:0">PAUSED</h3><button class="btn" id="resume">Resume</button><button class="btn alt" id="quit">Quit To Tracks</button></div></div>
+ <button id="hornB" aria-label="Horn">&#128227;</button>
+ <div class="pm" id="pm" hidden><div class="box"><h3 style="font-size:20px;margin-top:0">PAUSED</h3><button class="btn" id="resume">Resume</button><button class="btn alt" id="restartB">Restart Race</button><div id="pmSet"></div><button class="btn alt" id="quit">Quit To Tracks</button></div></div>
 </div>
 
 <section id="res" class="scr" hidden><div class="wrap" style="max-width:420px;padding-top:30px"><div class="box" style="width:100%">
@@ -229,7 +232,7 @@ function drawSkyScene(x,W,H,k,t,cam,hy,spd){
    kept on the phone, so a track opens offline after the first time.
    Copyright DUKEKRRISH. All rights reserved.
    ===================================================================== */
-const RR_VER='2026-12-06.6';
+const RR_VER='2026-12-06.7';
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -512,8 +515,8 @@ function draw(G){const e=ENG,R=G.R,W=G.W,me=G.me,w=innerWidth,h=innerHeight,T=G.
  const la=at(R,me.s+9),ry0=Math.atan2(-p.dx,-p.dz),carYaw=ry0-me.psi;let yaw=Math.atan2(-la.dx,-la.dz),dd0=carYaw-yaw;while(dd0>Math.PI)dd0-=6.2832;while(dd0<-Math.PI)dd0+=6.2832;yaw+=dd0*.6;
  if(G.camYaw==null)G.camYaw=yaw;let dy=yaw-G.camYaw;while(dy>Math.PI)dy-=6.2832;while(dy<-Math.PI)dy+=6.2832;G.camYaw+=dy*Math.min(1,G.fdt*7);
  const fx=-Math.sin(G.camYaw),fz=-Math.cos(G.camYaw),sh=G.shake>0?G.shake*.6:0,rnd=()=>(Math.random()-.5)*sh;
- const camY=Math.max(py+3.6,at(R,me.s-9).y+3.2),fov=.95+.22*Math.min(1,me.v/(G.vmax+6));
- const eye=[px-fx*9.5+rnd(),camY+rnd(),pz-fz*9.5+rnd()],atp=[px+fx*14,py+1.2,pz+fz*14];
+ const CM=[[6.6,2.7],[9.5,3.6],[13.5,5.4]][SAVE.cam==null?1:SAVE.cam],camY=Math.max(py+CM[1],at(R,me.s-9).y+CM[1]-.4),fov=.95+.22*Math.min(1,me.v/(G.vmax+6));
+ const eye=[px-fx*CM[0]+rnd(),camY+rnd(),pz-fz*CM[0]+rnd()],atp=[px+fx*14,py+1.2,pz+fz*14];
  // sky
  const sx=SK.getContext('2d'),pitch=Math.atan2(atp[1]-eye[1],Math.hypot(atp[0]-eye[0],atp[2]-eye[2])),hy=h/2-(Math.tan(pitch)/Math.tan(fov/2))*(h/2);
  drawSkyScene(sx,w,h,T.wx,G.t,-G.camYaw*w/fov,hy,me.v);
@@ -539,7 +542,7 @@ function draw(G){const e=ENG,R=G.R,W=G.W,me=G.me,w=innerWidth,h=innerHeight,T=G.
  hud(G,lbl,w,h,px,pz)}
 function roadSeg(e,R,W,i,hw,G){const j=Math.min(R.N-1,i+2);if(j===i)return;const x=(R.X[i]+R.X[j])/2,z=(R.Z[i]+R.Z[j])/2,y=(R.Y[i]+R.Y[j])/2,dx=R.X[j]-R.X[i],dz=R.Z[j]-R.Z[i],len=Math.hypot(dx,dz),yw=Math.atan2(-dx,-dz),pt=Math.atan2(R.Y[j]-R.Y[i],len),o={ry:yw,rx:pt},rx=-dz/len,rz=dx/len;
  const k=R.K[i],hi=SAVE.q!=='low',A=slopeA(R,i*STEP);
- e.box(x,y-.16,z,hw*2,.3,len*1.12,W.road,{ry:yw,rx:pt,s:W.rs,k:1});
+ e.box(x,y-.05,z,hw*2,.08,len*1.08,W.road,{ry:yw,rx:pt,s:W.rs,k:1});
  [-1,1].forEach(sd=>{const ex=x+rx*sd*(hw-.3),ez=z+rz*sd*(hw-.3);e.box(ex,y+.005,ez,.18,.02,len*1.05,'#e8e8e0',o);
   const ang=sideAng(A,sd),gc=W.grass;let st=hw+.6,b0=0;
   // shoulder
@@ -547,7 +550,7 @@ function roadSeg(e,R,W,i,hw,G){const j=Math.min(R.N-1,i+2);if(j===i)return;const
   if(hi&&!R.city){if(ang>.12&&i%2===0){const kx=x+rx*sd*(hw+.12),kz=z+rz*sd*(hw+.12);e.box(kx,y+.1,kz,.22,.24,len*.5,(i>>1)%2?'#f3c614':'#1d1d1d',{ry:yw,rx:pt})}
    if(ang<-.12){const gx=x+rx*sd*(hw+.75),gz=z+rz*sd*(hw+.75);e.box(gx,y+.62,gz,.08,.32,len*1.08,'#c9ced6',{ry:yw,rx:pt,s:.9});if(i%4===0)e.box(gx+rx*sd*.12,y+.38,gz+rz*sd*.12,.12,.76,.12,'#7d838c',{ry:yw})}}
   if(ang>.25&&hi){const ra=1.05,rc=st+1*Math.cos(ra);e.box(x+rx*sd*rc,y+1*Math.sin(ra)-.1,z+rz*sd*rc,2.2,.5,len*1.15,W.rock,{ry:yw,rx:pt,rz:sd*ra,k:6});st=hw+1.7;b0=1.75}
-  const c=st+17*Math.cos(ang);e.box(x+rx*sd*c,y+b0+17*Math.sin(ang)-.2,z+rz*sd*c,34.4,.4,len*1.18,gc,{ry:yw,rx:pt,rz:sd*ang,k:2});
+  const c=st+17*Math.cos(ang);e.box(x+rx*sd*c,y+b0+17*Math.sin(ang)-.08,z+rz*sd*c,34.4,.16,len*1.14,gc,{ry:yw,rx:pt,rz:sd*ang,k:2});
   if(Math.abs(k)>1/110&&Math.sign(k)===-sd&&i%4===0){const bx=x+rx*sd*(hw+.7),bz=z+rz*sd*(hw+.7);e.box(bx,y+.55,bz,.12,.3,len*1.1,'#e9e9e9',o);e.box(bx,y+.3,bz,.12,.6,.12,'#222',{ry:yw})}
   // yellow chevron boards on sharp bends
   if(Math.abs(k)>1/50&&Math.sign(k)===-sd&&i%6===0&&hi){const bx=x+rx*sd*(hw+1.6),bz=z+rz*sd*(hw+1.6),fy=yw+sd*.35;e.box(bx,y+.7,bz,.08,1.4,.08,'#333',{ry:yw});e.box(bx,y+1.5,bz,.9,.7,.05,'#f5c400',{ry:fy,e:.25});
@@ -746,5 +749,33 @@ function drawModel(e,k,x,y,z,yaw,pitch,sx,sy,sz,o){e.draw('m_'+k,x,y,z,sx,sy||sx
  e.shadow(x,z,2.6,7.6,y+.05,.3);drawModel(e,['truck_red','truck_yel','truck_grn'][h%3],x,y,z,yaw+MFLIP,-pt,1.75,2.1,2.65)}}
 {const _db=drawBike;drawBike=function(e,x,y,z,col,yaw,pt,down,lights){if(down||!modelsOn(e))return _db.apply(this,arguments);e.shadow(x,z,.9,2.2,y+.05,.25);drawModel(e,'moto',x,y,z,yaw+MFLIP,-pt,1.05,1.05,1.0)}}
 {const _pr=prop;prop=function(e,W,q,T){if(q.t==='house2'&&modelsOn(e)){const k=['bld_a','bld_b','bld_c','bld_d'][Math.floor((q.c||0)*4)%4],w=8+(q.c||0)*3;e.shadow(q.x,q.z,w*1.05,w*1.05,q.y+.04,.25);drawModel(e,k,q.x,q.y,q.z,q.yaw+MFLIP,0,w,w*.95,w,{s:.15,k:0});return}return _pr.apply(this,arguments)}}
+</script>
+<script>
+/* ===== pause menu settings, horn, bike rider ===== */
+function pmDraw(){const b=$('pmSet');if(!b)return;const seg=(k,opts,cur)=>'<div class="seg">'+opts.map((o,i)=>'<button data-pk="'+k+'" data-pv="'+o[0]+'" class="'+(String(cur)===String(o[0])?'on':'')+'">'+o[1]+'</button>').join('')+'</div>';
+ b.innerHTML='<div class="ps">CAR COLOUR</div><div class="sw">'+COLS.map((c,i)=>'<button data-pk="col" data-pv="'+i+'" class="'+(SAVE.car.c===i?'on':'')+'" style="background:'+c+'" aria-label="Colour '+(i+1)+'"></button>').join('')+'</div>'+
+  '<div class="ps">CAMERA</div>'+seg('cam',[[0,'Near'],[1,'Normal'],[2,'Far']],SAVE.cam==null?1:SAVE.cam)+
+  '<div class="ps">GRAPHICS</div>'+seg('q',[['low','Low (Fast)'],['high','High (Best)']],SAVE.q)+
+  '<div class="ps">GEARBOX</div>'+seg('gear',[['auto','Auto'],['manual','Manual']],SAVE.gear)+
+  '<div class="ps">SOUND</div>'+seg('snd',[[1,'On'],[0,'Off']],SAVE.snd?1:0)}
+$('pmSet').addEventListener('click',e=>{const t=e.target.closest('[data-pk]');if(!t)return;const k=t.dataset.pk,v=t.dataset.pv;
+ if(k==='col'){SAVE.car.c=+v;if(RACE)RACE.me.col=COLS[+v]}else if(k==='cam')SAVE.cam=+v;else if(k==='q'){SAVE.q=v;if(RACE)RACE.qChecked=1}else if(k==='gear'){SAVE.gear=v;$('gbox').hidden=v!=='manual'}else if(k==='snd'){SAVE.snd=+v;if(!SAVE.snd)SND.set(0,false)}
+ persist();pmDraw();if(RACE){try{draw(RACE)}catch(x){}}});
+{const _tp=togglePause;togglePause=function(){_tp.apply(this,arguments);if(RACE&&RACE.paused)pmDraw()};$('pause').onclick=()=>togglePause();$('resume').onclick=()=>togglePause()}
+$('restartB').onclick=()=>{if(!RACE)return;const ti=RACE.ti,R=RACE.R;RACE.paused=true;RACE.done=true;RACE.doneT=99;$('pm').hidden=true;race(ti,R)};
+/* horn: two notes; slow cars ahead in my lane move to the side */
+SND.horn=function(){if(!SAVE.snd)return;try{if(!this.ac)this.ac=new (window.AudioContext||window.webkitAudioContext)();const a=this.ac,g=a.createGain(),t=a.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.setValueAtTime(.18,t+.42);g.gain.exponentialRampToValueAtTime(.0001,t+.5);g.connect(a.destination);
+ [415,349].forEach(f=>{const o=a.createOscillator(),fl=a.createBiquadFilter();o.type='square';o.frequency.value=f;fl.type='lowpass';fl.frequency.value=1800;o.connect(fl);fl.connect(g);o.start(t);o.stop(t+.52)})}catch(e){}};
+function honk(){const G=RACE;if(!G||G.paused||G.done)return;SND.horn();const b=$('hornB');b.classList.add('on');setTimeout(()=>b.classList.remove('on'),300);
+ G.traffic.forEach(t=>{const d=(t.s-G.me.s)*t.dir;if(t.dir>0&&d>0&&d<80&&Math.abs(t.x-G.me.x)<2.4)t.yield=2.2})}
+$('hornB').addEventListener('pointerdown',e=>{e.preventDefault();honk()});addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H')honk()});
+/* traffic that heard the horn keeps to the edge for a while */
+{const _st=step;step=function(G,dt){_st.apply(this,arguments);G.traffic.forEach(t=>{if(t.yield>0){t.yield-=dt;const tx=t.t==='bike'?-3.3:-3.0;t.x+=(tx-t.x)*Math.min(1,dt*1.8)}else if(t.dir>0&&t.x<-1.95){const home=t.t==='bike'?-2.5:-1.9;t.x+=(home-t.x)*Math.min(1,dt*.8)}})}}
+/* a rider on the motorbike model */
+{const _db=drawBike;drawBike=function(e,x,y,z,col,yaw,pt,down,lights){_db.apply(this,arguments);if(down||typeof modelsOn!=='function'||!modelsOn(e))return;
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),P=(ox,oy,oz)=>[x+ox*cy+oz*sy,y+oy,z-ox*sy+oz*cy];let p;
+ p=P(0,1.38,.18);e.box(p[0],p[1],p[2],.44,.62,.3,col,{ry:yaw,rx:-.35,s:.2});
+ p=P(0,1.86,-.02);e.ball(p[0],p[1],p[2],.36,.38,.38,'#1d1d1d',{s:.9});p=P(0,1.84,-.2);e.box(p[0],p[1],p[2],.26,.12,.04,'#9fd3ff',{ry:yaw,s:.9});
+ [-1,1].forEach(sd=>{p=P(sd*.2,1.45,-.25);e.box(p[0],p[1],p[2],.1,.1,.5,col,{ry:yaw,rx:.5});p=P(sd*.2,.95,.15);e.box(p[0],p[1],p[2],.13,.13,.55,'#2c3e66',{ry:yaw,rx:-.9});p=P(sd*.21,.6,-.12);e.box(p[0],p[1],p[2],.13,.45,.14,'#2c3e66',{ry:yaw})})}}
 </script>
 </body></html>

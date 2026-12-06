@@ -4,7 +4,7 @@
 (function(){
 var CURS=[['INR','₹','India'],['USD','$','USA and rest of the world'],['EUR','€','Europe'],['GBP','£','United Kingdom'],['AED','AED ','UAE'],['SGD','S$','Singapore'],['AUD','A$','Australia'],['CAD','C$','Canada']];
 var PLANS=[['m1','1 month',1],['m3','3 months',3],['m12','12 months',12],['perm','Permanent access',0]];
-var TOOLS=[['pm','PM Tracker'],['pp','Project Planner'],['ep','E-Permit (per plant)'],['sf','Safety Observation (one-time)'],['diary','My Diary (one-time)'],['calc','CalcPad (one-time)'],['mm','MapMark'],['sbai','Spark Bench AI drawing read (price per use)'],['lb','Process Log (one-time per plant)']];
+var TOOLS=[['pm','PM Tracker'],['pp','Project Planner'],['ep','E-Permit (per plant)'],['sf','Safety Observation (one-time)'],['diary','My Diary (one-time)'],['calc','CalcPad (one-time)'],['mm','MapMark'],['sbai','Spark Bench AI drawing read (price per use)'],['lb','Plant Performance (one-time per plant)']];
 var DEFUPI='8917262863@ybl',ONCE={diary:1,calc:1,sf:1,sbai:1,lb:1},USE={sbai:1},NOPERM={ep:1,mm:1};
 var DEF={
  pm:{INR:{m1:199,m3:549,m12:1499,perm:1999},USD:{m1:5,m3:14,m12:37,perm:49},EUR:{m1:4.5,m3:12.9,m12:34,perm:45},GBP:{m1:3.9,m3:10.9,m12:29,perm:39},AED:{m1:19,m3:52,m12:139,perm:179},SGD:{m1:6.5,m3:17.9,m12:49,perm:65},AUD:{m1:7.5,m3:20,m12:55,perm:75},CAD:{m1:7,m3:19,m12:50,perm:65}},

@@ -232,7 +232,7 @@ function drawSkyScene(x,W,H,k,t,cam,hy,spd){
    kept on the phone, so a track opens offline after the first time.
    Copyright DUKEKRRISH. All rights reserved.
    ===================================================================== */
-const RR_VER='2026-12-06.9';
+const RR_VER='2026-12-06.10';
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -428,8 +428,8 @@ function race(ti,R){
  const names=RIVAL_NAMES.slice().sort(()=>Math.random()-.5);
  const rivals=[{s:14,x:-1.7},{s:6,x:1.7},{s:6,x:-1.7}].map((p,k)=>({s:p.s,x:p.x,tx:p.x,v:0,name:names[k],col:PALETTE[(k*3+2)%PALETTE.length],skill:.9+ti*.012+k*.025,vmax:vmax*(.93+k*.03+ti*.005),fin:null}));
  // local traffic: India keeps left. Same way on the left lane, coming at you on the right lane.
- const traffic=[];let s=260;while(s<R.L-60){const u=hrand(R.N,s|0,3),tr=u<.32,bk=!tr&&u>.72;traffic.push({s,x:bk?-2.5:-1.9,v:tr?9:bk?11+hrand(R.N,s|0,4)*3:13+hrand(R.N,s|0,4)*4,dir:1,t:tr?'truck':bk?'bike':u>.58?'auto':hrand(R.N,s|0,5)<.25?'van':'car',col:PALETTE[Math.floor(hrand(R.N,s|0,6)*8)]});s+=230+hrand(R.N,s|0,7)*280}
- s=420;while(s<R.L+400){const u=hrand(R.N,s|0,13),tr=u<.34,bk=!tr&&u>.74;traffic.push({s,x:bk?2.5:1.9,v:tr?10:bk?12+hrand(R.N,s|0,14)*3:14+hrand(R.N,s|0,14)*4,dir:-1,t:tr?'truck':bk?'bike':u>.6?'auto':hrand(R.N,s|0,15)<.25?'van':'car',col:PALETTE[Math.floor(hrand(R.N,s|0,16)*8)]});s+=280+hrand(R.N,s|0,17)*330}
+ const traffic=[];let s=260;while(s<R.L-60){const u=hrand(R.N,s|0,3),tr=u<.32,bk=!tr&&u>.72;traffic.push({s,x:bk?-2.5:-1.9,v:tr?9:bk?11+hrand(R.N,s|0,4)*3:13+hrand(R.N,s|0,4)*4,dir:1,t:tr?'truck':bk?'bike':u>.48?'auto':hrand(R.N,s|0,5)<.25?'van':'car',col:PALETTE[Math.floor(hrand(R.N,s|0,6)*8)]});s+=230+hrand(R.N,s|0,7)*280}
+ s=420;while(s<R.L+400){const u=hrand(R.N,s|0,13),tr=u<.34,bk=!tr&&u>.74;traffic.push({s,x:bk?2.5:1.9,v:tr?10:bk?12+hrand(R.N,s|0,14)*3:14+hrand(R.N,s|0,14)*4,dir:-1,t:tr?'truck':bk?'bike':u>.5?'auto':hrand(R.N,s|0,15)<.25?'van':'car',col:PALETTE[Math.floor(hrand(R.N,s|0,16)*8)]});s+=280+hrand(R.N,s|0,17)*330}
  RACE={poi:[],fx:[],fdt:1/60,shiftReq:0,ti,R,T,W,spec,vmax,grip,lat,me,rivals,traffic,t:-3.2,cd:3,done:false,paused:false,last:performance.now(),shake:0,camYaw:null,rain:[],msg:'',msgT:0};
  $('trkName').textContent=T.name;$('gbox').hidden=SAVE.gear!=='manual';$('pm').hidden=true;show('hud');
  requestAnimationFrame(loop)}

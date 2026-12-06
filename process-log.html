@@ -165,7 +165,7 @@ input[type=time],input[type=date],input[type=datetime-local]{background:var(--in
 /* Plant Performance by DukeKrrish (ourworldhive.com). Copyright DUKEKRRISH. All rights reserved.
    Plant readings section-wise with HH/H/L/LL limits, coloured log sheets, image share, trends.
    Data: Firestore lb_users/{uid}, lb_plants/{code} (+ members, cfg/main, rd readings). */
-var LB_VER='2026-12-06.10';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
+var LB_VER='2026-12-06.11';try{document.getElementById('lbst').textContent='v4 · script'}catch(e){}
 var OWNER='er.krushnananda@gmail.com',APP='Plant Performance';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
@@ -648,7 +648,7 @@ function saveSetup(){clearTimeout(svT);if(!S.dirty||!S.edit)return Promise.resol
  return P(S.code).collection('cfg').doc('main').set({j:j,upd:Date.now(),by:S.user.uid}).then(function(){S.cfg=c;if(!S.dirty)sstat('✓ Saved','var(--okb)')}).catch(function(e){S.dirty=true;sstat('⚠ Not saved: '+errMsg(e),'var(--alb)')})}
 function vSetup(v){if(!isMgr()){v.innerHTML='<div class="card empty">Only the Admin and managers can change the setup.</div>';return}var E=ed(),secs=E.secs;
  var h='<div>'+lockBox()+'<div class="card"><h3>⚙️ SECTIONS AND ROWS<span class="sp"></span><span id="sst" class="mut" style="font-weight:700">'+(S.dirty?'✏️ Saving…':'✓ Saved')+'</span></h3><div class="mut">Type the row name, unit and limits. Changes save by themselves. <b>Long press</b> a limit box to choose its colour (long press the name for the normal colour). <b>⭐</b> = key parameter shown big on top of DATA (up to 3).</div><div class="row" style="margin-top:10px"><button class="btn p" id="asec">＋ ADD SECTION</button>'+(!secs.length?'<button class="btn" id="smp">🏭 CEMENT PLANT SAMPLE</button>':'')+'</div></div>';
- secs.forEach(function(s,si){h+='<div class="card"><div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input type="text" class="secin" id="sn_'+s.id+'" data-si="'+si+'" maxlength="40" value="'+esc(s.name)+'" placeholder="Section name" style="font-weight:800;letter-spacing:.03em;text-transform:uppercase;flex:1;min-width:0"><button class="ibtn" data-su="'+si+'">▲</button><button class="ibtn" data-sd="'+si+'">▼</button><button class="ibtn" data-sx="'+si+'">🗑</button></div><label class="row" style="gap:8px;font-size:13.5px;font-weight:700;margin:0 0 8px"><input type="checkbox" data-dly="'+si+'"'+(isDaily(s)?' checked':'')+' style="width:20px;height:20px"> 📅 Once a day (date calendar, one entry per date, e.g. SPC Actual)</label>';
+ secs.forEach(function(s,si){h+='<div class="card"><div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input type="text" class="secin" id="sn_'+s.id+'" data-si="'+si+'" maxlength="40" value="'+esc(s.name)+'" placeholder="Section name" style="font-weight:800;letter-spacing:.03em;text-transform:uppercase;flex:1;min-width:0"><button class="ibtn" data-su="'+si+'">▲</button><button class="ibtn" data-sd="'+si+'">▼</button><button class="ibtn" data-sx="'+si+'">🗑</button></div>';
   if(!(s.params||[]).length)h+='<div class="mut" style="padding:10px 0">No rows yet. Tap ＋ ADD ROW.</div>';
   (s.params||[]).forEach(function(p,pi){var bad=limBad(p),key=(E.keys||[]).indexOf(p.id)>=0;
    var inp=function(k){var K=k.toUpperCase(),cn=PAL[colName(p,K)];return'<label class="lb"><span>'+K+'</span><input id="e_'+p.id+'_'+k+'" data-si="'+si+'" data-pi="'+pi+'" data-k="'+k+'" type="text" inputmode="decimal" value="'+esc(p[k]==null?'':p[k])+'" placeholder="—" class="cin'+(bad?' bad':'')+'" style="background:'+cn[0]+';color:'+cn[1]+';border-color:'+cn[2]+'"></label>'};
@@ -667,8 +667,7 @@ function vSetup(v){if(!isMgr()){v.innerHTML='<div class="card empty">Only the Ad
  v.querySelectorAll('[data-star]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-star'),k=E.keys,i=k.indexOf(id);if(i>=0)k.splice(i,1);else{if(k.length>=3)return toast('Only 3 key parameters. Remove a ⭐ first.',3500);k.push(id)}dirty();vSetup(v)}});
  v.querySelectorAll('[data-su]').forEach(function(b){b.onclick=function(){mv(E.secs,+b.getAttribute('data-su'),-1)}});
  v.querySelectorAll('[data-sd]').forEach(function(b){b.onclick=function(){mv(E.secs,+b.getAttribute('data-sd'),1)}});
- v.querySelectorAll('[data-dly]').forEach(function(c){c.onchange=function(){E.secs[+c.getAttribute('data-dly')].daily=c.checked;dirty()}});
- v.querySelectorAll('[data-sx]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-sx'),s=E.secs[i];if(!confirm('Remove the section "'+(s.name||'Section')+'" and its '+(s.params||[]).length+' rows from the log?\n\nOld readings are NOT deleted.'))return;E.secs.splice(i,1);dirty();vSetup(v)}});
+ v.querySelectorAll(''[data-sx]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-sx'),s=E.secs[i];if(!confirm('Remove the section "'+(s.name||'Section')+'" and its '+(s.params||[]).length+' rows from the log?\n\nOld readings are NOT deleted.'))return;E.secs.splice(i,1);dirty();vSetup(v)}});
  var pp=function(b,k){var a=b.getAttribute(k).split('.');return[+a[0],+a[1]]};
  v.querySelectorAll('[data-pu]').forEach(function(b){b.onclick=function(){var a=pp(b,'data-pu');mv(E.secs[a[0]].params,a[1],-1)}});
  v.querySelectorAll('[data-pd]').forEach(function(b){b.onclick=function(){var a=pp(b,'data-pd');mv(E.secs[a[0]].params,a[1],1)}});

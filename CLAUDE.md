@@ -13,3 +13,4 @@
   "Update Available" pill as My Diary. Without a new value, open apps are never told about the update.
 - **Expense Tracker (expense-tracker.html):** change `var EX_VER='…'` on EVERY edit (e.g. `2026-11-22.2`), same "Update Available" pill.
   Its Android wrapper (android-expense/) is built by .github/workflows/expense-apk.yml when files there change.
+- **Road Racer (road-racer.html):** change `const RR_VER='…'` on EVERY edit (e.g. `2026-12-06.5`), same "Update Available" pill.

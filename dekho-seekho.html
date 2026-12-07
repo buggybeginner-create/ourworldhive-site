@@ -68,7 +68,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 </style></head>
 <body>
 <div id="home">
- <div class="top"><h1>DEKHO SEEKHO<small>Look, Listen &amp; Learn · देखो सीखो</small></h1><button class="ib" id="setB" aria-label="Settings">⚙️</button></div>
+ <div class="top"><h1>DEKHO SEEKHO<small>Look, Listen &amp; Learn · देखो सीखो</small></h1><button class="ib hide" id="instB" aria-label="Install app" style="width:auto;padding:0 14px;font-size:15px;font-weight:900;background:var(--tap);color:#fff">📲 INSTALL</button><button class="ib" id="setB" aria-label="Settings">⚙️</button></div>
  <div id="cats"></div>
 </div>
 
@@ -87,6 +87,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
  <div class="sr">Play Sound Automatically<div class="seg" id="sSnd"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
  <div class="sr">Auto Play Speed<div class="seg" id="sSpd"><button data-v="4">Fast</button><button data-v="6">Normal</button><button data-v="9">Slow</button></div></div>
  <div class="sr">Theme<div class="seg" id="sTheme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+ <button class="sb hide" id="instS">📲 Install Dekho Seekho As An App</button>
  <button class="sb" id="dl">📥 Save All Pictures For Offline Use</button>
  <div id="dlm" class="cp"></div>
  <button class="sb" id="ct">✉️ Contact Us / Feature Request</button>
@@ -101,7 +102,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
    Photos come from Wikipedia (page lead image, HD size) and are saved on the phone after the first view.
    Sounds come from Wikimedia Commons; when none is found a built-in sound or the spoken sound word is used.
    No account and no data leave the phone, except the optional Contact Us message. */
-var DS_VER='2026-12-07.1';
+var DS_VER='2026-12-07.2';
 var CATS=[
  {id:'fruits',en:'Fruits',hi:'फल',e:'🍎',g:'linear-gradient(135deg,#ff5f6d,#ffc371)',it:[
   ['🍎','Apple','सेब','Seb','Apple'],['🍌','Banana','केला','Kela','Banana'],['🥭','Mango','आम','Aam','Mango'],['🍊','Orange','संतरा','Santra','Orange (fruit)'],
@@ -316,5 +317,16 @@ $('ct').onclick=function(){var b=$('ct'),t=b.textContent;b.textContent='⏳ Open
   return au.currentUser&&!au.currentUser.isAnonymous?null:au.signInWithPopup(new firebase.auth.GoogleAuthProvider())})
  .then(function(){b.textContent=t;$('sheet').classList.add('hide');OWHCONTACT.open({app:'Dekho Seekho'})})
  .catch(function(e){b.textContent=t;if(!(e&&/popup-closed|cancelled/.test(e.code||'')))alert('Could not open Contact Us. Check the internet and try again.')})};
+/* ---------- install as its own app (web only; hidden inside the installed app and the Play Store app) ---------- */
+var INS=null;
+function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone||/^android-app:/.test(document.referrer||'')||window.OWH_PLAY}
+function showIns(){var on=!standalone();$('instB').classList.toggle('hide',!on);$('instS').classList.toggle('hide',!on)}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();INS=e;showIns()});
+addEventListener('appinstalled',function(){INS=null;$('instB').classList.add('hide');$('instS').classList.add('hide')});
+function doInstall(){if(INS){INS.prompt();INS.userChoice.then(function(c){if(c&&c.outcome==='accepted'){$('instB').classList.add('hide');$('instS').classList.add('hide')}});INS=null;return}
+ var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ alert(ios?'To install: tap the Share button (⬆) at the bottom, then tap "Add to Home Screen".':'To install: open the browser menu (⋮) at the top right, then tap "Install app" or "Add to Home screen".\n\nTip: open this page in Chrome for the best result.')}
+$('instB').onclick=doInstall;$('instS').onclick=function(){$('sheet').classList.add('hide');doInstall()};
+showIns();
 </script>
 </body></html>

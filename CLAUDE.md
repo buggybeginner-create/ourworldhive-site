@@ -14,3 +14,4 @@
 - **Expense Tracker (expense-tracker.html):** change `var EX_VER='…'` on EVERY edit (e.g. `2026-11-22.2`), same "Update Available" pill.
   Its Android wrapper (android-expense/) is built by .github/workflows/expense-apk.yml when files there change.
 - **Road Racer (road-racer.html):** change `const RR_VER='…'` on EVERY edit (e.g. `2026-12-06.5`), same "Update Available" pill.
+- **CalcPad (calcpad.html):** change `var CP_VER='…'` on EVERY edit (e.g. `2026-12-07.6`) and the "Version …" text in More, same "Update Available" pill.

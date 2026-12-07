@@ -345,18 +345,20 @@ async function dueReconcile(){if(dueReconcile.b||!S.user||!S.loaded||!S.loaded.t
   ops.forEach(o=>{if(o.u){o.u.paid=true;o.u.paidOn=o.paidOn;o.u.paidBy='auto'}else S.dues.push(o.n)});
   tgLog('reconcile: '+ops.length+' bill change(s)');toast(nPaid+' bill'+(nPaid>1?'s':'')+' marked paid, the payment was already in your entries.',5000)}catch(e){}finally{dueReconcile.b=0}}
 /* one card = one bill: older unpaid bills of the same card (same last 4 digits / bank) join the newest bill; their dates and amounts are kept inside it */
+/* one card, one name: a bill that does not carry the card number is matched to the numbered card of the same bank (the only one, or the one with the same bill amount) */
+function cardL4(bank,amt){if(!bank)return'';const b=String(bank).toLowerCase(),set=new Set();accts().forEach(a=>{if(a.kind==='card'&&a.last4&&((a.bank||'')+' '+a.name).toLowerCase().includes(b))set.add(a.last4)});S.dues.forEach(d=>{if(d.type==='card'&&d.last4&&String(d.bank||'').toLowerCase()===b)set.add(d.last4)});if(set.size===1)return[...set][0];if(set.size>1&&amt>0){const m=new Set(S.dues.filter(d=>d.type==='card'&&d.last4&&String(d.bank||'').toLowerCase()===b&&Math.abs((+d.amount||0)-amt)<1).map(d=>d.last4));if(m.size===1)return[...m][0]}return''}
 async function cardDueMerge(){if(cardDueMerge.b||!S.user||!S.loaded||!S.loaded.t||!S.loaded.d||!CL.fs)return;cardDueMerge.b=1;
  try{const C=S.dues.filter(d=>d.type==='card'&&!d.paid&&d.due&&!d.keep),hasL=new Set(C.filter(d=>d.last4).map(d=>d.bank||''));const G={};
-  C.forEach(d=>{const k=d.last4?'L'+d.last4+'|'+(d.bank||''):(d.bank&&!hasL.has(d.bank)?'B'+d.bank:'');if(k)(G[k]=G[k]||[]).push(d)});
-  const dels=[],ups=[];Object.values(G).forEach(g=>{if(g.length<2)return;g.sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);const keep=g[g.length-1],old=g.slice(0,-1),hist=(keep.hist||[]).concat(old.map(o=>({due:o.due,amount:+o.amount||0,title:o.title||''}))).slice(-24);ups.push([keep,hist]);old.forEach(o=>dels.push(o))});
+  C.forEach(d=>{const l4=d.last4||cardL4(d.bank,+d.amount),k=l4?'L'+l4+'|'+(d.bank||''):(d.bank&&!hasL.has(d.bank)?'B'+d.bank:'');if(k){d._l4=l4;(G[k]=G[k]||[]).push(d)}});
+  const dels=[],ups=[];Object.values(G).forEach(g=>{if(g.length<2)return;g.sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);const keep=g[g.length-1],old=g.slice(0,-1),hist=(keep.hist||[]).concat(old.map(o=>({due:o.due,amount:+o.amount||0,title:o.title||''}))).slice(-24);ups.push([keep,hist,keep.last4?'':(keep._l4||'')]);old.forEach(o=>dels.push(o))});
   if(!dels.length)return;
   if(!(await trashPut('due',dels,'older bill of the same card')))return;
-  const b=CL.fs.batch();ups.forEach(u=>b.update(CL.fs.doc(U('dues/'+u[0].id)),{hist:u[1]}));dels.forEach(o=>b.delete(CL.fs.doc(U('dues/'+o.id))));await b.commit();
+  const b=CL.fs.batch();ups.forEach(u=>b.update(CL.fs.doc(U('dues/'+u[0].id)),u[2]?{hist:u[1],last4:u[2]}:{hist:u[1]}));dels.forEach(o=>b.delete(CL.fs.doc(U('dues/'+o.id))));await b.commit();
   tgLog('card merge: '+dels.length+' removed');toast(dels.length+' older card bill'+(dels.length>1?'s':'')+' joined into the latest bill of the same card.',5000)}catch(e){}finally{cardDueMerge.b=0}}
 async function dueNameFix(){if(dueNameFix.b||!S.user||!S.loaded||!S.loaded.t||!S.loaded.d||!CL.fs)return;dueNameFix.b=1;
- try{const cards=accts().filter(a=>a.kind==='card'&&a.last4),fx=s=>String(s||'').replace(/[\w.+-]+@[\w.-]+/g,m=>senderName(m)||'Bill').replace(/\s+/g,' ').trim(),bl=b=>{const L=[...new Set(cards.filter(a=>new RegExp(b,'i').test((a.bank||'')+' '+a.name)).map(a=>a.last4))];return L.length===1?L[0]:''};
+ try{const cards=accts().filter(a=>a.kind==='card'&&a.last4),fx=s=>String(s||'').replace(/[\w.+-]+@[\w.-]+/g,m=>senderName(m)||'Bill').replace(/\s+/g,' ').trim(),bl=(b,m)=>cardL4(b,m);
   const ops=[];S.dues.forEach(d=>{const u={};let ti=d.title||'';if(/@/.test(ti))ti=niceName(fx(ti));
-   if(d.type==='card'&&!d.last4&&d.bank){const l=bl(d.bank);if(l){u.last4=l;ti=niceName(d.bank+' Credit Card ..'+l+' bill')}}
+   if(d.type==='card'&&!d.last4&&d.bank){const l=bl(d.bank,d.paid?0:+d.amount);if(l){u.last4=l;ti=niceName(d.bank+' Credit Card ..'+l+' bill')}}
    if(ti!==d.title)u.title=ti;if(Object.keys(u).length)ops.push(['dues/'+d.id,u])});
   S.tx.forEach(x=>{if(!/@/.test(x.merchant||''))return;const bk=bankOf(String(x.merchant).replace(/[@.]/g,' '));ops.push(['txs/'+x.id,{merchant:x.lab==='Card bill'&&bk?bk+' credit card bill':niceName(fx(x.merchant))}])});
   if(!ops.length)return;const b=CL.fs.batch();ops.slice(0,400).forEach(o=>b.update(CL.fs.doc(U(o[0])),o[1]));await b.commit();tgLog('names fixed on '+ops.length+' bill(s) or entries')}catch(e){}finally{dueNameFix.b=0}}
@@ -561,8 +563,9 @@ function vDues(){const L=S.dues.slice().sort((a,b)=>a.due<b.due?-1:1),op=L.filte
 /* each credit card: its one bill, and its spends listed under it */
 /* Credit cards: every spend sits under its own card number; the bill is matched with the spends of its statement period, like CRED */
 function cardBlock(openK){const C={},key=(l4,b)=>l4||b||'card';
- S.dues.filter(d=>d.type==='card').forEach(d=>{const k=key(d.last4,d.bank)||d.title;C[k]=C[k]||{bank:d.bank,last4:d.last4,tx:[],name:d.title}});
- S.tx.forEach(x=>{if(x.ak!=='card')return;let k=key(x.acct,x.bank);if(!x.acct&&x.bank){const one=Object.values(C).filter(c=>c.last4&&c.bank===x.bank);if(one.length===1)k=one[0].last4}(C[k]=C[k]||{bank:x.bank,last4:x.acct,tx:[]}).tx.push(x);if(!C[k].bank&&x.bank)C[k].bank=x.bank});
+ const numB=new Set(accts().filter(a=>a.kind==='card'&&a.last4).map(a=>String(a.bank||a.name).toLowerCase()).concat(S.dues.filter(d=>d.type==='card'&&d.last4).map(d=>String(d.bank||'').toLowerCase())));
+ S.dues.filter(d=>d.type==='card').forEach(d=>{const l4=d.last4||cardL4(d.bank,d.paid?0:+d.amount);if(!l4&&d.paid&&d.bank&&numB.has(String(d.bank).toLowerCase()))return;const k=key(l4,d.bank)||d.title;C[k]=C[k]||{bank:d.bank,last4:l4,tx:[],name:d.title}});
+ S.tx.forEach(x=>{if(x.ak!=='card')return;let k=key(x.acct,x.bank);if(!x.acct&&x.bank){const l=cardL4(x.bank);if(l)k=l}(C[k]=C[k]||{bank:x.bank,last4:x.acct,tx:[]}).tx.push(x);if(!C[k].bank&&x.bank)C[k].bank=x.bank});
  Object.keys(C).forEach(k=>{C[k].k=k});const L=Object.values(C);if(!L.length)return'';
  const isPay=x=>x.type==='credit'&&(x.lab==='Card bill'||/payment|received|thank|credited to your card|bill ?pay/i.test(x.raw||'')||/cred|payment/i.test(x.merchant||''));
  const sum=a=>a.reduce((t,x)=>t+(+x.amount||0),0),row=x=>`<div class="kv" style="font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmt(x.date)} &middot; ${esc(x.merchant||'Unknown')}</span><span class="${x.type==='credit'?'grn':''}">${x.type==='credit'?'+':''}${inr(x.amount)}</span></div>`;
@@ -626,7 +629,7 @@ function subBlock(){const f=S.subF||'all',td=TODAY(),Y=td.slice(0,4),m=ym(td);le
   ${gs.map(g=>{const c=col(g.n);return`<div class="card" data-a="subopen" data-k="${esc(g.k)}" style="cursor:pointer;border-left:5px solid ${c}"><div style="display:flex;gap:10px;align-items:center"><div class="dot" style="background:${c};flex:none">${esc((g.n||'?').trim().charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${esc(g.n)}</b><br>${line(g)}</div><div style="text-align:right;flex:none"><b>${inr(g.yr)}</b><br><small class="mut">in ${Y}</small><br><small class="mut">&#8250;</small></div></div></div>`}).join('')||(pend.length?'':'<div class="card"><div class="empty">None here.</div></div>')}
   <small class="mut" style="display:block;margin:2px 4px">Tap a subscription to see every payment, the total spent, and to set how it repeats. Put a payment in the "Subscriptions" category and it shows here.</small>`}
 
-function billTotals(){const pd=S.dues.filter(d=>d.paid&&+d.amount>0);const yr=TODAY().slice(0,4),byT={},byN={};pd.forEach(d=>{const t=d.type||'bill',a=+d.amount||0,on=d.paidOn||d.due;byT[t]=byT[t]||[0,0];byT[t][1]+=a;if(on.slice(0,4)===yr)byT[t][0]+=a;const k=d.title;byN[k]=byN[k]||{n:0,t:0,f:on,ty:t};byN[k].n++;byN[k].t+=a;if(on<byN[k].f)byN[k].f=on});
+function billTotals(){const pd=S.dues.filter(d=>d.paid&&+d.amount>0);const yr=TODAY().slice(0,4),byT={},byN={};pd.forEach(d=>{const t=d.type||'bill',a=+d.amount||0,on=d.paidOn||d.due;byT[t]=byT[t]||[0,0];byT[t][1]+=a;if(on.slice(0,4)===yr)byT[t][0]+=a;const k=d.type==='card'&&d.bank?d.bank+' Card'+((l=>l?' ..'+l:'')(d.last4||cardL4(d.bank,d.paid?0:+d.amount))):d.title;byN[k]=byN[k]||{n:0,t:0,f:on,ty:t};byN[k].n++;byN[k].t+=a;if(on<byN[k].f)byN[k].f=on});
  const cards=accts().filter(a=>a.kind==='card'),m=ym(TODAY()),cs=cards.map(a=>{let mo=0,al=0;S.tx.forEach(x=>{if(x.type!=='debit'||acctOfTx(x)!==a.id||isEx(x))return;al+=x.amount;if(ym(x.date)===m)mo+=x.amount});return[a,mo,al,-balOf(a)]});
  const tk=Object.keys(byT),nk=Object.entries(byN).sort((a,b)=>b[1].t-a[1].t).slice(0,30);
  if(!tk.length&&!cs.length)return'<div class="h">Totals so far</div><div class="card"><div class="empty">When you mark bills as paid, the total paid for every bill, subscription and credit card shows here.</div></div>';
@@ -933,7 +936,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)
 boot();
 </script><script>/* content protection note under the Google sign-in button */(function(){var T='© 2026 DukeKrrish. All rights reserved. The design, code and original content of this app may not be copied or republished without permission.',q=0;function put(){q=0;var L=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<L.length;i++){var b=L[i];if(!/(sign in|continue) with google/i.test(b.textContent||'')||!b.offsetParent)continue;var p=b.parentElement;if(!p||(p.nextElementSibling&&p.nextElementSibling.className==='owh-protect')||p.querySelector('.owh-protect'))continue;var d=document.createElement('div');d.className='owh-protect';d.style.cssText='font-size:11px;opacity:.65;text-align:center;margin:10px auto 0;line-height:1.45;max-width:420px;padding:0 8px';d.textContent=T;p.insertAdjacentElement('afterend',d)}}new MutationObserver(function(){if(!q)q=requestAnimationFrame(put)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',put)})()</script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('expense-sw.js',{scope:'./expense-tracker.html'}).catch(function(){});
 /* Update Available: compare this copy with the website (change EX_VER on EVERY edit of expense-tracker.html) */
-var EX_VER='2026-12-07.1';
+var EX_VER='2026-12-07.2';
 (function(){let shown=false,last=0;async function chk(){if(shown||!navigator.onLine||!/^https?:$/.test(location.protocol)||Date.now()-last<60000)return;last=Date.now();
  try{const t=await(await fetch('expense-tracker.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/var EX_VER='([^']+)'/);if(!m||m[1]===EX_VER)return;shown=true;
   const d=document.createElement('div');d.id='exUpd';d.setAttribute('role','status');d.innerHTML='<button type="button" data-u="go">🔄 Update Available · Tap To Update</button><button class="x" type="button" data-u="x" aria-label="Later">✕</button>';

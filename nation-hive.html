@@ -304,6 +304,9 @@ table.rk tr.me td{background:linear-gradient(90deg,#f5b81c22,transparent)}
 .pol{background:linear-gradient(160deg,#1f2b3d,#151d2a);border-radius:14px;transition:transform .15s}
 html.light .pol{background:linear-gradient(160deg,#fff,#f3f6fa)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ib .bd.rk{background:linear-gradient(180deg,#ffd35a,#d98a0b);color:#1d1503;animation:none;font-size:9.5px;min-width:20px}
+.mkh{font-weight:700;font-size:13px;margin:10px 0 2px;color:var(--gold)}
+.card.mk{border-color:#33d1ff55}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&display=swap">
 <style id="fx2">
@@ -384,6 +387,7 @@ table.st td,table.st th{font-size:12px;padding:5px 3px}
     <div id="top1">
       <select id="viewSel" class="nmsel" aria-label="Country"></select>
       <button class="ib" id="bRep" aria-label="Reports">📋<span class="bd" id="repBadge" hidden>0</span></button>
+      <button class="ib" id="bRank" aria-label="Ranks">🏆<span class="bd rk" id="rankBadge">#</span></button>
       <button class="ib" id="bProf" aria-label="Profile">👤</button>
     </div>
     <span id="tDate">—</span>
@@ -405,6 +409,7 @@ table.st td,table.st th{font-size:12px;padding:5px 3px}
     <section class="panel" id="p-army"></section>
     <section class="panel" id="p-science"></section>
     <section class="panel" id="p-ranks"></section>
+    <section class="panel" id="p-market"></section>
     <section class="panel" id="p-reports"></section>
     <section class="panel" id="p-profile"></section>
   </main>
@@ -416,7 +421,7 @@ table.st td,table.st th{font-size:12px;padding:5px 3px}
     <button class="tab" data-p="trade"><span class="ti">🤝</span><span class="tl">Trade</span></button>
     <button class="tab" data-p="army"><span class="ti">⚔️</span><span class="tl">Army</span></button>
     <button class="tab" data-p="science"><span class="ti">🔬</span><span class="tl">Science</span></button>
-    <button class="tab" data-p="ranks"><span class="ti">🏆</span><span class="tl">Ranks</span></button>
+    <button class="tab" data-p="market"><span class="ti">🏪</span><span class="tl">Market</span></button>
   </nav>
 </div>
 
@@ -671,6 +676,14 @@ Object.assign(HI,{
 "Odisha":"ओडिशा","Telangana":"तेलंगाना","Kerala":"केरल","Jharkhand":"झारखंड","Assam":"असम","Punjab":"पंजाब","Chhattisgarh":"छत्तीसगढ़","Haryana":"हरियाणा","Delhi":"दिल्ली","Jammu & Kashmir":"जम्मू और कश्मीर","Uttarakhand":"उत्तराखंड",
 "Himachal Pradesh":"हिमाचल प्रदेश","Tripura":"त्रिपुरा","Meghalaya":"मेघालय","Manipur":"मणिपुर","Nagaland":"नागालैंड","Goa":"गोवा","Arunachal Pradesh":"अरुणाचल प्रदेश","Puducherry":"पुडुचेरी","Mizoram":"मिज़ोरम","Chandigarh":"चंडीगढ़","Sikkim":"सिक्किम","Ladakh":"लद्दाख"
 });
+Object.assign(HI,{"Market":"बाज़ार","World Market":"विश्व बाज़ार","Export":"निर्यात","Import":"आयात","You":"आप","Profit":"लाभ","Saving":"बचत","Running":"चालू","All":"सब","Sellers":"विक्रेता","Buyers":"खरीदार","Sells":"बेचता है","Needs":"चाहिए",
+"A contract with them is already running":"उनके साथ अनुबंध पहले से चल रहा है","{side} Contract With {country}":"{country} के साथ {side} अनुबंध","📦 {side} Contract With {country}":"📦 {country} के साथ {side} अनुबंध","{item}: {v} a month for 12 months.":"{item}: 12 महीने तक हर महीने {v}।",
+"Your state companies earn a 12% margin on every shipment, and relations improve.":"हर खेप पर आपकी सरकारी कंपनियाँ 12% कमाती हैं और संबंध सुधरते हैं।","Supply is guaranteed: no shortage even if you are poor, and prices stay calmer.":"आपूर्ति पक्की: गरीब होने पर भी कमी नहीं, और कीमतें शांत रहती हैं।",
+"📦 Contract Ended":"📦 अनुबंध ख़त्म","{item} contract with {country} has ended. Sign a new one in 🏪 Market.":"{country} के साथ {item} अनुबंध ख़त्म हुआ। 🏪 बाज़ार में नया करें।","📦 Contract Broken":"📦 अनुबंध टूटा",
+"You no longer have enough {item} to sell to {country}. Relations fell.":"{country} को बेचने के लिए अब पर्याप्त {item} नहीं है। संबंध गिरे।",
+"See what every country sells and needs. Sign 12-month contracts: selling earns profit for the treasury, buying guarantees supply.":"देखें हर देश क्या बेचता है और उसे क्या चाहिए। 12 महीने के अनुबंध करें: बेचने से खज़ाने को लाभ, खरीदने से पक्की आपूर्ति।",
+"What You Can Sell":"आप क्या बेच सकते हैं","What You Need":"आपको क्या चाहिए","You have no surplus to sell. Build farms, factories or power to produce more.":"बेचने को कुछ अतिरिक्त नहीं। ज़्यादा उत्पादन के लिए खेत, फ़ैक्टरी या बिजली बनाएँ।",
+"Your Contracts":"आपके अनुबंध","World Trade Board":"विश्व व्यापार बोर्ड","You have {v} extra a month":"आपके पास हर महीने {v} अतिरिक्त","You are short {v} a month":"आपको हर महीने {v} कम","Needs {v}/month":"{v}/महीना चाहिए","Sells {v}/month":"{v}/महीना बेचता है"});
 /* =====================================================================
    v3 — gold, banks, war coalitions, proposals, states, advisors, charts
    ===================================================================== */
@@ -944,8 +957,8 @@ function goldCard(e){const g=e.gold||0,pl=e.goldPledged||0;const h=S.gph||[];con
    ${sl(T("Gold Price"),money(S.gp)+"/t "+`<span class="${ch>=0?"up":"dn"}">${ch>=0?"▲":"▼"} ${pct(Math.abs(ch),1)}</span>`)}${sl(T("Value"),money(g*S.gp))}${pl?sl("🔒 "+T("Pledged For Loans"),fmt(pl,1)+" t"):""}${sl("⛏️ "+T("Mines / Year"),fmt(mine,0)+" t")}
    <div class="mu" style="font-size:11.5px;margin:4px 0">${T("Gold calms prices, raises your credit rating and can back a cheap loan. Buy when cheap, sell in a crisis.")}</div>
    <div class="row wrap"><button class="btn sm" data-gb="10">${T("Buy")} 10 t</button><button class="btn sm" data-gb="50">${T("Buy")} 50 t</button><button class="btn sm gh" data-gs="10">${T("Sell")} 10 t</button><button class="btn sm gh" data-gs="50">${T("Sell")} 50 t</button><button class="btn sm bl" data-gl="1">🏦 ${T("Gold Loan")}</button></div></div>`;}
-function bindGold(el,e){el.querySelectorAll("[data-gb]").forEach(b=>b.onclick=()=>{if(!canAct())return;const n=+b.dataset.gb,c=n*S.gp*1.01;if(e.treasury<c)return toast(T("Not enough money in the treasury"));e.treasury-=c;e.gold=(e.gold||0)+n;save();renderTrade();renderTop();toast("🥇 +"+n+" t");});
-  el.querySelectorAll("[data-gs]").forEach(b=>b.onclick=()=>{if(!canAct())return;const n=+b.dataset.gs;if((e.gold||0)-(e.goldPledged||0)<n)return toast(T("Not enough free gold"));e.gold-=n;e.treasury+=n*S.gp*0.99;save();renderTrade();renderTop();toast("💰 +"+money(n*S.gp*0.99));});
+function bindGold(el,e){el.querySelectorAll("[data-gb]").forEach(b=>b.onclick=()=>{if(!canAct())return;const n=+b.dataset.gb,c=n*S.gp*1.01;if(e.treasury<c)return toast(T("Not enough money in the treasury"));e.treasury-=c;e.gold=(e.gold||0)+n;save();renderTab();renderTop();toast("🥇 +"+n+" t");});
+  el.querySelectorAll("[data-gs]").forEach(b=>b.onclick=()=>{if(!canAct())return;const n=+b.dataset.gs;if((e.gold||0)-(e.goldPledged||0)<n)return toast(T("Not enough free gold"));e.gold-=n;e.treasury+=n*S.gp*0.99;save();renderTab();renderTop();toast("💰 +"+money(n*S.gp*0.99));});
   el.querySelectorAll("[data-gl]").forEach(b=>b.onclick=()=>bankSheet());}
 
 /* ---------- proposals inbox ---------- */
@@ -973,6 +986,77 @@ function bindOcc(el,c,e){const gv=$("#ocGov");if(!gv)return;
 /* header chips */
 function bindChips(){$("#chips").addEventListener("click",ev=>{const ch=ev.target.closest(".chip");if(!ch||!S)return;const i=[...ch.parentNode.children].indexOf(ch);
   if(i===0)statesSheet();else if(i===1)financeSheet();else if(i===2)gdpSheet();else if(i===3)approvalSheet();else if(i===4)switchTab("ranks");});}
+/* =====================================================================
+   v4 — World Market: who sells what, who needs what, export/import contracts
+   ===================================================================== */
+const GOODS=[["f","🌾","Food","fv"],["e","🛢️","Fuel (Oil, Gas, Coal)","ev"],["g","🏭","Factory Goods","gv"]];
+function trOf(c){if(!c._tr){const e=S.empires[c.owner];if(e)c._tr=trade(c,e);}return c._tr||{fv:0,ev:0,gv:0,X:0,M:0,B:0};}
+/* all countries by what they have to sell (+) and what they need (−), $B per month */
+function marketBook(){const pe=P();const rows=[];
+  Object.values(S.countries).forEach(c=>{const e=S.empires[c.owner];if(!e||!e.alive)return;const t=trOf(c);rows.push({c,e,mine:e.id===pe.id,f:t.fv,e2:t.ev,g:t.gv});});return rows;}
+function val(r,k){return k==="f"?r.f:k==="e"?r.e2:r.g;}
+function myBal(k){const pe=P();let s=0;owned(pe).forEach(c=>{const t=trOf(c);s+=k==="f"?t.fv:k==="e"?t.ev:t.gv;});return s;}
+function contracts(){return (S.contracts=S.contracts||[]).filter(x=>x.until>S.month);}
+function hasBuy(k){return contracts().some(x=>x.side==="buy"&&x.k===k);}
+function contractChance(id){const pe=P();const r=S.rel[id]||0;const d=S.dip;if(d.sanc[id]||S.wars.some(w=>w.active&&((w.att===pe.id&&w.target===id)||(w.def===pe.id&&S.empires[w.att]&&S.empires[w.att].iso===id))))return 0;
+  return clamp(0.35+r/80+(d.deal[id]?0.25:0)+(eff(pe,"for")-1)*0.6,0.05,0.95);}
+function offerContract(id,k,side,value){if(!canAct())return;const c=S.countries[id];const g=GOODS.find(x=>x[0]===k);
+  if(contracts().some(x=>x.id===id&&x.k===k&&x.side===side))return toast(T("A contract with them is already running"));
+  const ch=contractChance(id);const ok=rnd()<ch;
+  if(ok){S.contracts.push({id,k,side,value,until:S.month+12,start:S.month});S.rel[id]=clamp((S.rel[id]||0)+3,-100,100);
+    report("good","📦 {side} Contract With {country}","{item}: {v} a month for 12 months.",{side:side==="sell"?"{md:Export}":"{md:Import}",country:c.name,item:"{md:"+g[2]+"}",v:money(value)},"good");queueSound("good");}
+  else{S.rel[id]=clamp((S.rel[id]||0)-1,-100,100);queueSound("alert");}
+  flushSound();save();
+  sheet(`<div style="text-align:center;padding:8px 0"><div class="resp ${ok?"ok":"no"}">${ok?"✅":"❌"}</div><h3 style="justify-content:center">${ok?T("{c} Accepted!",{c:esc(c.name)}):T("{c} Rejected",{c:esc(c.name)})}</h3>
+   <div class="sub">${g[1]} ${T(g[2])} · ${side==="sell"?T("Export"):T("Import")} · ${money(value)}/${T("month")}</div>
+   <div class="help">${ok?(side==="sell"?T("Your state companies earn a 12% margin on every shipment, and relations improve."):T("Supply is guaranteed: no shortage even if you are poor, and prices stay calmer.")):(S.rel[id]<0?T("Relations are too low ({r}). They want about {n}.",{r:Math.round(S.rel[id]),n:20}):T("They want better terms. Send aid or try again later."))}</div>
+   <button class="btn w" id="rsOk">${T("OK")}</button></div>`);$("#rsOk").onclick=()=>{closeSheet();renderTab();};}
+function contractsTick(){const pe=P();if(!pe||!pe.alive)return;let earn=0,save0=0;const keep=[];
+  (S.contracts||[]).forEach(x=>{if(x.until<=S.month){report("info","📦 Contract Ended","{item} contract with {country} has ended. Sign a new one in 🏪 Market.",{item:"{md:"+GOODS.find(g=>g[0]===x.k)[2]+"}",country:cname(x.id)});return;}
+    const c=S.countries[x.id];if(!c||c.owner===pe.id){return;}
+    if(x.side==="sell"){if(myBal(x.k)<x.value*0.4){S.rel[x.id]=clamp((S.rel[x.id]||0)-6,-100,100);report("money","📦 Contract Broken","You no longer have enough {item} to sell to {country}. Relations fell.",{item:"{md:"+GOODS.find(g=>g[0]===x.k)[2]+"}",country:c.name},"alert");return;}
+      earn+=x.value*0.12;}else save0+=x.value*0.1;
+    S.rel[x.id]=clamp((S.rel[x.id]||0)+0.15,-100,100);keep.push(x);});
+  S.contracts=keep;pe.treasury+=earn;pe._cEarn=earn;pe._cSave=save0;}
+function pxTrack(){S.pxh=S.pxh||{f:[],e:[],g:[]};["f","e","g"].forEach(k=>{S.pxh[k].push(+S.px[k].toFixed(3));if(S.pxh[k].length>60)S.pxh[k].shift();});}
+
+let MK_Q="",MK_F="all";
+function renderMarket(){const pe=P();const el=$("#p-market");if(!pe.alive){el.innerHTML="";return;}
+  const book=marketBook();const others=book.filter(r=>!r.mine);const d=S.dip;
+  const board=GOODS.map(g=>{const k=g[0];const sellers=others.filter(r=>val(r,k)>0).sort((a,b)=>val(b,k)-val(a,k)).slice(0,3);const buyers=others.filter(r=>val(r,k)<0).sort((a,b)=>val(a,k)-val(b,k)).slice(0,3);
+    const mb=myBal(k);const px=S.px[k];const h=(S.pxh&&S.pxh[k])||[];
+    return `<div class="card mk"><h3><span class="h3l">${g[1]} ${T(g[2])}</span><b class="${px>=1?"up":"dn"}">${px>=1?"▲":"▼"} ${Math.round(px*100)}</b></h3>
+     ${chart(h,k==="f"?"#4fc38a":k==="e"?"#e2604a":"#33d1ff",v=>Math.round(v*100))}
+     ${sl(T("You"),mb>=0?`<span class="up">${T("Surplus")} ${money(mb)}</span>`:`<span class="dn">${T("Shortage")} ${money(-mb)}</span>`)}
+     ${sl("📤 "+T("Top Sellers"),sellers.map(r=>esc(r.c.name)).join(", ")||"—")}${sl("📥 "+T("Top Buyers"),buyers.map(r=>esc(r.c.name)).join(", ")||"—")}</div>`;}).join("");
+  const opp=side=>GOODS.map(g=>{const k=g[0];const mb=myBal(k);if(side==="sell"?mb<=0:mb>=0)return "";
+    const list=others.filter(r=>side==="sell"?val(r,k)<0:val(r,k)>0).map(r=>({r,need:Math.abs(val(r,k)),rel:S.rel[r.c.id]||0})).sort((a,b)=>b.need*(1+b.rel/100)*(d.deal[b.r.c.id]?1.5:1)-a.need*(1+a.rel/100)*(d.deal[a.r.c.id]?1.5:1)).slice(0,5);
+    return `<div class="mkh">${g[1]} ${T(g[2])} · ${side==="sell"?T("You have {v} extra a month",{v:money(mb)}):T("You are short {v} a month",{v:money(-mb)})}</div>`+list.map(x=>{const v=Math.min(Math.abs(mb),x.need)*0.5;const ch=contractChance(x.r.c.id);const run=contracts().some(y=>y.id===x.r.c.id&&y.k===k&&y.side===side);
+      return `<div class="item"><div class="ic">${x.r.c.id===pe.iso?"🏛️":"🌐"}</div><div class="tx"><b>${esc(x.r.c.name)}${d.deal[x.r.c.id]?" 🤝":""}</b><small>${side==="sell"?T("Needs {v}/month",{v:money(x.need)}):T("Sells {v}/month",{v:money(x.need)})} · ${relBar(x.rel)}</small></div>
+       ${run?`<span class="pill g">${T("Running")}</span>`:`<button class="btn sm ${side==="sell"?"gr":"bl"}" data-ct="${x.r.c.id}" data-k="${k}" data-sd="${side}" data-v="${v}" ${ch<=0?"disabled":""}>${side==="sell"?T("Sell"):T("Buy")} ${money(v)} · ${pct(ch)}</button>`}</div>`;}).join("");}).join("");
+  const sellH=opp("sell"),buyH=opp("buy");
+  const q=MK_Q.toLowerCase();const rows=others.filter(r=>!q||r.c.name.toLowerCase().includes(q)).filter(r=>MK_F==="all"||(MK_F==="sell"?GOODS.some(g=>val(r,g[0])>0):GOODS.some(g=>val(r,g[0])<0)))
+    .sort((a,b)=>(Math.abs(b.f)+Math.abs(b.e2)+Math.abs(b.g))-(Math.abs(a.f)+Math.abs(a.e2)+Math.abs(a.g))).slice(0,40);
+  const cts=contracts();
+  el.innerHTML=`<h2 class="sec"><span>${T("World Market")}</span><span class="pill ${(pe._X||0)-(pe._M||0)>=0?"g":"r"}">${T("Balance")} ${money((pe._X||0)-(pe._M||0))}</span></h2>
+  <div class="help">${T("See what every country sells and needs. Sign 12-month contracts: selling earns profit for the treasury, buying guarantees supply.")}</div>
+  <div class="grid g3">${board}${goldCard(pe)}</div>
+  <div class="grid">
+   <div class="card"><h3><span class="h3l">📤 ${T("What You Can Sell")}</span></h3>${sellH||`<div class="mu" style="font-size:13px">${T("You have no surplus to sell. Build farms, factories or power to produce more.")}</div>`}</div>
+   <div class="card"><h3><span class="h3l">📥 ${T("What You Need")}</span></h3>${buyH||`<div class="mu" style="font-size:13px">${T("You need no imports.")}</div>`}</div>
+  </div>
+  ${cts.length?`<div class="card"><h3><span class="h3l">📦 ${T("Your Contracts")}</span><span class="pill">${cts.length}</span></h3>${cts.map(x=>{const g=GOODS.find(y=>y[0]===x.k);return `<div class="item"><div class="ic">${g[1]}</div><div class="tx"><b>${x.side==="sell"?T("Export"):T("Import")} · ${esc(cname(x.id))}</b><small>${money(x.value)}/${T("month")} · ${x.side==="sell"?T("Profit")+" "+money(x.value*0.12):T("Saving")+" "+money(x.value*0.1)} · ${T("{n} months left",{n:x.until-S.month})}</small><div class="qbar"><i style="width:${(S.month-x.start)/12*100}%"></i></div></div></div>`;}).join("")}</div>`:""}
+  <div class="card"><h3><span class="h3l">🌐 ${T("World Trade Board")}</span></h3>
+   <input type="text" id="mkQ" placeholder="🔍 ${T("Search country")}" value="${esc(MK_Q)}" style="margin-bottom:6px">
+   <div class="chips2" style="margin-bottom:6px">${[["all","All"],["sell","Sellers"],["buy","Buyers"]].map(x=>`<button data-mf="${x[0]}" class="${MK_F===x[0]?"on":""}">${T(x[1])}</button>`).join("")}</div>
+   ${rows.map(r=>{const sells=GOODS.filter(g=>val(r,g[0])>0).map(g=>g[1]).join(" ")||"—",needs=GOODS.filter(g=>val(r,g[0])<0).map(g=>g[1]).join(" ")||"—";
+     return `<div class="item" data-go="${r.c.id}" style="cursor:pointer"><div class="tx"><b>${esc(r.c.name)}${d.deal[r.c.id]?" 🤝":""}</b><small>📤 ${T("Sells")}: <span class="up">${sells}</span> · 📥 ${T("Needs")}: <span class="dn">${needs}</span></small></div>${relBar(S.rel[r.c.id]||0)}</div>`;}).join("")}
+  </div>`;
+  el.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>offerContract(b.dataset.ct,b.dataset.k,b.dataset.sd,+b.dataset.v));
+  el.querySelectorAll("[data-mf]").forEach(b=>b.onclick=()=>{MK_F=b.dataset.mf;renderMarket();decorate(el);});
+  const qi=$("#mkQ");qi.oninput=()=>{MK_Q=qi.value;clearTimeout(qi._t);qi._t=setTimeout(()=>{renderMarket();decorate(el);const n=$("#mkQ");n.focus();n.setSelectionRange(n.value.length,n.value.length);},350);};
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SEL=b.dataset.go;switchTab("world");});
+  bindGold(el,pe);}
 /* =====================================================================
    NATION HIVE — v2 (single player vs AI nations, saved on this phone)
    1 real day = 1 game year (1 game month = 2 real hours)
@@ -1352,17 +1436,17 @@ function calcCountry(c,e,noF){
   const heaF=(F.hea==null?1:F.hea)*(noF?1:eff(e,"hea"));
   const hIdx=clamp((0.55*docIdx+0.45*bedIdx)*(0.6+0.4*Math.min(1.2,heaF)),0.03,1.4);
   const coalCap=c.coal*1.5e6,cleanCap=c.solar*0.5e6+c.nuke*4e6;
-  const fuelR=c.coal>0?Math.min(1,(c.fuel+Math.max(0,c.coal-c.fuel)*clamp(c.gdppc/2500,0.4,1))/c.coal):1;
+  const fuelR=c.coal>0?Math.min(1,(c.fuel+Math.max(0,c.coal-c.fuel)*(e.player&&S.contracts&&hasBuy("e")?1:clamp(c.gdppc/2500,0.4,1)))/c.coal):1;
   const powCap=(coalCap*fuelR+cleanCap)*powMult(e);
   const demand=c.pop*Math.sqrt(c.gdppc/(c.g0||c.gdppc));
   const powerR=powCap/Math.max(1,demand);
   const food0=c.farms*10000*foodMult(e,c,(F.agri==null?1:F.agri)*(noF?1:eff(e,"agri")))/c.pop;
-  const cov=clamp(c.gdppc/3000,0.3,1);const food=food0<1?food0+(1-food0)*cov:food0;
+  const cov=e.player&&S.contracts&&hasBuy("f")?1:clamp(c.gdppc/3000,0.3,1);const food=food0<1?food0+(1-food0)*cov:food0;
   const engIdx=Math.min(2,c.engineers/(c.pop*0.006));
   return {children,seats,students,tRatio,enroll,beds,docIdx,bedIdx,hIdx,powerR,fuelR,food,food0,engIdx,teachNeed:students/30};}
 let WAVG=10000;
 function monthTick(){
-  S.month++;const newYear=S.month%12===0;marketTick();
+  S.month++;const newYear=S.month%12===0;marketTick();pxTrack();
   const emps=Object.values(S.empires).filter(e=>e.alive);
   {let s=0,n=0;for(const id in S.countries){s+=S.countries[id].gdppc;n++;}WAVG=s/Math.max(1,n);}
   /* empire budgets */
@@ -1386,7 +1470,7 @@ function monthTick(){
   emps.forEach(e=>{const cs=owned(e);if(!cs.length)return;const gdp=e._gdp||1;const pl=e._pl;
     let food=0,pop=0,tb=0,tb0=0;cs.forEach(c=>{const m=c._m;food+=(m?m.food:1)*c.pop;pop+=c.pop;tb+=(c._tr?c._tr.B:0);tb0+=(c.tb0||0)*c.pop*c.gdppc/1e9/12;});food/=Math.max(1,pop);
     const wars=S.wars.filter(w=>w.active&&(w.att===e.id||w.def===e.id)).length;
-    const tgt=0.04+0.45*(pl.deficit*12/gdp)+0.03*Math.max(0,pl.dr-0.8)+0.12*Math.max(0,1-food)+0.015*wars-0.25*((tb-tb0)*12/gdp)-0.02*(e.tax>0.3?1:0)-0.015*Math.min(1,(e.gold||0)*(S.gp||0.09)/(gdp*0.05));
+    const tgt=0.04+0.45*(pl.deficit*12/gdp)+0.03*Math.max(0,pl.dr-0.8)+0.12*Math.max(0,1-food)+0.015*wars-0.25*((tb-tb0)*12/gdp)-0.02*(e.tax>0.3?1:0)-0.015*Math.min(1,(e.gold||0)*(S.gp||0.09)/(gdp*0.05))-(e.player&&S.contracts?0.005*contracts().filter(x=>x.side==="buy").length:0);
     e.infl=clamp(e.infl+(clamp(tgt,-0.02,0.6)-e.infl)/8,-0.02,0.6);
     if(e.player)approvalTick(e,cs);});
   Object.values(S.countries).forEach(c=>{if(!c.build.length)return;const left=[];c.build.forEach(b=>{if(S.month>=b.done){applyBuild(c,b);}else left.push(b);});c.build=left;});
@@ -1394,7 +1478,7 @@ function monthTick(){
   emps.forEach(e=>armyTick(e));
   warsTick();
   emps.forEach(e=>{if((!e.player||S.opposition)&&e.alive)aiTick(e);});
-  eventsTick();diplomacyTick();inboxTick();
+  eventsTick();diplomacyTick();inboxTick();contractsTick();
   const pe=P();
   if(pe&&pe.alive){
     if(newYear){nominate(pe);brainDrainReport(pe);
@@ -1740,7 +1824,7 @@ function sgn(x,d){return (x>=0?"+":"")+(x*100).toFixed(d==null?1:d)+"%";}
 function stars(v){const f=Math.round(clamp(v,0,10)/2);return "★".repeat(f)+"☆".repeat(5-f);}
 function postName(k){const p=POSTS.find(x=>x[0]===k);return p?T(p[2]):k;}
 function applyLang(){document.documentElement.lang=LANG==="hi"?"hi":"en";
-  document.querySelectorAll(".tab").forEach(b=>{const k=b.dataset.p;b.querySelector(".tl").textContent=T({nation:"Nation",cabinet:"Cabinet",build:"Build",world:"World",trade:"Trade",army:"Army",science:"Science",ranks:"Ranks"}[k]);});
+  document.querySelectorAll(".tab").forEach(b=>{const k=b.dataset.p;b.querySelector(".tl").textContent=T({nation:"Nation",cabinet:"Cabinet",build:"Build",world:"World",trade:"Trade",army:"Army",science:"Science",ranks:"Ranks",market:"Market"}[k]);});
   $("#wTitle").textContent=T("World Map");}
 
 function renderTop(){const e=P();if(!e)return;const cs=owned(e);
@@ -1760,6 +1844,7 @@ function renderTop(){const e=P();if(!e)return;const cs=owned(e);
   else if(S.opposition){bn.hidden=false;bn.textContent=T("🗳️ You are in opposition. The {oppo} runs the country. Next election: {d}",{oppo:e.oppo,d:gdate(S.elec.next)});}
   else if(e.byear<gyear(S.month)){bn.hidden=false;bn.textContent=T("📜 Budget {y} not passed — open Cabinet and press Activate Budget",{y:gyear(S.month)});}
   else bn.hidden=true;
+  $("#rankBadge").textContent="#"+(e._rank||"—");
   const b=$("#repBadge");if(S.unread>0){b.hidden=false;b.textContent=S.unread>9?"9+":S.unread;}else b.hidden=true;}
 $("#viewSel").onchange=e=>{S.view=e.target.value;save();renderTab();renderTop();};
 
@@ -2001,7 +2086,6 @@ function renderTrade(){const e=P();const el=$("#p-trade");const cs=owned(e);if(!
   el.innerHTML=`<h2 class="sec"><span>${T("Trade & Diplomacy")}</span><span class="pill ${X-M>=0?"g":"r"}">${T("Balance")} ${money(X-M)}</span></h2>
   ${inboxCard()}
   <div class="grid">
-   ${goldCard(e)}
    <div class="card"><h3><span class="h3l">🚢 ${T("Market")}</span><span class="mu" style="font-size:12px">${T("per month")}</span></h3>
     ${sl("📤 "+T("Exports"),money(X),"up")}${sl("📥 "+T("Imports"),money(M),"dn")}${sl("⚖️ "+T("Trade Balance"),money(X-M),X-M>=0?"up":"dn")}${sl("🧾 "+T("Tariff Income"),money(tar))}${sl("💰 "+T("Trade Profit To Treasury"),money(e._tp!=null?e._tp:X*0.06),"up")}
     <div class="rng" style="margin-top:6px"><span>🧾 ${T("Import Tariff")}</span><input type="range" min="0" max="40" value="${Math.round(e.tariff*100)}" id="tarR"><span class="v">${Math.round(e.tariff*100)}%</span></div>
@@ -2059,12 +2143,13 @@ function renderScience(){const e=P();const el=$("#p-science");const rp=e._rp||0;
 /* ---------- RANKS ---------- */
 function renderRanks(){const e=P();const el=$("#p-ranks");const arr=Object.values(S.empires).filter(x=>x.alive&&owned(x).length).sort((a,b)=>(a._rank||999)-(b._rank||999));
   const top=arr.slice(0,25);if(!top.includes(e)&&e.alive)top.push(e);
-  el.innerHTML=`<h2 class="sec"><span>${T("World Ranking")}</span><span class="pill y">${T("You: #{r} of {n}",{r:e._rank||"—",n:S._rankN||arr.length})}</span></h2>
+  el.innerHTML=`<h2 class="sec"><span>${T("World Ranking")}</span><button class="btn sm gh" id="rkBack">← ${T("Back")}</button></h2><h2 class="sec"><span></span><span class="pill y">${T("You: #{r} of {n}",{r:e._rank||"—",n:S._rankN||arr.length})}</span></h2>
   <div class="card" style="overflow-x:auto"><table class="rk"><tr><th>#</th><th>${T("Leader · Nation")}</th><th>${T("Lands")}</th><th>${T("People")}</th><th>GDP</th><th>${T("Score")}</th></tr>
    ${top.map(x=>{const cs=owned(x);const pop=cs.reduce((a,c)=>a+c.pop,0),gdp=cs.reduce((a,c)=>a+c.pop*c.gdppc/1e9,0);return `<tr class="${x===e?"me":""}"><td>${x._rank}</td><td><span class="dot" style="background:${x.color}"></span>${esc(x.leader)}<br><small class="mu">${esc((S.countries[x.iso]||cs[0]).name)}</small></td><td>${cs.length}</td><td>${fmt(pop)}</td><td>${money(gdp)}</td><td>${fmt(x._score)}</td></tr>`;}).join("")}</table></div>
   <div class="card"><h3><span class="h3l">🏅 ${T("Medals")}</span><span class="pill">${Object.keys(S.medals).length}/${MEDALS.length}</span></h3>
    ${MEDALS.map(m=>`<div class="medal ${S.medals[m[0]]?"got":""}"><div class="m">${S.medals[m[0]]?m[1]:"🔒"}</div><div><b>${T(m[2])}</b><div class="mu" style="font-size:12px">${T(m[3])}</div></div></div>`).join("")}</div>
-  <div class="help">${T("Score = population + GDP + literacy + countries + technology + military. Stage 2: real players, clans and online ranking.")}</div>`;}
+  <div class="help">${T("Score = population + GDP + literacy + countries + technology + military. Stage 2: real players, clans and online ranking.")}</div>`;
+  $("#rkBack").onclick=()=>switchTab(LAST_MAIN);}
 
 /* ---------- REPORTS ---------- */
 function repText(r){if(r.k)return {t:tp(r.k,r.p),d:tp(r.b,r.p)};return {t:r.title||"",d:r.body||""};}
@@ -2112,7 +2197,7 @@ function titleCase(s){return s.split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.s
 function setTheme(t){document.documentElement.classList.toggle("light",t==="light");try{localStorage.setItem(THEME_KEY,t);}catch(e){}const m=document.querySelector("meta[name=theme-color]");if(m)m.content=t==="light"?"#eef2f6":"#10151c";if(CUR_TAB==="profile"&&S)renderProfile();}
 
 /* ---------- tabs + swipe ---------- */
-const TABS=["nation","cabinet","build","world","trade","army","science","ranks"];let LAST_MAIN="nation";
+const TABS=["nation","cabinet","build","world","trade","army","science","market"];let LAST_MAIN="nation";
 function switchTab(t){CUR_TAB=t;if(TABS.includes(t))LAST_MAIN=t;
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.p===t));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+t));
@@ -2120,11 +2205,12 @@ function switchTab(t){CUR_TAB=t;if(TABS.includes(t))LAST_MAIN=t;
 function renderTab(){if(!S)return;_renderTab();decorate($("#p-"+CUR_TAB));}
 function _renderTab(){const t=CUR_TAB;
   if(t==="nation")renderNation();else if(t==="cabinet")renderCabinet();else if(t==="build")renderBuild();else if(t==="world"){initMap();colorMap();renderSel();}
-  else if(t==="trade")renderTrade();else if(t==="army")renderArmy();else if(t==="science")renderScience();else if(t==="ranks")renderRanks();else if(t==="reports")renderReports();else if(t==="profile")renderProfile();}
+  else if(t==="trade")renderTrade();else if(t==="army")renderArmy();else if(t==="science")renderScience();else if(t==="ranks")renderRanks();else if(t==="market")renderMarket();else if(t==="reports")renderReports();else if(t==="profile")renderProfile();}
 function renderAll(){renderTop();renderTab();}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.p));
 $("#bRep").onclick=()=>switchTab(CUR_TAB==="reports"?LAST_MAIN:"reports");
 $("#bProf").onclick=()=>switchTab(CUR_TAB==="profile"?LAST_MAIN:"profile");
+$("#bRank").onclick=()=>switchTab(CUR_TAB==="ranks"?LAST_MAIN:"ranks");
 (function swipe(){let x0=0,y0=0,t0=0,ok=false;const m=$("#main");
   m.addEventListener("touchstart",e=>{const t=e.target;ok=!(t.closest("#mapwrap")||t.closest("input[type=range]")||t.closest("table")||t.closest(".chips2")||e.touches.length>1);if(!ok)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=now();},{passive:true});
   m.addEventListener("touchend",e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6||now()-t0>700)return;

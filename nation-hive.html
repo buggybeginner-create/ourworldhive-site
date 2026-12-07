@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noai, noimageai"><meta name="ai-use" content="no-training, no-scraping without written approval">
+<meta charset="utf-8"><script src="owh-pwa.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="owh-loader.js" data-owh="hive" data-wait="1"></script>
+<meta name="theme-color" content="#10151c">
+<meta name="description" content="Nation Hive — real world map strategy. Pick a country, appoint ministers, grow population, educate scientists and doctors, research technology and conquer the world.">
+<title>Nation Hive</title>
+<style>
+:root{
+  --bg:#10151c; --panel:#18202a; --panel2:#1f2935; --line:#2e3a48;
+  --fg:#e9eef4; --muted:#97a4b4; --faint:#66727f;
+  --gold:#f5b81c; --golddim:#7a5c12; --green:#4fc38a; --red:#e2604a; --blue:#58a6e8; --violet:#9d84e8; --teal:#33c2b3;
+  --sea:#0c1a28; --land:#2a3442; --r:12px; color-scheme:dark;
+}
+html.light{--bg:#eef2f6;--panel:#ffffff;--panel2:#f3f6f9;--line:#d6dde5;--fg:#16202b;--muted:#566474;--faint:#8b97a5;--golddim:#e8cf8c;--sea:#cfe3f3;--land:#c9d2dc;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:"Rajdhani","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+#app{display:flex;flex-direction:column;height:100%;max-width:1100px;margin:0 auto}
+#top{flex:0 0 auto;background:var(--panel);border-bottom:1px solid var(--line);padding:8px max(10px,env(safe-area-inset-left,0px)) 7px max(10px,env(safe-area-inset-right,0px))}
+#top1{display:flex;align-items:center;gap:8px;margin-bottom:2px;padding-right:38px}
+body:has(#owhsi:not([hidden])) #top1{padding-right:132px}
+#tDate{display:block;font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px}
+#top1 .nm{font-weight:700;font-size:16px;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.ib{background:var(--panel2);border:1px solid var(--line);border-radius:9px;width:34px;height:30px;font-size:15px;position:relative;flex:0 0 auto}
+.ib .bd{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:9px;min-width:15px;height:15px;line-height:15px;padding:0 3px}
+#chips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px 4px;text-align:center;min-width:0}
+.chip .k{font-size:10px;color:var(--muted);white-space:nowrap}
+.chip .v{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#viewbar{display:flex;align-items:center;gap:6px;margin-top:6px}
+#viewbar select{flex:1;min-width:0}
+select,input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:7px 9px;font-family:inherit;font-size:14px}
+input[type=text]{width:100%}
+#main{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:12px max(12px,env(safe-area-inset-left,0px)) 16px max(12px,env(safe-area-inset-right,0px))}
+.panel{display:none}.panel.on{display:block}
+#p-world.on{display:flex;flex-direction:column;min-height:100%}
+h2.sec{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:2px 0 9px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:760px){.grid{grid-template-columns:1fr 1fr}#main{padding:16px 18px}}
+@media (min-width:1020px){.grid.g3{grid-template-columns:1fr 1fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:10px}
+.grid>.card{margin-bottom:0}
+.card h3{margin:0 0 7px;font-size:15px;display:flex;align-items:center;gap:7px;justify-content:space-between}
+.card h3 .h3l{display:flex;align-items:center;gap:7px}
+.sl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+.sl:last-child{border-bottom:0}.sl .k{color:var(--muted)}.sl b{font-variant-numeric:tabular-nums;text-align:right}
+.meter{height:6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:3px 0 2px}
+.meter i{display:block;height:100%;width:0;background:var(--green)}
+.up{color:var(--green)}.dn{color:var(--red)}.gd{color:var(--gold)}.mu{color:var(--muted)}
+.help{background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:10px}
+.help b{color:var(--gold)}
+.btn{background:var(--gold);color:#1d1503;font-weight:700;border-radius:9px;padding:8px 13px;font-size:13px;letter-spacing:.3px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.gh{background:transparent;color:var(--gold);border:1px solid var(--golddim)}
+.btn.rd{background:var(--red);color:#fff}.btn.bl{background:var(--blue);color:#04203a}.btn.gr{background:var(--green);color:#04261a}
+.btn.sm{padding:5px 10px;font-size:12px}.btn.w{width:100%;margin-top:8px}
+.row{display:flex;align-items:center;gap:8px}.row.sb{justify-content:space-between}.wrap{flex-wrap:wrap}
+.pill{font-size:10.5px;font-weight:700;letter-spacing:.4px;padding:2px 8px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.pill.g{color:var(--green);border-color:#2b6b4c}.pill.r{color:var(--red);border-color:#7a3426}.pill.y{color:var(--gold);border-color:var(--golddim)}.pill.b{color:var(--blue);border-color:#2a5578}
+.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .ic{font-size:22px;width:32px;text-align:center;flex:0 0 auto}
+.item .tx{flex:1;min-width:0}.item .tx b{font-size:14px}.item .tx small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.chips2{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.chips2 button{font-size:11.5px;padding:4px 9px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-weight:600}
+.chips2 button.on{background:var(--gold);color:#1d1503;border-color:var(--gold)}
+.rng{display:grid;grid-template-columns:118px 1fr 46px;align-items:center;gap:8px;font-size:13px;padding:4px 0}
+.rng input{width:100%;accent-color:var(--gold)}
+.rng .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.stars{color:var(--gold);letter-spacing:-1px;font-size:12px}
+.qbar{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:4px}.qbar i{display:block;height:100%;background:var(--gold)}
+/* nav */
+#nav{flex:0 0 auto;display:grid;grid-template-columns:repeat(7,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tab{background:none;color:var(--faint);padding:7px 1px 6px;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;letter-spacing:.2px}
+.tab .ti{font-size:18px;line-height:1}.tab.on{color:var(--gold)}
+/* map */
+#mapwrap{position:relative;height:clamp(300px,58vh,700px);background:var(--sea);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
+#mapwrap svg{display:block;width:100%;height:100%}
+#mapwrap path.c{stroke:#0b1118;stroke-width:.5;vector-effect:non-scaling-stroke;cursor:pointer}
+html.light #mapwrap path.c{stroke:#ffffff}
+#mapwrap path.c.sel{stroke:#fff;stroke-width:2.2}
+#mapwrap path.c.war{stroke:var(--red);stroke-width:1.8}
+#mapwrap path.c.mine{stroke:var(--gold);stroke-width:1.2}
+#maptools{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+#maptools button{width:36px;height:36px;border-radius:9px;background:#18202ae8;border:1px solid var(--line);font-size:17px;color:#fff}
+#maplegend{position:absolute;left:8px;bottom:8px;background:#0c1118d0;color:#cfd8e2;border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:11px;line-height:1.5;pointer-events:none}
+#maplegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#mapmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:14px;padding:20px}
+#selinfo{margin-top:10px}
+/* sheet */
+#ov{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:50}
+#ov.on{display:flex}
+@media (min-width:760px){#ov{align-items:center}#sheet{border-radius:16px!important;border-bottom:1px solid var(--line)!important}}
+#sheet{background:var(--panel);width:100%;max-width:560px;border-radius:18px 18px 0 0;border:1px solid var(--line);border-bottom:none;max-height:88vh;overflow-y:auto;padding:14px max(15px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(15px,env(safe-area-inset-right,0px))}
+#sheet h3{margin:0 0 3px;font-size:19px;display:flex;align-items:center;gap:8px}
+#sheet .sub{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+.grab{width:38px;height:4px;background:var(--line);border-radius:3px;margin:0 auto 10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));background:#0c1118;border:1px solid var(--golddim);color:#fff;padding:9px 16px;border-radius:22px;font-size:13.5px;z-index:70;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+/* start screen */
+#start{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;padding:18px max(14px,env(safe-area-inset-left,0px)) 30px}
+#start .in{max-width:640px;margin:0 auto}
+#start h1{margin:4px 0 2px;font-size:28px;letter-spacing:.6px}
+#clist{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.ci{display:flex;align-items:center;gap:10px;padding:9px 11px;border-bottom:1px solid var(--line);cursor:pointer}
+.ci:last-child{border-bottom:0}.ci.on{background:var(--panel2);box-shadow:inset 3px 0 0 var(--gold)}
+.ci b{font-size:14.5px}.ci small{display:block;color:var(--muted);font-size:12px}
+.copy{color:var(--faint);font-size:11px;line-height:1.5;text-align:center;margin-top:14px}
+.rep{border-left:3px solid var(--muted);background:var(--panel);border-radius:9px;padding:8px 11px;margin-bottom:7px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rep.war{border-left-color:var(--red)}.rep.good{border-left-color:var(--green)}.rep.info{border-left-color:var(--blue)}.rep.tech{border-left-color:var(--violet)}
+.rep .t{font-weight:700;font-size:13.5px;display:flex;justify-content:space-between;gap:8px}.rep .t span{font-weight:500;color:var(--faint);font-size:11px;white-space:nowrap}
+.rep .d{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.medal{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);opacity:.45;filter:grayscale(.8)}
+.medal.got{opacity:1;filter:none}.medal .m{font-size:26px;width:36px;text-align:center}
+table.rk{width:100%;border-collapse:collapse;font-size:13px}
+table.rk td,table.rk th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+table.rk td:nth-child(2),table.rk th:nth-child(2){text-align:left}
+table.rk tr.me td{color:var(--gold);font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="top1">
+      <span class="nm" id="tName">Nation Hive</span>
+      <button class="ib" id="bRep" aria-label="Reports">📋<span class="bd" id="repBadge" hidden>0</span></button>
+      <button class="ib" id="bProf" aria-label="Profile">👤</button>
+    </div>
+    <span id="tDate">—</span>
+    <div id="chips"></div>
+    <div id="viewbar" hidden><span class="mu" style="font-size:12px">Viewing</span><select id="viewSel"></select></div>
+  </header>
+  <main id="main">
+    <section class="panel on" id="p-nation"></section>
+    <section class="panel" id="p-cabinet"></section>
+    <section class="panel" id="p-build"></section>
+    <section class="panel" id="p-world">
+      <h2 class="sec"><span>World Map</span><span class="pill" id="wInfo"></span></h2>
+      <div id="mapwrap"><div id="mapmsg">Loading World Map…</div>
+        <div id="maptools" hidden><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" aria-label="My country">⌂</button></div>
+        <div id="maplegend" hidden></div></div>
+      <div id="selinfo"></div>
+    </section>
+    <section class="panel" id="p-army"></section>
+    <section class="panel" id="p-science"></section>
+    <section class="panel" id="p-ranks"></section>
+    <section class="panel" id="p-reports"></section>
+    <section class="panel" id="p-profile"></section>
+  </main>
+  <nav id="nav">
+    <button class="tab on" data-p="nation"><span class="ti">🏛️</span>Nation</button>
+    <button class="tab" data-p="cabinet"><span class="ti">👔</span>Cabinet</button>
+    <button class="tab" data-p="build"><span class="ti">🏗️</span>Build</button>
+    <button class="tab" data-p="world"><span class="ti">🗺️</span>World</button>
+    <button class="tab" data-p="army"><span class="ti">⚔️</span>Army</button>
+    <button class="tab" data-p="science"><span class="ti">🔬</span>Science</button>
+    <button class="tab" data-p="ranks"><span class="ti">🏆</span>Ranks</button>
+  </nav>
+</div>
+
+<div id="start" hidden><div class="in" id="startIn"></div></div>
+<div id="ov"><div id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="firebase-config.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   NATION HIVE — Stage 1 (single player vs AI nations, saved on this phone)
+   1 real day = 1 game year (1 game month = 2 real hours)
+   Copyright DUKEKRRISH. All rights reserved.
+   ===================================================================== */
+const SAVE_KEY="nationhive_save_v1", WORLD_KEY="nationhive_world_v1", THEME_KEY="nationhive_theme";
+const OWNER_EMAIL="er.krushnananda@gmail.com";
+const START_YEAR=2027, BASE_MONTH_MS=86400000/12;
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const now=()=>Date.now();
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const rnd=Math.random;
+const pick=a=>a[(rnd()*a.length)|0];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Real starting data (approx. 2024) ----------
+   ISO3: [population M, GDP $B, literacy %, births per 1000, deaths per 1000, military strength 1-10, "capital|city|city"] */
+const CUR={
+USA:[335,27360,99,11,9.2,10,"Washington|New York|Los Angeles"],CHN:[1410,17790,97,6.4,7.9,8,"Beijing|Shanghai|Guangzhou"],
+IND:[1430,3570,77,16.2,7.4,6,"New Delhi|Mumbai|Kolkata"],RUS:[144,2020,99.7,8.8,12.5,8,"Moscow|Saint Petersburg|Novosibirsk"],
+JPN:[124,4210,99,6,12.9,3,"Tokyo|Osaka|Nagoya"],DEU:[84,4460,99,8.2,12.3,3,"Berlin|Hamburg|Munich"],
+GBR:[68,3340,99,9.9,9.4,4,"London|Manchester|Birmingham"],FRA:[68,3030,99,10,9.4,4,"Paris|Marseille|Lyon"],
+ITA:[59,2250,99,6.4,11.2,3,"Rome|Milan|Naples"],BRA:[216,2170,94,12.3,7.2,3,"Brasilia|Sao Paulo|Rio De Janeiro"],
+CAN:[40,2140,99,9.2,8.1,2,"Ottawa|Toronto|Vancouver"],KOR:[51.7,1710,99,4.5,6.9,5,"Seoul|Busan|Incheon"],
+AUS:[26.6,1720,99,11.4,6.7,2,"Canberra|Sydney|Melbourne"],MEX:[128,1790,95,14.5,6.5,2,"Mexico City|Guadalajara|Monterrey"],
+IDN:[278,1370,96,15.5,6.6,3,"Jakarta|Surabaya|Medan"],TUR:[85,1110,97,11.9,6,4,"Ankara|Istanbul|Izmir"],
+SAU:[36.9,1070,97.6,13,3.4,4,"Riyadh|Jeddah|Mecca"],ESP:[48,1580,98.6,6.6,9.2,2,"Madrid|Barcelona|Valencia"],
+NLD:[17.9,1120,99,9.3,9.6,1.5,"Amsterdam|Rotterdam|The Hague"],ARG:[46,640,99,10.4,7.4,1.5,"Buenos Aires|Cordoba|Rosario"],
+ZAF:[62,380,95,18.6,9.5,1.5,"Pretoria|Johannesburg|Cape Town"],EGY:[112,396,74,21,5.6,3,"Cairo|Alexandria|Giza"],
+NGA:[223,363,63,35,12,1.5,"Abuja|Lagos|Kano"],PAK:[240,338,59,26,6.7,4,"Islamabad|Karachi|Lahore"],
+BGD:[173,437,75,17,5.5,1.5,"Dhaka|Chattogram|Khulna"],IRN:[89,400,89,13,4.9,4,"Tehran|Mashhad|Isfahan"],
+ISR:[9.8,510,97.8,19.4,5.3,6,"Jerusalem|Tel Aviv|Haifa"],UKR:[37,179,99.9,6,18,3,"Kyiv|Kharkiv|Odesa"],
+POL:[36.7,810,99.8,7.1,10.8,2.5,"Warsaw|Krakow|Gdansk"],SWE:[10.5,590,99,9.5,9.1,1.5,"Stockholm|Gothenburg|Malmo"],
+NOR:[5.5,485,99,9.6,7.9,1.5,"Oslo|Bergen|Trondheim"],CHE:[8.8,885,99,9.2,8.1,1,"Bern|Zurich|Geneva"],
+THA:[71.8,515,94,7.4,8.3,2,"Bangkok|Chiang Mai|Phuket"],VNM:[98.8,430,96,14.6,6.3,3,"Hanoi|Ho Chi Minh City|Da Nang"],
+PHL:[117,437,98,21,6,1.5,"Manila|Cebu|Davao"],MYS:[34.3,400,95,12.7,5.6,1.5,"Kuala Lumpur|George Town|Johor Bahru"],
+NPL:[30.9,40,71,17,6.6,1,"Kathmandu|Pokhara|Biratnagar"],LKA:[22,84,92,13.9,6.9,1,"Colombo|Kandy|Galle"],
+AFG:[41,17,37,34.8,6.6,1,"Kabul|Kandahar|Herat"],IRQ:[45.5,250,86,26.5,4.8,2,"Baghdad|Basra|Mosul"],
+KEN:[55,108,82,27.4,5.6,1,"Nairobi|Mombasa|Kisumu"],ETH:[126,160,52,31,6,1.5,"Addis Ababa|Dire Dawa|Mekelle"],
+COL:[52,364,95.6,12,6.7,2,"Bogota|Medellin|Cali"],CHL:[19.6,335,97,10.5,6.4,1.5,"Santiago|Valparaiso|Concepcion"],
+PER:[34,268,95,17,6.5,1.5,"Lima|Arequipa|Trujillo"],VEN:[28.8,92,97,16,6,1.5,"Caracas|Maracaibo|Valencia"],
+DZA:[45.6,240,81,21,4.6,2,"Algiers|Oran|Constantine"],MAR:[37.8,141,76,16.5,5,1.5,"Rabat|Casablanca|Marrakesh"],
+KAZ:[20,262,99.8,20,7,1.5,"Astana|Almaty|Shymkent"],MMR:[54,65,89,16,8.5,2,"Naypyidaw|Yangon|Mandalay"],
+PRK:[26,28,99,13.6,9.4,4,"Pyongyang|Hamhung|Chongjin"],ARE:[9.5,504,98,10.4,1.5,2,"Abu Dhabi|Dubai|Sharjah"],
+GRC:[10.4,238,98,6.8,13.4,2,"Athens|Thessaloniki|Patras"],PRT:[10.4,287,96,8,11.5,1,"Lisbon|Porto|Braga"],
+NZL:[5.2,253,99,11.5,7,1,"Wellington|Auckland|Christchurch"],CUB:[11,107,99.7,7.5,11,1.5,"Havana|Santiago De Cuba|Camaguey"]
+};
+const NUKE_STATES=["USA","RUS","CHN","FRA","GBR","IND","PAK","ISR","PRK"];
+const NAVY_STATES=["USA","CHN","GBR","FRA","IND","RUS","JPN","KOR","ITA","TUR"];
+const ROCKET_STATES=NUKE_STATES.concat(["JPN","KOR","IRN","DEU","BRA","UKR"]);
+const NUCPOW_STATES=["USA","FRA","CHN","RUS","IND","JPN","KOR","GBR","CAN","UKR","ESP","SWE","CHE","ZAF","PAK","ARE","ARG","BRA","MEX"];
+const SOUTH_ASIA=["IND","PAK","BGD","NPL","LKA","BTN","MDV","AFG"];
+
+/* ---------- Cabinet ---------- */
+const POSTS=[
+ ["fin","💰","Finance Minister","Tax collection, less leakage"],
+ ["edu","🎓","Education Minister","Schools, colleges, literacy"],
+ ["hea","🏥","Health Minister","Doctors, hospitals, life span"],
+ ["def","🛡️","Defence Minister","Army readiness and war power"],
+ ["home","🚔","Home Minister","Police, law and order, stability"],
+ ["agri","🌾","Agriculture Minister","Farm output, food security"],
+ ["ind","🏭","Industry Minister","Factories, jobs, GDP growth"],
+ ["sci","🔬","Science Minister","Research speed, new technology"],
+ ["infra","🛣️","Infrastructure Minister","Roads, power, cities"],
+ ["env","🌳","Environment Minister","Pollution, forests"],
+ ["for","🤝","Foreign Minister","Peace deals, fewer enemies"]
+];
+/* budget heads: [key, icon, name, benchmark % of GDP needed for 100% funding] */
+const BUD=[["edu","🎓","Education",3.2],["hea","🏥","Health",3.4],["def","🛡️","Defence",1.8],["home","🚔","Home & Police",1.1],["agri","🌾","Agriculture",0.8],["ind","🏭","Industry",0.8],["sci","🔬","Science",0.9],["infra","🛣️","Infrastructure",2.4],["env","🌳","Environment",0.5],["save","🏦","Treasury Savings",0]];
+const CAREERS=[["doc","🩺","Doctors"],["sci","👨‍🔬","Scientists"],["eng","👷","Engineers"],["tch","👩‍🏫","Teachers"],["oth","💼","Business & Admin"]];
+
+/* ---------- Build projects ---------- unit cost $B per unit, months to build */
+const BLD={
+ schools:{ic:"🏫",n:"Schools",u:0.0015,m:6,d:"500 students each. More seats → more children in school → literacy rises."},
+ colleges:{ic:"🏛️",n:"Colleges",u:0.025,m:12,d:"2,500 seats each. Produce graduates: doctors, engineers, teachers."},
+ univs:{ic:"🎓",n:"Universities",u:0.3,m:24,d:"15,000 seats each. Needed to make scientists."},
+ medcol:{ic:"⚕️",n:"Medical Colleges",u:0.15,m:24,d:"Each trains 100 new doctors per year."},
+ hosp:{ic:"🏥",n:"Hospitals",u:0.06,m:12,d:"300 beds each. Lower death rate, heal wounded soldiers."},
+ labs:{ic:"🔬",n:"Research Labs",u:0.2,m:18,d:"Each employs 2,000 scientists. Research needs labs."},
+ factories:{ic:"🏭",n:"Factories",u:0.1,m:12,d:"Jobs and GDP growth. Adds pollution."},
+ farms:{ic:"🌾",n:"Farms & Irrigation",u:0.004,m:6,d:"Each feeds 10,000 people."},
+ coal:{ic:"🔥",n:"Coal Power Plants",u:1,m:24,d:"Power for 1.5M people. Heavy pollution."},
+ solar:{ic:"☀️",n:"Solar Parks",u:0.45,m:12,d:"Power for 0.5M people. Clean.",tech:"renew"},
+ nuke:{ic:"⚛️",n:"Nuclear Plants",u:6,m:48,d:"Power for 4M people. Clean.",tech:"nucpow"},
+ police:{ic:"🚔",n:"Police Stations",u:0.003,m:6,d:"Law and order. Higher stability."},
+ roads:{ic:"🛣️",n:"Highway Program",sp:1,m:12,d:"+3 infrastructure. Faster economy."},
+ forest:{ic:"🌳",n:"Afforestation Drive",sp:1,m:12,d:"Plants forests. −4 pollution."}
+};
+/* ---------- Military ---------- cost $B per unit */
+const MIL={
+ sold:{ic:"🪖",n:"Soldiers",u:0.00004,m:3,p:1,d:"Infantry. Need population (max 2% of people)."},
+ tanks:{ic:"🛡️",n:"Tanks",u:0.005,m:6,p:60,d:"Ground power."},
+ jets:{ic:"✈️",n:"Fighter Jets",u:0.08,m:12,p:250,d:"Air power."},
+ ships:{ic:"🚢",n:"Warships",u:0.5,m:24,p:400,d:"Navy. Needed to attack across the sea."},
+ miss:{ic:"🚀",n:"Missiles",u:0.02,m:6,p:600,d:"Long range strike.",tech:"rocket"}
+};
+/* ---------- Technology ---------- */
+const TECH={
+ agri2:{ic:"🌾",n:"Green Revolution",c:3000,d:"Farm output +35%."},
+ vacc:{ic:"💉",n:"Mass Vaccination",c:3000,d:"Death rate −12%."},
+ grid:{ic:"⚡",n:"Smart Power Grid",c:4000,d:"Power supply +20%."},
+ comp:{ic:"💻",n:"Computers & Internet",c:6000,d:"GDP growth +0.5%/yr, research +20%."},
+ renew:{ic:"☀️",n:"Renewable Energy",c:6000,r:["grid"],d:"Unlocks Solar Parks. Pollution −10%."},
+ edtech:{ic:"📚",n:"Digital Classrooms",c:8000,r:["comp"],d:"School enrollment +8%."},
+ medtech:{ic:"🧬",n:"Biotech Medicine",c:10000,r:["vacc"],d:"Death rate −15%."},
+ rocket:{ic:"🚀",n:"Rocketry",c:8000,d:"Unlocks Missiles."},
+ armor:{ic:"🛡️",n:"Modern Armour",c:8000,d:"Tank power +40%."},
+ navy:{ic:"🚢",n:"Blue Water Navy",c:12000,d:"Reach 3 more countries by sea, ships +40%."},
+ desal:{ic:"💧",n:"Desalination",c:10000,r:["grid"],d:"Food +10%."},
+ nucpow:{ic:"⚛️",n:"Nuclear Power",c:15000,r:["grid"],d:"Unlocks Nuclear Plants."},
+ jet:{ic:"✈️",n:"Stealth Jets",c:15000,r:["armor"],d:"Jet power +50%."},
+ sat:{ic:"🛰️",n:"Satellites",c:20000,r:["rocket"],d:"Attack power +10%."},
+ ai:{ic:"🤖",n:"AI & Automation",c:30000,r:["comp"],d:"GDP growth +1%/yr, research +30%."},
+ nukes:{ic:"☢️",n:"Nuclear Deterrent",c:50000,r:["nucpow","rocket"],d:"Defence ×1.6. Enemies think twice."}
+};
+const MEDALS=[
+ ["build1","🏗️","Nation Builder","Finish your first build project."],
+ ["tech1","🔬","Innovator","Research your first technology."],
+ ["lit90","📚","Educated Nation","Literacy 90% in your home country."],
+ ["pop10","👶","Growing Nation","Population up 10% from start."],
+ ["gdp2","💹","Economic Miracle","Double your home GDP."],
+ ["war1","⚔️","First Victory","Capture a city in war."],
+ ["conq1","🏳️","Conqueror","Annex a whole country."],
+ ["conq5","🌍","Empire","Rule 5 countries."],
+ ["top10","🏆","World Power","Reach top 10 in world ranks."],
+ ["top1","👑","Superpower","Become number 1 in the world."]
+];
+const NAMES_IN={f:["Arjun","Priya","Rahul","Anita","Vikram","Sunita","Amit","Kavita","Rohan","Neha","Sanjay","Pooja","Deepak","Meera","Suresh","Asha","Manoj","Ritu","Krishna","Lakshmi","Imran","Ayesha","Farhan","Sana","Rajesh","Geeta"],l:["Sharma","Verma","Mishra","Patel","Reddy","Nair","Iyer","Das","Mohanty","Singh","Gupta","Khan","Chowdhury","Rao","Mehta","Joshi","Pillai","Sahu","Banerjee","Kulkarni","Malik","Hussain"]};
+const NAMES_W={f:["James","Maria","Chen","Olga","Ahmed","Sofia","Lucas","Yuki","Omar","Elena","David","Amara","Ivan","Lina","Diego","Hana","Peter","Zara","Mateo","Ingrid","Kwame","Mei","Pablo","Leila","Noah","Aiko"],l:["Smith","Garcia","Wang","Ivanova","Hassan","Rossi","Silva","Tanaka","Haddad","Petrova","Muller","Okafor","Novak","Kim","Lopez","Sato","Andersen","Nguyen","Kowalski","Dubois","Mensah","Cohen","Fischer","Ortiz"]};
+function personName(iso){const P=SOUTH_ASIA.includes(iso)?NAMES_IN:NAMES_W;return pick(P.f)+" "+pick(P.l);}
+const PARTY_W=["People's","National","United","Progress","Freedom","Democratic","Republic","Unity","New","Patriot"],PARTY_E=["Front","Alliance","Party","Movement","Congress","League","Union","Council"];
+
+/* ---------- number format ---------- */
+function fmt(n,d){if(n==null||!isFinite(n))return"—";const a=Math.abs(n),s=n<0?"−":"";
+  if(a>=1e12)return s+(a/1e12).toFixed(2)+"T";if(a>=1e9)return s+(a/1e9).toFixed(a>=1e10?1:2)+"B";if(a>=1e6)return s+(a/1e6).toFixed(a>=1e7?1:2)+"M";if(a>=1e4)return s+(a/1e3).toFixed(1)+"K";
+  return s+(d!=null?a.toFixed(d):Math.round(a).toLocaleString("en-IN"));}
+function money(b){/* b in $B */if(!isFinite(b))return"—";const a=Math.abs(b),s=b<0?"−":"";if(a>=1000)return s+"$"+(a/1000).toFixed(2)+"T";if(a>=1)return s+"$"+a.toFixed(a>=100?0:1)+"B";if(a>=0.001)return s+"$"+(a*1000).toFixed(a>=0.1?0:1)+"M";return s+"$"+Math.round(a*1e6)+"K";}
+function pct(x,d){return (x*100).toFixed(d==null?0:d)+"%";}
+function gdate(m){return MON[m%12]+" "+(START_YEAR+Math.floor(m/12));}
+function durTxt(ms){ms=Math.max(0,ms);const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return h?h+"h "+m+"m":m?m+"m "+s+"s":s+"s";}
+
+/* =====================================================================
+   WORLD (map shapes, neighbours) — loaded once from the map libraries
+   ===================================================================== */
+let GEO=null;          // {feats, byId, path} built on map load
+let WORLD=null;        // {list:[{id,name,nb:[],cen:[lon,lat],area}]} cached
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s);});}
+function tryLoad(list){return list.reduce((p,src)=>p.catch(()=>loadScript(src)),Promise.reject());}
+async function loadLibs(){
+  if(!window.d3)await tryLoad(["https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.17/d3.min.js","https://cdn.jsdelivr.net/npm/d3@3.5.17/d3.min.js"]);
+  if(!window.topojson)await tryLoad(["https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js","https://cdn.jsdelivr.net/npm/topojson@1.6.9/topojson.min.js"]);
+  if(!window.Datamap)await tryLoad(["https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.min.js","https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js"]);
+  if(!window.INDIA_POV)await loadScript("india-map.js").catch(()=>{});
+}
+function fixGeometry(g){const TAU=Math.PI*2;const polys=g.type==="Polygon"?[g.coordinates]:g.coordinates;
+  polys.forEach((poly,i)=>{const a=d3.geo.area({type:"Polygon",coordinates:poly});if(a>TAU/2)polys[i]=poly.map(r=>r.slice().reverse());});
+  if(g.type==="Polygon")g.coordinates=polys[0];else g.coordinates=polys;}
+function buildGeo(){
+  const topo=Datamap.prototype.worldTopo;const obj=topo.objects.world||topo.objects[Object.keys(topo.objects)[0]];
+  const feats=topojson.feature(topo,obj).features;const nbIdx=topojson.neighbors(obj.geometries);
+  /* India, Pakistan and China drawn with the official India map (full J&K, Ladakh, Arunachal Pradesh) */
+  if(window.INDIA_POV)feats.forEach(f=>{const p=window.INDIA_POV[f.id];if(p)f.geometry={type:"MultiPolygon",coordinates:JSON.parse(JSON.stringify(p))};});
+  const list=[],byId={};let dupe=0;
+  feats.forEach((f,i)=>{const name=(f.properties&&f.properties.name)||f.id;
+    if(!f.geometry||f.id==="ATA"||name==="Antarctica"||(f.geometry.type!=="Polygon"&&f.geometry.type!=="MultiPolygon"))return;
+    fixGeometry(f.geometry);
+    let id=f.id;if(!id||id==="-99"||byId[id])id="X"+(++dupe)+"_"+String(name).replace(/\W/g,"").slice(0,6);
+    f._gid=id;f._i=i;
+    const c={id,name:String(name),i,nb:[],cen:d3.geo.centroid(f),area:Math.round(d3.geo.area(f)*6371*6371)};
+    if(!isFinite(c.cen[0]))c.cen=[0,0];
+    byId[id]=c;list.push(c);});
+  const idxToId={};list.forEach(c=>idxToId[c.i]=c.id);
+  list.forEach(c=>{c.nb=(nbIdx[c.i]||[]).map(j=>idxToId[j]).filter(Boolean);});
+  /* India map: India, Pakistan and China share the full border */
+  [["IND","PAK"],["IND","CHN"],["PAK","CHN"]].forEach(([a,b])=>{if(byId[a]&&byId[b]){if(!byId[a].nb.includes(b))byId[a].nb.push(b);if(!byId[b].nb.includes(a))byId[b].nb.push(a);}});
+  /* sea neighbours: 3 nearest countries by centre (for islands and coasts) */
+  list.forEach(c=>{const d=list.filter(o=>o!==c).map(o=>[o.id,d3.geo.distance(c.cen,o.cen)]).sort((a,b)=>a[1]-b[1]);
+    c.sea=d.slice(0,6).map(x=>x[0]).filter(id=>!c.nb.includes(id)).slice(0,3);c.sea6=d.slice(0,10).map(x=>x[0]).filter(id=>!c.nb.includes(id)).slice(0,6);});
+  GEO={feats:feats.filter(f=>f._gid),byId};
+  WORLD={v:1,list:list.map(c=>({id:c.id,name:c.name,nb:c.nb,sea:c.sea,sea6:c.sea6,cen:[+c.cen[0].toFixed(2),+c.cen[1].toFixed(2)],area:c.area}))};
+  try{localStorage.setItem(WORLD_KEY,JSON.stringify(WORLD));}catch(e){}
+}
+function cachedWorld(){try{const w=JSON.parse(localStorage.getItem(WORLD_KEY)||"null");if(w&&w.list&&w.list.length>100)return w;}catch(e){}return null;}
+
+/* ---------- World Bank real data (population, GDP, birth, death, life) ---------- */
+async function fetchWB(){
+  const ind={pop:"SP.POP.TOTL",gdp:"NY.GDP.MKTP.CD",br:"SP.DYN.CBRT.IN",dr:"SP.DYN.CDRT.IN",le:"SP.DYN.LE00.IN"};const out={};
+  const one=(k,code)=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),9000);
+    return fetch("https://api.worldbank.org/v2/country/all/indicator/"+code+"?format=json&per_page=400&mrnev=1",{signal:ctl.signal}).then(r=>r.json()).then(j=>{clearTimeout(t);(j[1]||[]).forEach(r=>{if(r.value==null)return;const id=r.countryiso3code;if(!id)return;(out[id]=out[id]||{})[k]=r.value;});}).catch(()=>{});};
+  await Promise.all(Object.keys(ind).map(k=>one(k,ind[k])));return out;}
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let S=null;
+function blankEmpire(id,iso,isPlayer){
+  const e={id,iso,player:!!isPlayer,leader:personName(iso),party:pick(PARTY_W)+" "+pick(PARTY_E),
+    color:isPlayer?"#f5b81c":hsl((hash(id)%360),38+(hash(id+"s")%18),38+(hash(id+"l")%16)),
+    treasury:0,debt:0,tax:0.22,bud:{edu:18,hea:20,def:11,home:7,agri:5,ind:5,sci:6,infra:14,env:3,save:11},
+    career:{doc:12,sci:10,eng:35,tch:23,oth:20},ministers:{},techs:{},res:null,rp:0,commit:50,
+    army:{sold:0,tanks:0,jets:0,ships:0,miss:0,wounded:0},train:[],cands:null,candAt:-99,
+    agg:rnd(),style:pick(["dev","bal","bal","mil"]),alive:true,lastRev:0,lastSpend:{}};
+  POSTS.forEach(p=>{e.ministers[p[0]]=mkMinister(iso,3+rnd()*4);});
+  return e;}
+function mkMinister(iso,base){return {n:personName(iso),skill:Math.round(clamp(base+rnd()*3-1,1,10)*10)/10,integ:Math.round(clamp(3+rnd()*7,1,10)),months:0};}
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return Math.abs(h);}
+function hsl(h,s,l){return "hsl("+h+","+s+"%,"+l+"%)";}
+
+function makeCountry(w,wb){
+  const cur=CUR[w.id];const W=wb[w.id]||{};
+  let pop=W.pop||(cur?cur[0]*1e6:Math.max(2e5,w.area*25));
+  let gdp=W.gdp?W.gdp/1e9:(cur?cur[1]:pop*3000/1e9);
+  if(cur&&!W.pop)pop=cur[0]*1e6;
+  const g=gdp*1e9/pop;
+  const lit=cur?cur[2]:clamp(45+25*Math.log10(g/500),30,99);
+  const br=(cur&&!W.br?cur[3]:(W.br||clamp(40-9*Math.log10(g/400),7,42)))/1000;
+  const dr=(cur&&!W.dr?cur[4]:(W.dr||8))/1000;
+  const le=W.le||clamp(52+9*Math.log10(g/400),52,84);
+  const mil=cur?cur[5]:clamp(1+Math.log10(gdp+1)*0.5,0.5,3);
+  const cities=(cur?cur[6].split("|"):[w.name+" City",w.name+" North",w.name+" South"]).map((n,i)=>({n,cap:i===0,own:w.id}));
+  const children=pop*clamp(0.12+br*4,0.13,0.3);
+  const tert=clamp(0.04+g/60000,0.04,0.75);
+  const c={id:w.id,name:w.name,owner:w.id,home:w.id,cities,pop,gdppc:g,lit,
+    schools:Math.round(children*(lit/100)/500*1.03),colleges:Math.max(1,Math.round(pop*0.08*tert*0.7/2500)),univs:0,
+    hosp:Math.max(1,Math.round(pop*clamp(0.5+g/12000*2,0.5,8)/1000/300)),
+    doctors:pop*clamp(0.3+g/12000*2,0.2,3.6)/1000,scientists:pop*clamp(0.00008+g/50000*0.004,0.00005,0.008),
+    engineers:pop*clamp(0.002+g/40000*0.01,0.002,0.02),teachers:0,
+    factories:Math.max(2,Math.round(gdp/0.5)),farms:0,coal:0,solar:0,nuke:0,
+    infra:clamp(18+24*Math.log10(g/500),8,95),police:Math.max(5,Math.round(pop/50000)),green:0,
+    happy:clamp(46+10*Math.log10(g/2000),25,80),stab:0,resist:0,
+    br0:br,dr0:dr,le0:le,mil,build:[],occ:0,annexAt:-1};
+  c.univs=Math.max(cur||pop>3e6?1:0,Math.round(c.colleges*0.05));
+  c.medcol=Math.max(1,Math.round(c.doctors/3500));
+  c.labs=Math.max(1,Math.round(c.scientists/2000));
+  c.teachers=Math.min(children*(lit/100),c.schools*500)/28;
+  c.stab=clamp(c.happy+5,20,90);
+  c.pol=clamp(22+11*Math.log10(gdp/20+1)+(g<20000?8:0),8,85);
+  c.fac0=c.factories;c.lit0=lit;c.infra0=c.infra;c.g0=g;c.happy0=c.happy;c.stab0=c.stab;c.pol0=c.pol;c.pop0=pop;c.gdp0=gdp;c.police0=c.police;
+  return c;}
+function initCountryDerived(c,e){
+  /* farms and power so the starting state is in balance */
+  const fm=foodMult(e,c,e._F.agri*eff(e,"agri"));c.farms=Math.round(c.pop*1.05/(10000*fm));
+  const cov=clamp(0.45+c.gdppc/8000,0.45,1.05);c.coal=Math.max(1,Math.round(c.pop*cov/(1.5e6*powMult(e))));
+  if(e.techs.renew)c.solar=Math.round(c.coal*0.25);if(e.techs.nucpow&&c.gdppc>8000)c.nuke=Math.max(1,Math.round(c.coal*0.05));
+  c.coal0=c.coal;
+  const m=calcCountry(c,e,false);c.h0=m.hIdx;c.enr0=m.enroll;c.pw0=m.powerR;c.eng0=m.engIdx;c.tm0=techDeath(e);c.tg0=techG(e);}
+function newGame(homeId,leader,party,wb){OWN=null;
+  const list=(WORLD||cachedWorld()).list;
+  S={v:1,started:now(),month:0,last:now(),speed:1,botWars:true,player:"E_"+homeId,view:homeId,
+     countries:{},empires:{},wars:[],reports:[],unread:0,medals:{},stats:{built:0,cities:0,annexed:0},seen:{},theme:null};
+  list.forEach(w=>{const c=makeCountry(w,wb);S.countries[w.id]=c;
+    const e=blankEmpire("E_"+w.id,w.id,w.id===homeId);c.owner=e.id;c.cities.forEach(x=>x.own=e.id);S.empires[e.id]=e;
+    const g=c.gdppc;if(g>12000){e.techs.agri2=e.techs.vacc=e.techs.grid=1;}if(g>25000){e.techs.comp=1;}if(g>40000){e.techs.renew=1;e.techs.medtech=1;}
+    if(NUKE_STATES.includes(w.id)){e.techs.rocket=e.techs.nukes=e.techs.nucpow=1;}
+    if(ROCKET_STATES.includes(w.id))e.techs.rocket=1;if(NAVY_STATES.includes(w.id))e.techs.navy=1;if(NUCPOW_STATES.includes(w.id))e.techs.nucpow=e.techs.grid=1;
+    if(["USA","CHN","IND","RUS","ISR"].includes(w.id))e.techs.sat=1;if(c.mil>=4)e.techs.armor=1;if(["USA","CHN"].includes(w.id))e.techs.jet=e.techs.ai=1;
+    if(w.id==="IND"||g>8000)e.techs.agri2=1;if(w.id==="IND"||w.id==="CHN")e.techs.comp=1;
+    const gdp=c.pop*g/1e9,m=c.mil;
+    e.army.sold=Math.round(c.pop*0.0006*Math.sqrt(m)+gdp*30);e.army.tanks=Math.round(Math.sqrt(gdp)*15*Math.sqrt(m));
+    e.army.jets=Math.round(Math.sqrt(gdp)*5*Math.sqrt(m));e.army.ships=Math.round(Math.sqrt(gdp)*(m>=3?0.8:0.3)*Math.sqrt(m));
+    e.army.miss=e.techs.rocket?Math.round(Math.sqrt(gdp)*3*m):0;
+    e.treasury=gdp*0.03;e.tax=clamp(0.18+Math.log10(g/1000)*0.04,0.12,0.38);
+    if(e.style==="mil"){e.bud.def+=6;e.bud.infra-=3;e.bud.save-=3;}if(e.style==="dev"){e.bud.edu+=3;e.bud.sci+=2;e.bud.def-=5;}
+  });
+  const P=S.empires[S.player];P.leader=leader;P.party=party;P.agg=0;P.style="player";
+  POSTS.forEach(p=>{P.ministers[p[0]]=mkMinister(homeId,4.5);});
+  Object.values(S.empires).forEach(e=>{e._F=funding(e,empGDP(e));});
+  Object.values(S.countries).forEach(c=>initCountryDerived(c,S.empires[c.owner]));
+  P.res=null;rankUpdate();
+  report("info","🏛️ Sworn In",`${esc(leader)} of the ${esc(party)} is now the leader of ${esc(S.countries[homeId].name)}. Appoint good ministers, set the budget and build the nation.`);
+  save();}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){toast("⚠️ Phone storage full — progress not saved");}}
+function load(){OWN=null;try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(s&&s.countries&&s.empires)return s;}catch(e){}return null;}
+
+/* =====================================================================
+   SIMULATION — one game month
+   ===================================================================== */
+const P=()=>S.empires[S.player];
+function eff(e,post){const m=e.ministers[post];return m?0.7+m.skill*0.06:0.55;}
+function corruption(e){let s=0;POSTS.forEach(p=>{const m=e.ministers[p[0]];s+=m?(10-m.integ):10;});return s/(POSTS.length*10)*0.22;}
+let OWN=null;function owned(e){if(!OWN){OWN={};for(const id in S.countries){const c=S.countries[id];(OWN[c.owner]=OWN[c.owner]||[]).push(c);}}return OWN[e.id]||[];}
+function foodMult(e,c,f){return (1+(e.techs.agri2?0.35:0)+(e.techs.desal?0.1:0))*(0.75+0.25*clamp(f,0,1.4));}
+function techG(e){return (e.techs.comp?0.005:0)+(e.techs.ai?0.01:0);}
+function powMult(e){return 1+(e.techs.grid?0.2:0);}
+function techDeath(e){return (e.techs.vacc?0.88:1)*(e.techs.medtech?0.85:1);}
+function empGDP(e){return owned(e).reduce((a,c)=>a+c.pop*c.gdppc/1e9,0);}
+/* funding factor per budget head */
+function funding(e,gdp){const rev=revenue(e,gdp);const F={};
+  const sumAlloc=BUD.reduce((a,b)=>a+(e.bud[b[0]]||0),0)||1;
+  BUD.forEach(b=>{if(b[0]==="save")return;const spend=rev*(e.bud[b[0]]/sumAlloc);const need=gdp*b[3]/100/12;F[b[0]]=need>0?clamp(spend/need,0,1.6):1;});
+  return F;}
+function revenue(e,gdp){const coll=clamp(0.62+0.06*(e.ministers.fin?e.ministers.fin.skill:2),0.6,1.25);const interest=e.debt*0.006;
+  return Math.max(0,gdp/12*e.tax*coll*(1-corruption(e))-interest);}
+/* compute metrics for a country (no change) */
+function calcCountry(c,e,noF){
+  const F=noF?{edu:1,hea:1,agri:1,ind:1,home:1,env:1,infra:1,sci:1,def:1}:(e._F||{});
+  const br=c._br||c.br0;
+  const children=c.pop*clamp(0.12+br*4,0.13,0.3);
+  const seats=c.schools*500;const students=Math.min(children,seats);
+  const tRatio=c.teachers>0?Math.min(1,c.teachers/(students/30+1)):0.3;
+  const eduF=(F.edu==null?1:F.edu)*(noF?1:eff(e,"edu"));
+  let enroll=Math.min(1,seats/children)*Math.min(1,0.45+0.55*tRatio)*Math.min(1,0.55+0.45*eduF);
+  if(e.techs.edtech)enroll=Math.min(1,enroll*1.08);
+  const beds=c.hosp*300;const docIdx=Math.min(1.2,c.doctors/(c.pop*0.0025));const bedIdx=Math.min(1.2,beds/(c.pop*0.003));
+  const heaF=(F.hea==null?1:F.hea)*(noF?1:eff(e,"hea"));
+  const hIdx=clamp((0.55*docIdx+0.45*bedIdx)*(0.6+0.4*Math.min(1.2,heaF)),0.03,1.4);
+  const powCap=(c.coal*1.5e6+c.solar*0.5e6+c.nuke*4e6)*powMult(e);
+  const demand=c.pop*Math.sqrt(c.gdppc/(c.g0||c.gdppc));
+  const powerR=powCap/Math.max(1,demand);
+  const food=c.farms*10000*foodMult(e,c,(F.agri==null?1:F.agri)*(noF?1:eff(e,"agri")))/c.pop;
+  const engIdx=Math.min(2,c.engineers/(c.pop*0.006));
+  return {children,seats,students,tRatio,enroll,beds,docIdx,bedIdx,hIdx,powerR,food,engIdx,teachNeed:students/30};}
+function monthTick(){
+  S.month++;
+  const emps=Object.values(S.empires).filter(e=>e.alive);
+  /* empire budgets */
+  emps.forEach(e=>{const gdp=empGDP(e);e._gdp=gdp;e._F=funding(e,gdp);const rev=revenue(e,gdp);e.lastRev=rev;
+    const sumAlloc=BUD.reduce((a,b)=>a+(e.bud[b[0]]||0),0)||1;e.treasury+=rev*(e.bud.save/sumAlloc);
+    if(e.debt>0&&e.treasury>e.debt*0.05&&e.bud.save>0){const pay=Math.min(e.debt,e.treasury*0.1);e.debt-=pay;e.treasury-=pay;}
+    POSTS.forEach(p=>{const m=e.ministers[p[0]];if(m){m.months++;if(m.months%12===0&&m.skill<10)m.skill=Math.min(10,Math.round((m.skill+0.2)*10)/10);}});
+    /* research */
+    let sci=0,labCap=0;owned(e).forEach(c=>{sci+=c.scientists;labCap+=c.labs*2000;});
+    const rp=Math.min(sci,labCap)/1000*clamp(e._F.sci,0,1.4)*eff(e,"sci")*(1+(e.techs.comp?0.2:0)+(e.techs.ai?0.3:0));
+    e._rp=rp;if(e.res&&TECH[e.res]){e.rp+=rp;if(e.rp>=TECH[e.res].c){e.techs[e.res]=1;const t=TECH[e.res];if(e.player){report("tech",`${t.ic} Technology: ${t.n}`,t.d);medal("tech1");}e.rp=0;e.res=null;}}
+    else if(!e.player)aiPickTech(e);
+  });
+  /* countries */
+  Object.values(S.countries).forEach(c=>{const e=S.empires[c.owner];if(e)countryTick(c,e);});
+  /* builds & training */
+  Object.values(S.countries).forEach(c=>{if(!c.build.length)return;const left=[];c.build.forEach(b=>{if(S.month>=b.done){applyBuild(c,b);}else left.push(b);});c.build=left;});
+  emps.forEach(e=>{if(!e.train.length)return;const left=[];e.train.forEach(t=>{if(S.month>=t.done){e.army[t.k]+=t.q;if(e.player)report("good",`${MIL[t.k].ic} ${fmt(t.q)} ${MIL[t.k].n} Ready`,"New forces joined your army.");}else left.push(t);});e.train=left;});
+  /* army upkeep: low defence funding → desertion; wounded healing */
+  emps.forEach(e=>armyTick(e));
+  warsTick();
+  emps.forEach(e=>{if(!e.player&&e.alive)aiTick(e);});
+  eventsTick();
+  rankUpdate();checkMedals();
+}
+function countryTick(c,e){
+  const F=e._F;const m=calcCountry(c,e);c._m=m;
+  /* ---- birth / death ---- */
+  const happyF=(0.9+0.2*c.happy/100)/(0.9+0.2*c.happy0/100);
+  let br=c.br0*(1-1.1*(c.lit-c.lit0)/100)*Math.pow(c.g0/c.gdppc,0.22)*happyF;br=clamp(br,0.004,0.05);
+  let famine=m.food<1?(1-m.food)*0.12:0;
+  let dr=c.dr0*Math.pow(c.h0/m.hIdx,0.75)*(1+(c.pol-c.pol0)/180)*(techDeath(e)/(c.tm0||1))+famine;dr=clamp(dr,0.0015,0.08);
+  c._br=br;c._dr=dr;c._famine=famine;
+  c.pop=Math.max(5000,c.pop*(1+(br-dr)/12));
+  /* ---- education ---- */
+  c.lit=clamp(c.lit+(clamp(c.lit0+(m.enroll-c.enr0)*110,1,99.8)-c.lit)/170,1,99.8);
+  const tertSeats=c.colleges*2500+c.univs*15000;
+  const grads=Math.min(tertSeats,c.pop*0.09*c.lit/100)/48*Math.min(1.25,F.edu*eff(e,"edu"));
+  const car=e.career,cs=CAREERS.reduce((a,k)=>a+(car[k[0]]||0),0)||1;
+  const docWant=grads*car.doc/cs,docCap=c.medcol*100/12;const docs=Math.min(docWant,docCap);
+  const sciWant=grads*car.sci/cs,sciCap=c.univs*300/12;const scis=Math.min(sciWant,sciCap);
+  const ret=1/(12*35);
+  c.doctors=c.doctors*(1-ret)+docs;c.scientists=c.scientists*(1-ret)+scis;
+  c.engineers=c.engineers*(1-ret)+grads*car.eng/cs+(docWant-docs)+(sciWant-scis)*0.5;
+  c.teachers=c.teachers*(1-ret)+grads*car.tch/cs;
+  c._grads=grads;c._docs=docs;c._scis=scis;
+  /* ---- power, food, infra, pollution ---- */
+  c.infra=clamp(c.infra+(F.infra*eff(e,"infra")-1)*0.06-0.01,3,100);
+  const envF=F.env*eff(e,"env");
+  let polT=c.pol0*(0.5*Math.pow(c.factories/c.fac0,0.6)+0.5*Math.pow(Math.max(0.1,c.coal)/Math.max(1,c.coal0),0.5))*(e.techs.renew?0.9:1)*(1-0.2*(envF-1))-c.green;
+  c.pol=clamp(c.pol+(clamp(polT,2,100)-c.pol)/24,1,100);
+  if(c.green>0)c.green=Math.max(0,c.green-0.01);
+  /* ---- economy ---- */
+  const warN=S.wars.filter(w=>w.target===c.id||(w.att===e.id&&w.active)).length;
+  const tax=e.tax;
+  let g=0.052-0.015*Math.log10(c.gdppc/1000)
+    +0.05*(c.lit-c.lit0)/100+0.04*(c.infra-c.infra0)/100+0.02*Math.log(c.factories/c.fac0)
+    +0.03*(Math.min(1.1,m.powerR)-Math.min(1.1,c.pw0))+0.01*(m.engIdx-c.eng0)+0.02*(c.stab-c.stab0)/50
+    -0.07*Math.max(0,tax-0.32)+0.012*(F.ind*eff(e,"ind")-1)
+    +techG(e)-(c.tg0||0)-0.02*Math.min(2,warN)-(m.food<0.9?0.03:0)-(c.happy<25?0.02:0)-(c.occ?0.02:0);
+  g=clamp(g,-0.12,0.14);c._g=g;c.gdppc*=1+g/12;
+  /* ---- happiness / stability ---- */
+  const wealth=Math.log10(c.gdppc/c.g0)*40;
+  let hT=c.happy0+22*(m.enroll-c.enr0)+25*(m.hIdx-c.h0)+40*Math.min(0,m.food-1)+wealth-70*Math.max(0,tax-0.3)-6*warN
+    -0.3*(c.pol-c.pol0)+8*(F.home*eff(e,"home")-1)-35*(corruption(e)-0.08)+6*(Math.min(1,m.powerR)-Math.min(1,c.pw0));
+  c.happy=clamp(c.happy+(clamp(hT,2,98)-c.happy)/6,0,100);
+  let sT=c.happy+6*(c.police/c.police0-1)+5*(F.home*eff(e,"home")-1)-c.resist;
+  c.stab=clamp(c.stab+(clamp(sT,0,100)-c.stab)/10,0,100);
+  if(c.resist>0)c.resist=Math.max(0,c.resist-0.6);
+  /* occupied: revolt */
+  if(c.id!==e.iso&&c.stab<14&&rnd()<0.04){freeCountry(c,"revolt");}
+}
+function applyBuild(c,b){
+  if(b.k==="roads")c.infra=Math.min(100,c.infra+3);else if(b.k==="forest")c.green+=4;else c[b.k]=(c[b.k]||0)+b.q;
+  const e=S.empires[c.owner];if(e&&e.player){S.stats.built++;report("good",`${BLD[b.k].ic} ${b.k==="roads"||b.k==="forest"?BLD[b.k].n:fmt(b.q)+" "+BLD[b.k].n} Completed`,`In ${esc(c.name)}.`);medal("build1");}}
+function armyTick(e){
+  const ready=clamp(e._F.def,0.3,1.4);e._ready=ready*eff(e,"def");
+  if(ready<0.7){const loss=(0.7-ready)*0.02;["sold","tanks","jets","ships"].forEach(k=>e.army[k]=Math.floor(e.army[k]*(1-loss)));}
+  /* healing wounded with doctors and beds (10% of medical capacity for army) */
+  if(e.army.wounded>0){let docs=0,beds=0;owned(e).forEach(c=>{docs+=c.doctors;beds+=c.hosp*300;});
+    const cap=(docs*0.6+beds*0.4)*0.1;const healed=Math.min(e.army.wounded,cap*eff(e,"hea"));const died=Math.round((e.army.wounded-healed)*0.04);
+    e.army.wounded=Math.max(0,Math.round(e.army.wounded-healed-died));e.army.sold+=Math.round(healed);e._healed=Math.round(healed);e._wdied=died;}}
+function milPower(e,defending){const a=e.army,t=e.techs;
+  let p=a.sold+a.tanks*60*(t.armor?1.4:1)+a.jets*250*(t.jet?1.5:1)+a.ships*400*(t.navy?1.4:1)+a.miss*600;
+  p*=clamp(e._ready||1,0.3,1.6)*(t.sat&&!defending?1.1:1);if(defending&&t.nukes)p*=1.6;return p;}
+function reach(e){const set=new Set(),wl=worldMap();owned(e).forEach(c=>{const w=wl[c.id];if(!w)return;w.nb.forEach(x=>set.add(x));(e.techs.navy?w.sea6:w.sea).forEach(x=>{if(e.army.ships>0||e.techs.navy)set.add(x);});});
+  owned(e).forEach(c=>set.delete(c.id));return set;}
+let _wm=null;function worldMap(){if(_wm)return _wm;_wm={};(WORLD||cachedWorld()).list.forEach(w=>_wm[w.id]=w);return _wm;}
+function landBorder(e,targetId){const w=worldMap()[targetId];return w&&w.nb.some(id=>S.countries[id]&&S.countries[id].owner===e.id);}
+
+/* ---------- war ---------- */
+function declareWar(att,targetId){const t=S.countries[targetId];const def=S.empires[t.owner];
+  const w={id:"W"+now()+((rnd()*1e4)|0),att:att.id,def:def.id,target:targetId,start:S.month,prog:0,active:true,months:0,lossA:0,lossD:0,cities:0};
+  S.wars.push(w);t.resist=Math.max(t.resist,0);
+  if(att.player)report("war",`⚔️ War Declared on ${esc(t.name)}`,`Your forces march on ${esc(t.name)} (${esc(def.leader)}). Watch the front in the Army tab.`);
+  else if(def.player)report("war",`🚨 ${esc(S.countries[att.iso]?S.countries[att.iso].name:att.leader)} Attacked ${esc(t.name)}!`,`${esc(att.leader)} has declared war on you. Raise defence funding and recruit.`);
+  return w;}
+function warsTick(){
+  S.wars.filter(w=>w.active).forEach(w=>{
+    const A=S.empires[w.att],D=S.empires[w.def],T=S.countries[w.target];
+    if(!A||!D||!T||!A.alive||T.owner!==D.id){w.active=false;return;}
+    w.months++;
+    const aWars=S.wars.filter(x=>x.active&&x.att===A.id).length,dFronts=S.wars.filter(x=>x.active&&(x.def===D.id||x.att===D.id)).length;
+    const commit=(A.player?A.commit:60)/100;
+    let ap=milPower(A,false)*commit/aWars;let dp=milPower(D,true)/Math.max(1,dFronts)*(1.25+T.stab/400);
+    if(!landBorder(A,T.id))ap*=(A.techs.navy?0.8:0.55)*Math.min(1,0.4+A.army.ships/40);
+    const ratio=ap/Math.max(1,dp);
+    w.ratio=ratio;
+    const size=clamp(Math.sqrt(5e7/Math.max(1e5,T.pop)),0.25,1.5);
+    const delta=(ratio>=1?clamp((ratio-1)*10,0,16)*size:clamp((ratio-1)*14,-14,0))+(rnd()*6-3);w.prog=clamp(w.prog+delta,-40,100);
+    /* nuclear standoff: when a nuclear state is losing badly, the world forces a ceasefire */
+    if(D.techs.nukes&&w.prog>55&&rnd()<(A.techs.nukes?0.06:0.12)){endWar(w,"nuclear");return;}
+    /* casualties */
+    const aS=A.army.sold*commit/aWars,dS=D.army.sold/Math.max(1,dFronts);
+    const la=Math.round(aS*clamp(0.012/Math.sqrt(ratio),0.003,0.05)),ld=Math.round(dS*clamp(0.012*Math.sqrt(ratio),0.003,0.05));
+    [[A,la],[D,ld]].forEach(([E,l])=>{E.army.sold=Math.max(0,E.army.sold-l);E.army.wounded+=Math.round(l*0.6);
+      ["tanks","jets"].forEach(k=>E.army[k]=Math.max(0,Math.round(E.army[k]*(1-0.004*(E===A?1/Math.sqrt(ratio):Math.sqrt(ratio))))));});
+    w.lossA+=la;w.lossD+=ld;
+    T.pop*=1-0.0004*Math.min(3,ratio);T.happy=Math.max(0,T.happy-0.5);
+    /* cities fall */
+    const n=T.cities.length,need=[34,67,100];
+    while(w.cities<n-1&&w.prog>=need[Math.min(w.cities,1)]){const city=T.cities[n-1-w.cities];city.own=A.id;w.cities++;T.occ=w.cities;
+      if(A.player){report("war",`🏙️ ${esc(city.n)} Captured`,`Your army took ${esc(city.n)} in ${esc(T.name)}.`);medal("war1");S.stats.cities++;}
+      if(D.player)report("war",`🏚️ ${esc(city.n)} Lost`,`${esc(city.n)} fell to ${esc(A.leader)}.`);}
+    if(w.prog>=100){annex(T,A,D);w.active=false;w.result="won";return;}
+    if(w.prog<=-35){endWar(w,"repelled");return;}
+    /* AI peace */
+    if(!A.player&&!D.player&&w.months>14&&rnd()<0.08)endWar(w,"peace");
+    else if(!A.player&&w.prog<-10&&w.months>6&&rnd()<0.15)endWar(w,"peace");
+  });
+  S.wars=S.wars.filter(w=>w.active||S.month-w.start<48).slice(-80);
+}
+function endWar(w,why){w.active=false;w.result=why;const T=S.countries[w.target];T.cities.forEach(c=>{if(c.own!==T.owner)c.own=T.owner;});T.occ=0;
+  const A=S.empires[w.att],D=S.empires[w.def];
+  if(A.player||D.player){const tx=why==="nuclear"?`☢️ ${esc(D.leader)} threatened nuclear weapons. The world forced a ceasefire over ${esc(T.name)}.`:why==="repelled"?(A.player?`Your attack on ${esc(T.name)} was repelled.`:`You repelled ${esc(A.leader)}'s attack on ${esc(T.name)}!`):`Peace signed over ${esc(T.name)}. Occupied cities returned.`;
+    report(why==="repelled"&&D.player?"good":"info",why==="nuclear"?"☢️ Nuclear Ceasefire":why==="repelled"?"🛡️ War Ended":"🕊️ Peace Treaty",tx);}}
+function annex(T,A,D){const wasCap=T.id===D.iso;T.owner=A.id;OWN=null;T.cities.forEach(c=>c.own=A.id);T.occ=0;T.resist=40;T.happy=Math.max(5,T.happy-20);T.annexAt=S.month;
+  S.wars.forEach(w=>{if(w.active&&w.target===T.id){w.active=false;w.result="annexed";}});
+  if(A.player){S.stats.annexed++;report("war",`🏳️ ${esc(T.name)} Annexed`,`${esc(T.name)} is now part of your nation. Expect resistance for a while.`);medal("conq1");}
+  if(D.player)report("war",`💔 ${esc(T.name)} Lost`,`${esc(T.name)} was annexed by ${esc(A.leader)}.`);
+  if(!owned(D).length){D.alive=false;A.treasury+=D.treasury*0.5;A.army.sold+=Math.round(D.army.sold*0.2);D.treasury=0;
+    S.wars.forEach(w=>{if(w.active&&(w.att===D.id||w.def===D.id)){w.active=false;w.result="ended";}});
+    if(D.player)report("war","☠️ Your Government Has Fallen","All your countries are lost. Start a new game from Profile.");}
+  else if(wasCap&&D.alive){/* capital lost: the next biggest becomes capital */}
+  if(S.view===T.id&&!A.player)S.view=P().iso;}
+function freeCountry(c,why){const old=S.empires[c.owner];let e=S.empires["E_"+c.id];
+  if(!e){e=blankEmpire("E_"+c.id,c.id,false);S.empires[e.id]=e;}
+  e.alive=true;e.player=false;e.leader=personName(c.id);e.treasury=c.pop*c.gdppc/1e9*0.01;e.army={sold:Math.round(c.pop*0.001),tanks:10,jets:2,ships:0,miss:0,wounded:0};
+  c.owner=e.id;OWN=null;c.cities.forEach(x=>x.own=e.id);c.resist=0;c.stab=40;
+  if(old&&old.player)report("war",`🔥 ${esc(c.name)} Broke Free`,`Low stability caused a revolt. ${esc(c.name)} is independent again.`);
+  if(S.view===c.id&&old&&old.player)S.view=P().iso;}
+
+/* ---------- AI ---------- */
+function aiPickTech(e){const opts=Object.keys(TECH).filter(k=>!e.techs[k]&&(TECH[k].r||[]).every(r=>e.techs[r]));if(opts.length){opts.sort((a,b)=>TECH[a].c-TECH[b].c);e.res=opts[(rnd()*Math.min(3,opts.length))|0];e.rp=0;}}
+function aiTick(e){
+  const cs=owned(e);if(!cs.length){e.alive=false;return;}
+  if(S.month%3===(hash(e.id)%3)){
+    cs.forEach(c=>{if(c.build.length>=2)return;const m=c._m||calcCountry(c,e);let k=null;
+      if(m.food<1.04)k="farms";else if(m.powerR<0.95)k=e.techs.renew&&rnd()<0.5?"solar":"coal";else if(m.enroll<0.97&&m.seats<m.children)k="schools";
+      else if(m.hIdx<0.75)k=rnd()<0.5?"hosp":"medcol";else if(c.colleges*2500<c.pop*0.03)k="colleges";else if(c.labs*2000<c.scientists)k="labs";
+      else if(c.pol>c.pol0+10)k="forest";else k=pick(["factories","factories","univs","roads","police","schools"]);
+      if(BLD[k].tech&&!e.techs[BLD[k].tech])k="factories";
+      const o=buildOrder(c,k,0.05);if(e.treasury>o.cost*1.3){e.treasury-=o.cost;c.build.push({k,q:o.q,done:S.month+BLD[k].m});}});
+    /* budget tuning */
+    const F=e._F||{};BUD.forEach(b=>{if(b[0]==="save")return;if(F[b[0]]<0.8)e.bud[b[0]]=Math.min(40,e.bud[b[0]]+1);if(F[b[0]]>1.2)e.bud[b[0]]=Math.max(1,e.bud[b[0]]-1);});
+  }
+  /* military */
+  if(S.month%6===(hash(e.id)%6)){const threat=[...reach(e)].map(id=>S.empires[S.countries[id].owner]).filter(Boolean);
+    const mx=threat.reduce((a,x)=>Math.max(a,milPower(x,false)),0);const mine=milPower(e,true);
+    if(mine<mx*(e.style==="mil"?1.1:0.7)||e.style==="mil"){const budget=e.treasury*0.3;const k=pick(["sold","sold","tanks","jets",e.techs.rocket?"miss":"tanks"]);
+      const q=Math.floor(budget/MIL[k].u*0.5);const cap=k==="sold"?cs.reduce((a,c)=>a+c.pop,0)*0.02-e.army.sold:1e9;const qq=Math.max(0,Math.min(q,cap));
+      if(qq>0){e.treasury-=qq*MIL[k].u;e.train.push({k,q:qq,done:S.month+MIL[k].m});}}}
+  /* war decisions */
+  if(S.botWars&&S.month>=6&&e.agg>0.55&&rnd()<0.0025*(e.style==="mil"?2.2:1)){
+    const mine=milPower(e,false)*0.6;const opts=[...reach(e)].map(id=>S.countries[id]).filter(c=>{const d=S.empires[c.owner];if(!d||d===e)return false;
+      if(S.wars.some(w=>w.active&&w.target===c.id))return false;if(d.techs.nukes&&!e.techs.nukes)return false;const ratio=mine/Math.max(1,milPower(d,true)*1.4);if(d.player&&S.month<24)return false;return ratio>(d.player?2.2:1.8);});
+    if(opts.length&&S.wars.filter(w=>w.active&&w.att===e.id).length<1)declareWar(e,pick(opts).id);}
+  /* pay debt / borrow if broke */
+  if(e.treasury<0){e.debt+=-e.treasury;e.treasury=0;}
+}
+/* ---------- events ---------- */
+function eventsTick(){
+  const pe=P();
+  Object.values(S.countries).forEach(c=>{if(rnd()>0.006)return;const e=S.empires[c.owner];const mine=e&&e.player;const r=rnd();let t,d;
+    if(r<0.2){c.farms=Math.round(c.farms*0.94);c.pop*=0.9998;t="🌊 Floods";d="Floods damaged farms in "+esc(c.name)+". Food output down 6%.";}
+    else if(r<0.38){c.farms=Math.round(c.farms*0.95);t="☀️ Drought";d="Drought in "+esc(c.name)+". Build more farms if food runs short.";}
+    else if(r<0.52){const k=(c._m?Math.max(0.1,1-c._m.hIdx):0.5)*0.002;c.pop*=1-k;t="🦠 Epidemic";d=`An outbreak in ${esc(c.name)} killed ${fmt(c.pop*k)} people. Better health care reduces the toll.`;}
+    else if(r<0.62){c.infra=Math.max(3,c.infra-4);c.pop*=0.9997;t="🌍 Earthquake";d="An earthquake damaged roads and buildings in "+esc(c.name)+".";}
+    else if(r<0.8){c.gdppc*=1.02;t="💹 Economic Boom";d="A business boom lifted GDP in "+esc(c.name)+" by 2%.";}
+    else if(r<0.92){c.stab=Math.max(0,c.stab-8);t="📢 Protests";d="Mass protests in "+esc(c.name)+". Stability −8. Improve jobs, food and lower taxes.";}
+    else if(e){const ks=POSTS.map(p=>p[0]).filter(k=>e.ministers[k]&&e.ministers[k].integ<5);if(ks.length){const k=pick(ks);c.stab=Math.max(0,c.stab-5);
+      t="🗞️ Minister Scandal";d=`${esc(e.ministers[k].n)} (${POSTS.find(p=>p[0]===k)[2]}) caught in a corruption scandal. Stability −5. Consider replacing.`;}}
+    if(mine&&t)report(r<0.62||r>=0.8?"war":"good",t,d);});
+}
+/* ---------- ranks / score ---------- */
+function score(e){const cs=owned(e);if(!cs.length)return 0;const pop=cs.reduce((a,c)=>a+c.pop,0),gdp=cs.reduce((a,c)=>a+c.pop*c.gdppc/1e9,0);
+  const lit=cs.reduce((a,c)=>a+c.lit*c.pop,0)/pop;return Math.round(pop/1e6*0.6+gdp/40+lit*2+cs.length*25+Object.keys(e.techs).length*12+milPower(e,false)/2e5);}
+function rankUpdate(){const arr=Object.values(S.empires).filter(e=>e.alive&&owned(e).length).map(e=>({e,s:score(e)})).sort((a,b)=>b.s-a.s);
+  arr.forEach((x,i)=>{x.e._rank=i+1;x.e._score=x.s;});S._rankN=arr.length;}
+
+/* ---------- medals / reports ---------- */
+function medal(id){if(S.medals[id])return;S.medals[id]=S.month+1;const m=MEDALS.find(x=>x[0]===id);if(m){report("good",`🏅 Medal: ${m[2]}`,m[3]);toast("🏅 "+m[2]);}}
+function checkMedals(){const e=P();if(!e||!e.alive)return;const h=S.countries[e.iso];
+  if(h&&h.owner===e.id){if(h.lit>=90)medal("lit90");if(h.pop>=h.pop0*1.1)medal("pop10");if(h.pop*h.gdppc/1e9>=h.gdp0*2)medal("gdp2");}
+  if(owned(e).length>=5)medal("conq5");if(e._rank<=10)medal("top10");if(e._rank===1)medal("top1");}
+function report(type,title,body){S.reports.unshift({type,title,body,m:S.month});if(S.reports.length>120)S.reports.length=120;S.unread++;}
+
+/* ---------- orders ---------- */
+function buildOrder(c,k,size){const B=BLD[k];
+  if(B.sp){const gdp=c.pop*c.gdppc/1e9;return {q:1,cost:k==="roads"?gdp*0.004:gdp*0.0012};}
+  const cur=c[k]||0;let base=cur;
+  if(k==="medcol")base=Math.max(cur,c.pop/4e6);if(k==="univs")base=Math.max(cur,c.pop/3e6);if(k==="labs")base=Math.max(cur,c.scientists/2000);
+  if(k==="solar"||k==="nuke")base=Math.max(cur,c.coal*(k==="nuke"?0.2:1));
+  const q=Math.max(1,Math.round(base*size));return {q,cost:q*B.u};}
+function milOrder(e,k,size){const base=Math.max(e.army[k],k==="sold"?50000:k==="tanks"?100:k==="jets"?20:k==="ships"?4:20);const q=Math.max(1,Math.round(base*size));return {q,cost:q*MIL[k].u};}
+
+/* =====================================================================
+   TIME
+   ===================================================================== */
+function monthMs(){return BASE_MONTH_MS/(S.speed||1);}
+function catchUp(){let n=0;const mm=monthMs();while(now()-S.last>=mm&&n<360){monthTick();S.last+=mm;n++;}
+  if(n>=360)S.last=now();return n;}
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+let CUR_TAB="nation",OWNER=false,FB_USER=null;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("on"),2300);}
+function sheet(html){$("#sheet").innerHTML='<div class="grab"></div>'+html;$("#ov").classList.add("on");}
+function closeSheet(){$("#ov").classList.remove("on");}
+$("#ov").addEventListener("click",e=>{if(e.target.id==="ov")closeSheet();});
+function viewC(){const e=P();let c=S.countries[S.view];if(!c||c.owner!==e.id){c=owned(e)[0];if(c)S.view=c.id;}return c;}
+function meter(v,col){return `<div class="meter"><i style="width:${clamp(v,0,100)}%;background:${col||(v>=66?"var(--green)":v>=40?"var(--gold)":"var(--red)")}"></i></div>`;}
+function sl(k,v,cls){return `<div class="sl"><span class="k">${k}</span><b class="${cls||""}">${v}</b></div>`;}
+function sgn(x,d){return (x>=0?"+":"")+(x*100).toFixed(d==null?1:d)+"%";}
+
+function renderTop(){const e=P();const c=viewC();
+  $("#tName").textContent=(c?c.name:"Nation Hive")+(e&&owned(e).length>1?" +"+(owned(e).length-1):"");
+  const left=monthMs()-(now()-S.last);
+  $("#tDate").textContent="📅 "+gdate(S.month)+" · Next Month In "+durTxt(left);
+  if(!e)return;const cs=owned(e);const pop=cs.reduce((a,x)=>a+x.pop,0),gdp=cs.reduce((a,x)=>a+x.pop*x.gdppc/1e9,0);const hap=cs.reduce((a,x)=>a+x.happy*x.pop,0)/Math.max(1,pop);
+  $("#chips").innerHTML=[["👥 People",fmt(pop)],["🏦 Treasury",money(e.treasury)],["📈 GDP",money(gdp)],["😊 Mood",Math.round(hap)+"%"],["🏆 Rank","#"+(e._rank||"—")]]
+    .map(x=>`<div class="chip"><div class="k">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("");
+  const vb=$("#viewbar");if(cs.length>1&&(CUR_TAB==="nation"||CUR_TAB==="build")){vb.hidden=false;const sel=$("#viewSel");const html=cs.map(x=>`<option value="${x.id}" ${x.id===S.view?"selected":""}>${esc(x.name)}${x.id===e.iso?" (Home)":""}</option>`).join("");if(sel._h!==html){sel.innerHTML=html;sel._h=html;}}else vb.hidden=true;
+  const b=$("#repBadge");if(S.unread>0){b.hidden=false;b.textContent=S.unread>9?"9+":S.unread;}else b.hidden=true;}
+$("#viewSel").onchange=e=>{S.view=e.target.value;save();renderTab();renderTop();};
+
+/* ---------- NATION ---------- */
+function renderNation(){const e=P(),c=viewC();const el=$("#p-nation");if(!c){el.innerHTML=`<div class="help">You have no country left. Start a new game from 👤 Profile.</div>`;return;}
+  const m=c._m||calcCountry(c,e);const br=c._br||c.br0,dr=c._dr||c.dr0;const gr=br-dr;const gdp=c.pop*c.gdppc/1e9;
+  const le=clamp(c.le0+14*(m.hIdx-c.h0)-0.05*(c.pol-c.pol0),35,92);
+  const fd=m.food;const occ=c.cities.filter(x=>x.own!==c.owner).length;
+  el.innerHTML=`
+  <h2 class="sec"><span>${esc(c.name)}${c.id!==e.iso?' · Annexed':''}</span><span class="pill ${c.stab>=50?'g':c.stab>=25?'y':'r'}">Stability ${Math.round(c.stab)}%</span></h2>
+  ${S.month<3&&c.id===e.iso?`<div class="help"><b>How to grow:</b> 👔 Cabinet me achhe ministers aur budget set karo · 🏗️ Build me schools, colleges, hospitals banao · 🎓 graduates doctors, scientists, engineers bante hain · 🔬 scientists nayi technology laate hain · ⚔️ army se padosi desh jeeto. 1 real day = 1 game year.</div>`:""}
+  <div class="grid g3">
+   <div class="card"><h3><span class="h3l">👥 Population</span><b>${fmt(c.pop)}</b></h3>
+    ${sl("Growth / Year",`<span class="${gr>=0?"up":"dn"}">${sgn(gr,2)}</span>`)}
+    ${sl("Births / 1000",(br*1000).toFixed(1))}${sl("Deaths / 1000",(dr*1000).toFixed(1),c._famine>0?"dn":"")}
+    ${sl("Life Expectancy",le.toFixed(1)+" yrs")}${sl("Children (School Age)",fmt(m.children))}
+    ${sl("Since Start",`<span class="${c.pop>=c.pop0?"up":"dn"}">${sgn(c.pop/c.pop0-1,1)}</span>`)}</div>
+   <div class="card"><h3><span class="h3l">🎓 Education</span><b>${c.lit.toFixed(1)}%</b></h3>${meter(c.lit)}
+    ${sl("School Enrollment",pct(m.enroll),m.enroll<0.9?"dn":"up")}${sl("🏫 Schools",fmt(c.schools)+` <span class="mu">(${fmt(m.seats)} seats)</span>`)}
+    ${sl("👩‍🏫 Teachers",fmt(c.teachers)+(m.tRatio<0.95?` <span class="dn">need ${fmt(m.teachNeed)}</span>`:""))}
+    ${sl("🏛️ Colleges · 🎓 Univ.",fmt(c.colleges)+" · "+fmt(c.univs))}${sl("Graduates / Month",fmt(c._grads!=null?c._grads:Math.min(c.colleges*2500+c.univs*15000,c.pop*0.09*c.lit/100)/48))}</div>
+   <div class="card"><h3><span class="h3l">🏥 Health</span><b>${Math.round(m.hIdx*100)}%</b></h3>${meter(m.hIdx*100)}
+    ${sl("🩺 Doctors / 1000",(c.doctors/c.pop*1000).toFixed(2),m.docIdx<0.7?"dn":"")}${sl("🛏️ Beds / 1000",(m.beds/c.pop*1000).toFixed(2),m.bedIdx<0.7?"dn":"")}
+    ${sl("🏥 Hospitals",fmt(c.hosp))}${sl("⚕️ Medical Colleges",fmt(c.medcol))}${sl("New Doctors / Month",fmt(c._docs||0))}</div>
+   <div class="card"><h3><span class="h3l">💼 Economy</span><b>${money(gdp)}</b></h3>
+    ${sl("GDP Growth / Year",`<span class="${(c._g||0)>=0?"up":"dn"}">${sgn(c._g||0,1)}</span>`)}${sl("Income Per Person","$"+fmt(c.gdppc))}
+    ${sl("🏭 Factories",fmt(c.factories))}${sl("⚡ Power Supply",pct(Math.min(1.5,m.powerR)),m.powerR<0.95?"dn":"up")}
+    ${sl("🛣️ Infrastructure",Math.round(c.infra)+"/100")}${sl("👷 Engineers",fmt(c.engineers))}</div>
+   <div class="card"><h3><span class="h3l">🌾 Food & 🌳 Nature</span><b class="${fd<1?"dn":"up"}">${pct(fd)}</b></h3>${meter(Math.min(100,fd*80))}
+    ${sl("🌾 Farms",fmt(c.farms))}${sl("Food Security",fd>=1.05?"Surplus":fd>=1?"Just Enough":"Shortage",fd<1?"dn":"up")}
+    ${sl("🏭 Pollution",Math.round(c.pol)+"/100",c.pol>60?"dn":"")}${sl("🔥 Coal · ☀️ Solar · ⚛️ Nuclear",c.coal+" · "+c.solar+" · "+c.nuke)}</div>
+   <div class="card"><h3><span class="h3l">😊 Society</span><b>${Math.round(c.happy)}%</b></h3>${meter(c.happy)}
+    ${sl("Stability",Math.round(c.stab)+"%")}${sl("🚔 Police Stations",fmt(c.police))}${sl("Corruption",pct(corruption(e)),corruption(e)>0.1?"dn":"")}
+    ${c.resist>0?sl("Resistance (Annexed)",Math.round(c.resist),"dn"):""}${sl("Tax Rate",pct(e.tax))}</div>
+   <div class="card"><h3><span class="h3l">👨‍🔬 Skilled People</span></h3>
+    ${sl("🩺 Doctors",fmt(c.doctors))}${sl("👨‍🔬 Scientists",fmt(c.scientists)+` <span class="mu">(${fmt(c.labs)} labs)</span>`)}${sl("👷 Engineers",fmt(c.engineers))}${sl("👩‍🏫 Teachers",fmt(c.teachers))}${sl("New Scientists / Month",fmt(c._scis||0))}</div>
+   <div class="card"><h3><span class="h3l">🏙️ Cities</span>${occ?`<span class="pill r">${occ} Occupied</span>`:""}</h3>
+    ${c.cities.map(x=>{const o=S.empires[x.own];return sl((x.cap?"⭐ ":"🏙️ ")+esc(x.n),x.own===c.owner?'<span class="up">Held</span>':`<span class="dn">Occupied by ${esc(o?o.leader:"enemy")}</span>`);}).join("")}</div>
+  </div>`;}
+
+/* ---------- CABINET ---------- */
+function stars(v){const f=Math.round(v/2);return "★".repeat(f)+"☆".repeat(5-f);}
+function renderCabinet(){const e=P();const el=$("#p-cabinet");const gdp=empGDP(e);const F=funding(e,gdp);const rev=revenue(e,gdp);
+  const sumA=BUD.reduce((a,b)=>a+e.bud[b[0]],0);
+  el.innerHTML=`
+  <h2 class="sec"><span>${esc(e.party)}</span><span class="pill y">Leader: ${esc(e.leader)}</span></h2>
+  <div class="grid">
+  <div class="card"><h3><span class="h3l">💰 Treasury & Tax</span><b>${money(e.treasury)}</b></h3>
+   ${sl("Revenue / Month",money(rev))}${sl("Savings / Month",money(rev*e.bud.save/sumA),"up")}${sl("Debt",money(e.debt),e.debt>0?"dn":"")}
+   <div class="rng"><span>🧾 Tax Rate</span><input type="range" min="5" max="55" value="${Math.round(e.tax*100)}" id="taxR"><span class="v" id="taxV">${Math.round(e.tax*100)}%</span></div>
+   <div class="help" style="margin:6px 0 0">Zyada tax = zyada paisa, par 30% ke upar log naraz hote hain aur GDP growth girti hai.</div>
+   <div class="row wrap" style="margin-top:8px"><button class="btn sm gh" id="loanB">🏦 Borrow ${money(gdp*0.03)}</button>${e.debt>0?`<button class="btn sm gh" id="repayB">Repay ${money(Math.min(e.debt,e.treasury))}</button>`:""}</div></div>
+  <div class="card"><h3><span class="h3l">📊 Budget Split</span><span class="pill">${sumA}%</span></h3>
+   ${BUD.map(b=>{const f=F[b[0]];return `<div class="rng"><span>${b[1]} ${b[2]}</span><input type="range" min="0" max="40" value="${e.bud[b[0]]}" data-bud="${b[0]}"><span class="v">${e.bud[b[0]]}%</span></div>
+     ${b[0]!=="save"?`<div style="margin:-4px 0 2px 126px;font-size:11px" class="${f<0.8?"dn":f>1.15?"gd":"up"}">Funding ${pct(f)}${f<0.8?" · underfunded":""}</div>`:""}`;}).join("")}
+  </div>
+  <div class="card"><h3><span class="h3l">🎓 Graduate Careers</span></h3>
+   <div class="help" style="margin-bottom:6px">College se nikalne wale graduates kya banenge. Doctors ke liye ⚕️ Medical Colleges, scientists ke liye 🎓 Universities chahiye.</div>
+   ${CAREERS.map(k=>`<div class="rng"><span>${k[1]} ${k[2]}</span><input type="range" min="0" max="60" value="${e.career[k[0]]}" data-car="${k[0]}"><span class="v">${e.career[k[0]]}%</span></div>`).join("")}
+  </div>
+  <div class="card"><h3><span class="h3l">👔 Cabinet Ministers</span><span class="pill">Corruption ${pct(corruption(e))}</span></h3>
+   ${POSTS.map(p=>{const m=e.ministers[p[0]];return `<div class="item"><div class="ic">${p[1]}</div><div class="tx"><b>${p[2]}</b><small>${m?esc(m.n)+` · Skill <span class="stars">${stars(m.skill)}</span> ${m.skill.toFixed(1)} · Honesty ${m.integ}/10`:'<span class="dn">Vacant</span>'}</small><small>${p[3]}</small></div><button class="btn sm gh" data-post="${p[0]}">${m?"Replace":"Appoint"}</button></div>`;}).join("")}
+  </div></div>`;
+  const tr=$("#taxR");tr.oninput=()=>{$("#taxV").textContent=tr.value+"%";};tr.onchange=()=>{e.tax=tr.value/100;save();renderCabinet();renderTop();};
+  el.querySelectorAll("[data-bud]").forEach(r=>{r.oninput=()=>{r.nextElementSibling.textContent=r.value+"%";};r.onchange=()=>{e.bud[r.dataset.bud]=+r.value;save();renderCabinet();};});
+  el.querySelectorAll("[data-car]").forEach(r=>{r.oninput=()=>{r.nextElementSibling.textContent=r.value+"%";};r.onchange=()=>{e.career[r.dataset.car]=+r.value;save();};});
+  el.querySelectorAll("[data-post]").forEach(b=>b.onclick=()=>openCandidates(b.dataset.post));
+  $("#loanB").onclick=()=>{if(e.debt>gdp*0.6){toast("Debt too high — banks refuse");return;}const amt=gdp*0.03;e.treasury+=amt;e.debt+=amt*1.05;save();renderCabinet();renderTop();toast("🏦 Loan taken: "+money(amt));};
+  const rp=$("#repayB");if(rp)rp.onclick=()=>{const a=Math.min(e.debt,e.treasury);e.debt-=a;e.treasury-=a;save();renderCabinet();renderTop();};}
+function openCandidates(post){const e=P();const p=POSTS.find(x=>x[0]===post);
+  if(!e.cands||e.candAt!==S.month){e.cands={};e.candAt=S.month;}
+  if(!e.cands[post])e.cands[post]=[0,1,2].map(i=>mkMinister(e.iso,2+rnd()*6+(i===2?1:0)));
+  const cur=e.ministers[post];
+  sheet(`<h3>${p[1]} ${p[2]}</h3><div class="sub">${p[3]} · Skill makes the department work better; low honesty raises corruption.</div>
+   ${cur?`<div class="card" style="background:var(--panel2)"><b>Current: ${esc(cur.n)}</b><div class="mu" style="font-size:12px">Skill ${cur.skill.toFixed(1)} · Honesty ${cur.integ}/10 · ${Math.floor(cur.months/12)} yrs in office</div><button class="btn sm rd" style="margin-top:6px" id="fireB">Dismiss (Stability −2)</button></div>`:""}
+   <b style="font-size:13px">Candidates from your party</b>
+   ${e.cands[post].map((m,i)=>`<div class="item"><div class="ic">🧑‍💼</div><div class="tx"><b>${esc(m.n)}</b><small>Skill <span class="stars">${stars(m.skill)}</span> ${m.skill.toFixed(1)} · Honesty ${m.integ}/10</small></div><button class="btn sm" data-ci="${i}">Appoint</button></div>`).join("")}
+   <div class="help" style="margin-top:10px">New candidates every game month. Ministers gain skill each year in office. In Stage 2, real players of your clan will take these posts.</div>`);
+  document.querySelectorAll("[data-ci]").forEach(b=>b.onclick=()=>{const m=e.cands[post][+b.dataset.ci];e.ministers[post]=m;e.cands[post].splice(+b.dataset.ci,1);owned(e).forEach(c=>c.stab=Math.max(0,c.stab-(cur?1:0)));save();closeSheet();renderCabinet();toast("✅ "+m.n+" appointed");});
+  const fb=$("#fireB");if(fb)fb.onclick=()=>{e.ministers[post]=null;owned(e).forEach(c=>c.stab=Math.max(0,c.stab-2));save();closeSheet();renderCabinet();};}
+
+/* ---------- BUILD ---------- */
+let BSIZE=0.05;
+function renderBuild(){const e=P(),c=viewC();const el=$("#p-build");if(!c){el.innerHTML="";return;}const m=c._m||calcCountry(c,e);
+  const need={schools:m.enroll<0.95,teachers:m.tRatio<0.95,hosp:m.bedIdx<0.8,medcol:m.docIdx<0.8,farms:m.food<1.03,coal:m.powerR<0.97,solar:m.powerR<0.97,labs:c.labs*2000<c.scientists*0.95,univs:c.univs*300<c.pop*0.00002};
+  el.innerHTML=`<h2 class="sec"><span>Build In ${esc(c.name)}</span><span class="pill y">🏦 ${money(e.treasury)}</span></h2>
+  <div class="card"><b style="font-size:13px">Project Size</b><div class="chips2" id="bsz">${[[0.02,"Small · 2%"],[0.05,"Medium · 5%"],[0.1,"Large · 10%"],[0.25,"Mega · 25%"]].map(x=>`<button data-s="${x[0]}" class="${BSIZE===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
+   <div class="mu" style="font-size:12px;margin-top:5px">Size = % of what the country already has. Money comes from the Treasury.</div></div>
+  ${c.build.length?`<div class="card"><h3><span class="h3l">⏳ Under Construction</span><span class="pill">${c.build.length}</span></h3>${c.build.map(b=>{const B=BLD[b.k];const tot=B.m,left=b.done-S.month;const done=1-(left-1+(now()-S.last)/monthMs()*0)/tot;
+    return `<div class="item"><div class="ic">${B.ic}</div><div class="tx"><b>${B.sp?B.n:fmt(b.q)+" "+B.n}</b><small>${left} month${left>1?"s":""} left · ready ${gdate(b.done)}</small><div class="qbar"><i style="width:${clamp((tot-left)/tot*100,3,100)}%"></i></div></div></div>`;}).join("")}</div>`:""}
+  <div class="grid">${Object.keys(BLD).map(k=>{const B=BLD[k];const o=buildOrder(c,k,BSIZE);const lock=B.tech&&!e.techs[B.tech];const cur=B.sp?(k==="roads"?Math.round(c.infra)+"/100":"Pollution "+Math.round(c.pol)):fmt(c[k]||0);
+    return `<div class="card" style="margin:0"><div class="item" style="border:0;padding:0"><div class="ic">${B.ic}</div><div class="tx"><b>${B.n}</b> ${need[k]?'<span class="pill r">Needed</span>':""}<small>${B.d}</small><small>Now: <b>${cur}</b>${B.sp?"":` · Order: <b>+${fmt(o.q)}</b>`} · ⏱️ ${B.m} months</small></div></div>
+     <button class="btn w ${lock?"gh":""}" data-b="${k}" ${lock||e.treasury<o.cost?"disabled":""}>${lock?"🔒 Needs "+TECH[B.tech].n:"Build · "+money(o.cost)}</button></div>`;}).join("")}</div>`;
+  el.querySelectorAll("#bsz button").forEach(b=>b.onclick=()=>{BSIZE=+b.dataset.s;renderBuild();});
+  el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{const k=b.dataset.b;const o=buildOrder(c,k,BSIZE);if(e.treasury<o.cost)return;e.treasury-=o.cost;c.build.push({k,q:o.q,done:S.month+BLD[k].m});save();toast(`${BLD[k].ic} Construction started`);renderBuild();renderTop();});}
+
+/* ---------- WORLD MAP ---------- */
+let MAP=null,SEL=null;
+function initMap(){if(MAP||!GEO)return;const wrap=$("#mapwrap");$("#mapmsg").hidden=true;$("#maptools").hidden=false;$("#maplegend").hidden=false;
+  const W=1000,H=560;const proj=d3.geo.mercator().scale(W/(2*Math.PI)*0.98).translate([W/2,H*0.64]);const path=d3.geo.path().projection(proj);
+  const svg=d3.select(wrap).insert("svg",":first-child").attr("viewBox","0 0 "+W+" "+H).attr("preserveAspectRatio","xMidYMid slice");
+  const g=svg.append("g");
+  const paths=g.selectAll("path").data(GEO.feats).enter().append("path").attr("class","c").attr("d",path).attr("data-id",f=>f._gid)
+    .on("click",f=>{if(d3.event.defaultPrevented)return;selectCountry(f._gid);});
+  const zoom=d3.behavior.zoom().scaleExtent([1,14]).on("zoom",()=>{g.attr("transform","translate("+d3.event.translate+")scale("+d3.event.scale+")");});
+  svg.call(zoom);
+  function zoomTo(s,center){const t=[W/2-center[0]*s,H/2-center[1]*s];zoom.scale(s).translate(t);g.transition().duration(450).attr("transform","translate("+t+")scale("+s+")");}
+  $("#zIn").onclick=()=>{const s=Math.min(14,zoom.scale()*1.6),tr=zoom.translate(),c=[(W/2-tr[0])/zoom.scale(),(H/2-tr[1])/zoom.scale()];zoomTo(s,c);};
+  $("#zOut").onclick=()=>{const s=Math.max(1,zoom.scale()/1.6),tr=zoom.translate(),c=[(W/2-tr[0])/zoom.scale(),(H/2-tr[1])/zoom.scale()];zoomTo(s,s<=1.01?[W/2,H/2]:c);};
+  $("#zHome").onclick=()=>{const e=P();const w=worldMap()[e.iso];if(w)zoomTo(4,proj(w.cen));};
+  MAP={svg,g,paths,proj,zoom,zoomTo};
+  const e=P();const w=worldMap()[e.iso];if(w)setTimeout(()=>zoomTo(2.6,proj(w.cen)),60);
+  colorMap();}
+function colorMap(){if(!MAP)return;const e=P();const rs=reach(e);const war=new Set(S.wars.filter(w=>w.active).map(w=>w.target));
+  MAP.paths.style("fill",f=>{const c=S.countries[f._gid];if(!c)return"var(--land)";const o=S.empires[c.owner];return o?o.color:"var(--land)";})
+    .attr("fill-opacity",f=>{const c=S.countries[f._gid];if(!c)return 1;if(c.owner===e.id)return 1;return rs.has(c.id)?0.95:0.55;})
+    .classed("mine",f=>{const c=S.countries[f._gid];return c&&c.owner===e.id;})
+    .classed("war",f=>war.has(f._gid)).classed("sel",f=>f._gid===SEL);
+  $("#maplegend").innerHTML=`<div><i style="background:#f5b81c"></i>Your Nation</div><div><i style="background:#7d8a99"></i>Bright = In Reach</div><div><i style="background:transparent;border:2px solid #e2604a"></i>At War</div>`;
+  const nC=owned(e).length,nW=S.wars.filter(w=>w.active&&(w.att===e.id||w.def===e.id)).length;$("#wInfo").textContent=nC+(nC===1?" Country · ":" Countries · ")+nW+(nW===1?" War":" Wars");}
+function selectCountry(id){SEL=id;colorMap();renderSel();}
+function renderSel(){const box=$("#selinfo");const e=P();if(!SEL||!S.countries[SEL]){box.innerHTML=`<div class="help">Map par kisi bhi desh ko tap karo — uski stats, owner aur war options dikhenge. Bright desh tumhari pahunch (border ya sea) me hain.</div>${warList()}`;return;}
+  const c=S.countries[SEL],o=S.empires[c.owner];const gdp=c.pop*c.gdppc/1e9;const mine=o&&o.id===e.id;const rs=reach(e);
+  const w=S.wars.find(x=>x.active&&x.target===c.id&&(x.att===e.id||x.def===e.id));
+  const myPow=milPower(e,false)*e.commit/100,theirPow=o?milPower(o,true)*(1.25+c.stab/400):0;const r=myPow/Math.max(1,theirPow);
+  box.innerHTML=`<div class="card"><h3><span class="h3l"><span class="dot" style="background:${o?o.color:"#777"}"></span>${esc(c.name)}</span>${mine?'<span class="pill y">Yours</span>':rs.has(c.id)?'<span class="pill b">In Reach</span>':'<span class="pill">Far</span>'}</h3>
+   ${sl("Ruler",o?esc(o.leader)+` <span class="mu">(${esc(o.party)})</span>`:"—")}${o&&o.iso!==c.id?sl("Home Of Ruler",esc((S.countries[o.iso]||{}).name||"")):""}
+   ${sl("👥 Population",fmt(c.pop))}${sl("📈 GDP",money(gdp))}${sl("🎓 Literacy",c.lit.toFixed(1)+"%")}${sl("😊 Stability",Math.round(c.stab)+"%")}
+   ${o?sl("⚔️ Defence Power",fmt(milPower(o,true))+(o.techs.nukes?' <span class="pill r">☢️ Nuclear</span>':"")):""}
+   ${!mine&&o?sl("Your Odds",r>=1.5?'<span class="up">Strong</span>':r>=1?'<span class="gd">Even</span>':'<span class="dn">Weak</span>'+` <span class="mu">×${r.toFixed(2)}</span>`):""}
+   ${w?`<div style="margin-top:6px"><b class="dn">At War</b> · Front ${Math.round(w.prog)}%<div class="qbar"><i style="width:${clamp(w.prog,0,100)}%;background:var(--red)"></i></div></div>`:""}
+   <div class="row wrap" style="margin-top:8px">
+    ${mine?`<button class="btn sm" id="goC">📊 Open Stats</button>`:""}
+    ${!mine&&o&&!w&&rs.has(c.id)?`<button class="btn sm rd" id="warB">⚔️ Declare War</button>`:""}
+    ${w&&w.att===e.id?`<button class="btn sm gh" id="peaceB">🕊️ Withdraw / Peace</button>`:""}
+    ${w&&w.def===e.id?`<button class="btn sm gh" id="peaceB">🕊️ Ask For Peace</button>`:""}
+   </div></div>${warList()}`;
+  const g=$("#goC");if(g)g.onclick=()=>{S.view=c.id;switchTab("nation");};
+  const wb=$("#warB");if(wb)wb.onclick=()=>{sheet(`<h3>⚔️ Declare War On ${esc(c.name)}?</h3><div class="sub">Ruler: ${esc(o.leader)} · Their defence ${fmt(theirPow)} vs your attack ${fmt(myPow)} (${e.commit}% of army)</div>
+     <div class="help">War lowers happiness and GDP growth on both sides. Wounded soldiers are healed by your doctors and hospitals. ${landBorder(e,c.id)?"Land border: full strength.":"No land border: attack by sea, power is lower without a Blue Water Navy and warships."}${o.techs.nukes?" <b>They have nuclear weapons.</b>":""}</div>
+     <button class="btn rd w" id="warGo">Declare War</button><button class="btn gh w" onclick="closeSheet()">Cancel</button>`);
+    $("#warGo").onclick=()=>{declareWar(e,c.id);save();closeSheet();colorMap();renderSel();renderTop();toast("⚔️ War declared");};};
+  const pb=$("#peaceB");if(pb)pb.onclick=()=>{if(w.att===e.id){endWar(w,"peace");toast("🕊️ Troops withdrawn");}
+    else{const A=S.empires[w.att];const acc=w.prog<20||rnd()<0.25+eff(e,"for")*0.15;if(acc){endWar(w,"peace");toast("🕊️ Peace accepted");}else toast(`${A.leader} refused peace`);}
+    save();colorMap();renderSel();};}
+function warList(){const e=P();const ws=S.wars.filter(w=>w.active);if(!ws.length)return `<div class="card"><h3><span class="h3l">🌍 World Wars</span></h3><div class="mu" style="font-size:13px">The world is at peace… for now.</div></div>`;
+  return `<div class="card"><h3><span class="h3l">🌍 Active Wars</span><span class="pill r">${ws.length}</span></h3>${ws.slice(0,20).map(w=>{const A=S.empires[w.att],T=S.countries[w.target];const me=w.att===e.id||w.def===e.id;
+    return `<div class="item"><div class="ic">⚔️</div><div class="tx"><b class="${me?"gd":""}">${esc(A?(S.countries[A.iso]||{}).name||A.leader:"?")} → ${esc(T?T.name:"?")}</b><small>Month ${w.months} · Front ${Math.round(w.prog)}%</small><div class="qbar"><i style="width:${clamp(w.prog,0,100)}%;background:var(--red)"></i></div></div></div>`;}).join("")}</div>`;}
+
+/* ---------- ARMY ---------- */
+let MSIZE=0.05;
+function renderArmy(){const e=P();const el=$("#p-army");const a=e.army;const pop=owned(e).reduce((s,c)=>s+c.pop,0);const F=e._F||funding(e,empGDP(e));
+  const myWars=S.wars.filter(w=>w.active&&(w.att===e.id||w.def===e.id));
+  el.innerHTML=`<h2 class="sec"><span>Armed Forces</span><span class="pill y">⚔️ ${fmt(milPower(e,false))}</span></h2>
+  <div class="grid">
+  <div class="card"><h3><span class="h3l">🛡️ Forces</span><span class="pill ${F.def<0.8?"r":"g"}">Readiness ${pct(clamp(F.def,0.3,1.4)*eff(e,"def"))}</span></h3>
+   ${Object.keys(MIL).map(k=>sl(MIL[k].ic+" "+MIL[k].n,fmt(a[k]))).join("")}
+   ${sl("🤕 Wounded",fmt(a.wounded),a.wounded>0?"dn":"")}${e._healed?sl("Healed Last Month",fmt(e._healed),"up"):""}
+   ${sl("Manpower Limit",fmt(pop*0.02))}${sl("🛡️ Defence Power",fmt(milPower(e,true)))}
+   ${F.def<0.8?`<div class="help" style="margin:6px 0 0">Defence budget kam hai — soldiers chhod ke ja rahe hain. 👔 Cabinet me Defence badhao.</div>`:""}</div>
+  <div class="card"><h3><span class="h3l">🎯 Attack Commitment</span><b>${e.commit}%</b></h3>
+   <div class="rng"><span>Army Sent To War</span><input type="range" min="10" max="100" value="${e.commit}" id="cmR"><span class="v" id="cmV">${e.commit}%</span></div>
+   <div class="mu" style="font-size:12px">Baaki army ghar ki suraksha karti hai.</div>
+   ${myWars.length?myWars.map(w=>{const T=S.countries[w.target];const att=w.att===e.id;const O=S.empires[att?w.def:w.att];return `<div class="item"><div class="ic">${att?"⚔️":"🛡️"}</div><div class="tx"><b>${att?"Attacking":"Defending"} ${esc(T.name)}</b><small>vs ${esc(O.leader)} · Month ${w.months} · Odds ×${(w.ratio||0).toFixed(2)} · Cities ${w.cities}</small><small>Losses: you ${fmt(att?w.lossA:w.lossD)} · them ${fmt(att?w.lossD:w.lossA)}</small><div class="qbar"><i style="width:${clamp(w.prog,0,100)}%;background:${att?"var(--gold)":"var(--red)"}"></i></div></div></div>`;}).join(""):`<div class="mu" style="font-size:13px;margin-top:8px">No active wars. Declare war from the 🗺️ World map.</div>`}</div>
+  </div>
+  ${e.train.length?`<div class="card"><h3><span class="h3l">⏳ Training</span></h3>${e.train.map(t=>`<div class="item"><div class="ic">${MIL[t.k].ic}</div><div class="tx"><b>${fmt(t.q)} ${MIL[t.k].n}</b><small>Ready ${gdate(t.done)} · ${t.done-S.month} months</small></div></div>`).join("")}</div>`:""}
+  <div class="card"><b style="font-size:13px">Order Size</b><div class="chips2" id="msz">${[[0.02,"2%"],[0.05,"5%"],[0.1,"10%"],[0.25,"25%"]].map(x=>`<button data-s="${x[0]}" class="${MSIZE===x[0]?"on":""}">${x[1]}</button>`).join("")}</div></div>
+  <div class="grid">${Object.keys(MIL).map(k=>{const M=MIL[k];const o=milOrder(e,k,MSIZE);const lock=M.tech&&!e.techs[M.tech];const capHit=k==="sold"&&a.sold+o.q>pop*0.02;
+    return `<div class="card" style="margin:0"><div class="item" style="border:0;padding:0"><div class="ic">${M.ic}</div><div class="tx"><b>${M.n}</b><small>${M.d}</small><small>Order +${fmt(o.q)} · ⏱️ ${M.m} months · Power ${M.p} each</small></div></div>
+     <button class="btn w ${lock?"gh":""}" data-m="${k}" ${lock||capHit||e.treasury<o.cost?"disabled":""}>${lock?"🔒 Needs "+TECH[M.tech].n:capHit?"Manpower Limit":"Recruit · "+money(o.cost)}</button></div>`;}).join("")}</div>`;
+  const cr=$("#cmR");cr.oninput=()=>{$("#cmV").textContent=cr.value+"%";};cr.onchange=()=>{e.commit=+cr.value;save();renderArmy();};
+  el.querySelectorAll("#msz button").forEach(b=>b.onclick=()=>{MSIZE=+b.dataset.s;renderArmy();});
+  el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const k=b.dataset.m;const o=milOrder(e,k,MSIZE);if(e.treasury<o.cost)return;e.treasury-=o.cost;e.train.push({k,q:o.q,done:S.month+MIL[k].m});save();toast(MIL[k].ic+" Training started");renderArmy();renderTop();});}
+
+/* ---------- SCIENCE ---------- */
+function renderScience(){const e=P();const el=$("#p-science");const rp=e._rp||0;const t=e.res&&TECH[e.res];
+  const sci=owned(e).reduce((a,c)=>a+c.scientists,0),labs=owned(e).reduce((a,c)=>a+c.labs,0);
+  el.innerHTML=`<h2 class="sec"><span>Science & Technology</span><span class="pill b">🔬 ${fmt(rp,1)} / month</span></h2>
+  <div class="card">${sl("👨‍🔬 Scientists",fmt(sci))}${sl("🔬 Labs (2,000 each)",fmt(labs)+(labs*2000<sci?' <span class="dn">— build more labs</span>':""))}
+   ${t?`<div style="margin-top:8px"><b>${t.ic} Researching: ${t.n}</b><div class="qbar"><i style="width:${clamp(e.rp/t.c*100,0,100)}%;background:var(--violet)"></i></div><small class="mu">${fmt(e.rp)} / ${fmt(t.c)} · ~${rp>0?Math.ceil((t.c-e.rp)/rp):"∞"} months</small></div>`:`<div class="help" style="margin:8px 0 0">Koi research nahi chal raha — neeche se technology chuno.</div>`}</div>
+  <div class="grid">${Object.keys(TECH).map(k=>{const T=TECH[k];const have=e.techs[k];const ok=(T.r||[]).every(r=>e.techs[r]);
+    return `<div class="card" style="margin:0"><div class="item" style="border:0;padding:0"><div class="ic">${T.ic}</div><div class="tx"><b>${T.n}</b> ${have?'<span class="pill g">Done</span>':e.res===k?'<span class="pill b">Active</span>':""}<small>${T.d}</small><small>Cost ${fmt(T.c)} research${T.r?` · Needs ${T.r.map(r=>TECH[r].n).join(", ")}`:""}</small></div>
+     ${!have&&e.res!==k?`<button class="btn sm" data-t="${k}" ${ok?"":"disabled"}>${ok?"Research":"🔒"}</button>`:""}</div></div>`;}).join("")}</div>`;
+  el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if(e.res&&e.rp>0&&!confirm("Switch research? Current progress will be lost."))return;e.res=b.dataset.t;e.rp=0;save();renderScience();});}
+
+/* ---------- RANKS ---------- */
+function renderRanks(){const e=P();const el=$("#p-ranks");const arr=Object.values(S.empires).filter(x=>x.alive&&owned(x).length).sort((a,b)=>(a._rank||999)-(b._rank||999));
+  const top=arr.slice(0,25);if(!top.includes(e)&&e.alive)top.push(e);
+  el.innerHTML=`<h2 class="sec"><span>World Ranking</span><span class="pill y">You: #${e._rank||"—"} of ${S._rankN||arr.length}</span></h2>
+  <div class="card" style="overflow-x:auto"><table class="rk"><tr><th>#</th><th>Leader · Nation</th><th>Lands</th><th>People</th><th>GDP</th><th>Score</th></tr>
+   ${top.map(x=>{const cs=owned(x);const pop=cs.reduce((a,c)=>a+c.pop,0),gdp=cs.reduce((a,c)=>a+c.pop*c.gdppc/1e9,0);return `<tr class="${x===e?"me":""}"><td>${x._rank}</td><td><span class="dot" style="background:${x.color}"></span>${esc(x.leader)}<br><small class="mu">${esc((S.countries[x.iso]||cs[0]).name)}</small></td><td>${cs.length}</td><td>${fmt(pop)}</td><td>${money(gdp)}</td><td>${fmt(x._score)}</td></tr>`;}).join("")}</table></div>
+  <div class="card"><h3><span class="h3l">🏅 Medals</span><span class="pill">${Object.keys(S.medals).length}/${MEDALS.length}</span></h3>
+   ${MEDALS.map(m=>`<div class="medal ${S.medals[m[0]]?"got":""}"><div class="m">${S.medals[m[0]]?m[1]:"🔒"}</div><div><b>${m[2]}</b><div class="mu" style="font-size:12px">${m[3]}</div></div></div>`).join("")}</div>
+  <div class="help">Score = population + GDP + literacy + countries + technology + military. Stage 2: real players, clans and online ranking.</div>`;}
+
+/* ---------- REPORTS ---------- */
+function renderReports(){const el=$("#p-reports");S.unread=0;
+  el.innerHTML=`<h2 class="sec"><span>Reports</span><button class="btn sm gh" id="repBack">← Back</button></h2>`+(S.reports.length?S.reports.map(r=>`<div class="rep ${r.type}"><div class="t">${r.title}<span>${gdate(Math.max(0,r.m-1))}</span></div><div class="d">${r.body}</div></div>`).join(""):`<div class="help">No reports yet.</div>`);
+  $("#repBack").onclick=()=>switchTab(LAST_MAIN);renderTop();}
+
+/* ---------- PROFILE ---------- */
+function renderProfile(){const e=P();const el=$("#p-profile");const light=document.documentElement.classList.contains("light");
+  el.innerHTML=`<h2 class="sec"><span>Profile</span><button class="btn sm gh" id="prBack">← Back</button></h2>
+  <div class="card"><h3><span class="h3l">👤 Leader</span></h3>
+   <label class="mu" style="font-size:12px">Leader Name</label><input type="text" id="lnm" maxlength="28" value="${esc(e.leader)}" style="margin:4px 0 10px">
+   <label class="mu" style="font-size:12px">Party / Clan Name</label><input type="text" id="pnm" maxlength="28" value="${esc(e.party)}" style="margin:4px 0 10px">
+   <button class="btn" id="svP">Save</button>
+   ${sl("Home Country",esc((S.countries[e.iso]||{}).name||""))}${sl("Ruling Since",gdate(0))}${sl("Google Account",FB_USER&&!FB_USER.isAnonymous?esc(FB_USER.displayName||FB_USER.email||"Signed In"):"Not signed in (tap SIGN IN at top)")}</div>
+  <div class="card"><h3><span class="h3l">🎨 Theme</span></h3><div class="chips2"><button id="thD" class="${light?"":"on"}">🌙 Dark</button><button id="thL" class="${light?"on":""}">☀️ Light</button></div></div>
+  <div class="card"><h3><span class="h3l">⏱️ Game Time</span></h3>${sl("Speed","1 real day = "+(S.speed===1?"1 game year":fmt(S.speed)+" game years"))}${sl("Next Month In",durTxt(monthMs()-(now()-S.last)))}
+   <div class="mu" style="font-size:12px;margin-top:6px">Game chalta rehta hai jab app band ho — wapas aane par sab update ho jata hai (max 30 saal).</div></div>
+  ${OWNER?`<div class="card" style="border-color:var(--golddim)"><h3><span class="h3l">🔑 Superadmin Tools</span></h3>
+   <b style="font-size:12px">Game Speed</b><div class="chips2" id="spd">${[1,24,288,1440].map(s=>`<button data-sp="${s}" class="${S.speed===s?"on":""}">${s===1?"Normal":s===24?"1 Hr = 1 Yr":s===288?"5 Min = 1 Yr":"1 Min = 1 Yr"}</button>`).join("")}</div>
+   <div class="row wrap" style="margin-top:10px"><button class="btn sm gh" id="ff12">⏩ +12 Months</button><button class="btn sm ${S.botWars?"gr":"rd"}" id="botB">🤖 Bot Wars: ${S.botWars?"ON":"OFF"}</button></div></div>`:""}
+  <div class="card"><h3><span class="h3l">🔄 New Game</span></h3><div class="mu" style="font-size:12px;margin-bottom:8px">Start again with any country. This game will be deleted from this phone.</div><button class="btn rd" id="newG">Start New Game</button></div>
+  <div class="card">${window.OWHDON?OWHDON.card():""}<div class="row wrap" style="margin-top:8px"><button class="btn sm gh" id="getLatest">🔄 Get Latest Version</button></div></div>
+  <div class="copy">Nation Hive · © 2026 DukeKrrish · ourworldhive.com<br>All rights reserved. Game design, code and content are protected. Copying or reuse without written permission is not allowed.</div>`;
+  $("#prBack").onclick=()=>switchTab(LAST_MAIN);
+  $("#svP").onclick=()=>{const l=$("#lnm").value.trim(),p=$("#pnm").value.trim();if(l)e.leader=titleCase(l);if(p)e.party=p;save();toast("✅ Saved");renderProfile();};
+  $("#thD").onclick=()=>setTheme("dark");$("#thL").onclick=()=>setTheme("light");
+  $("#newG").onclick=()=>{if(!confirm("Delete this game and start a new one?"))return;localStorage.removeItem(SAVE_KEY);S=null;showStart();};
+  const gl=$("#getLatest");if(gl)gl.onclick=()=>{if(window.OWHUPD)OWHUPD.run();else location.reload();};
+  if(OWNER){el.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{const frac=(now()-S.last)/monthMs();S.speed=+b.dataset.sp;S.last=now()-frac*monthMs();save();renderProfile();toast("Speed changed");});
+    $("#ff12").onclick=()=>{for(let i=0;i<12;i++)monthTick();S.last=now();save();renderAll();toast("⏩ +12 months");};
+    $("#botB").onclick=()=>{S.botWars=!S.botWars;save();renderProfile();};}}
+function titleCase(s){return s.split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(" ");}
+function setTheme(t){document.documentElement.classList.toggle("light",t==="light");try{localStorage.setItem(THEME_KEY,t);}catch(e){}const m=document.querySelector("meta[name=theme-color]");if(m)m.content=t==="light"?"#eef2f6":"#10151c";if(CUR_TAB==="profile")renderProfile();}
+
+/* ---------- tabs + swipe ---------- */
+const TABS=["nation","cabinet","build","world","army","science","ranks"];let LAST_MAIN="nation";
+function switchTab(t){CUR_TAB=t;if(TABS.includes(t))LAST_MAIN=t;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.p===t));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+t));
+  $("#main").scrollTop=0;renderTab();renderTop();}
+function renderTab(){if(!S)return;const t=CUR_TAB;
+  if(t==="nation")renderNation();else if(t==="cabinet")renderCabinet();else if(t==="build")renderBuild();else if(t==="world"){initMap();colorMap();renderSel();}
+  else if(t==="army")renderArmy();else if(t==="science")renderScience();else if(t==="ranks")renderRanks();else if(t==="reports")renderReports();else if(t==="profile")renderProfile();}
+function renderAll(){renderTop();renderTab();}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.p));
+$("#bRep").onclick=()=>switchTab(CUR_TAB==="reports"?LAST_MAIN:"reports");
+$("#bProf").onclick=()=>switchTab(CUR_TAB==="profile"?LAST_MAIN:"profile");
+(function swipe(){let x0=0,y0=0,t0=0,ok=false;const m=$("#main");
+  m.addEventListener("touchstart",e=>{const t=e.target;ok=!(t.closest("#mapwrap")||t.closest("input[type=range]")||t.closest("table")||e.touches.length>1);if(!ok)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=now();},{passive:true});
+  m.addEventListener("touchend",e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6||now()-t0>700)return;
+    let i=TABS.indexOf(CUR_TAB);if(i<0)return;i=clamp(i+(dx<0?1:-1),0,TABS.length-1);if(TABS[i]!==CUR_TAB)switchTab(TABS[i]);},{passive:true});})();
+
+/* =====================================================================
+   START SCREEN
+   ===================================================================== */
+let PICK=null,WB=null,START_TOUCHED=false;
+function showStart(){$("#start").hidden=false;const w=WORLD||cachedWorld();const list=w?w.list.slice():[];
+  const nm=(()=>{try{return localStorage.getItem("owh_bx_name")||"";}catch(e){return"";}})()||(FB_USER&&FB_USER.displayName)||"";
+  const rows=list.map(c=>{const cur=CUR[c.id];const W=(WB||{})[c.id]||{};const pop=W.pop||(cur?cur[0]*1e6:null);const gdp=W.gdp?W.gdp/1e9:(cur?cur[1]:null);return {id:c.id,name:c.name,pop,gdp,lit:cur?cur[2]:null};})
+    .sort((a,b)=>(b.pop||0)-(a.pop||0));
+  $("#startIn").innerHTML=`<div style="font-size:42px">🌍</div><h1>Nation Hive</h1>
+   <div class="mu" style="margin-bottom:12px">Real world map strategy. Choose your country, form your cabinet, educate your people, research technology and rule the world.</div>
+   <div class="card"><label class="mu" style="font-size:12px">Leader Name</label><input type="text" id="sLeader" maxlength="28" value="${esc(nm?titleCase(nm):"")}" placeholder="Your name" style="margin:4px 0 10px">
+    <label class="mu" style="font-size:12px">Party / Clan Name</label><input type="text" id="sParty" maxlength="28" placeholder="e.g. Hive Progress Party" style="margin-top:4px"></div>
+   <h2 class="sec"><span>Choose Your Country</span><span class="pill" id="sCnt">${list.length}</span></h2>
+   <input type="text" id="sFind" placeholder="🔍 Search country" style="margin-bottom:8px">
+   <div id="clist">${list.length?rows.map(r=>`<div class="ci" data-id="${r.id}"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${r.pop?"👥 "+fmt(r.pop):"👥 small"} ${r.gdp?" · 📈 "+money(r.gdp):""}${r.lit?" · 🎓 "+r.lit+"%":""}</small></div>${CUR[r.id]?'<span class="pill y">Detailed</span>':""}</div>`).join(""):`<div class="help" style="margin:10px">Loading countries…</div>`}</div>
+   <button class="btn w" id="sGo" disabled style="margin-top:12px;padding:12px">Become Leader</button>
+   <div class="mu" style="font-size:12px;margin-top:10px;line-height:1.5">⏱️ 1 real day = 1 game year. The world keeps running while you are away.<br>🤖 Other countries are run by computer leaders. Stage 2 adds real players and clans.</div>
+   <div class="copy">Nation Hive · © 2026 DukeKrrish · ourworldhive.com<br>All rights reserved. Game design, code and content are protected. Copying or reuse without written permission is not allowed.</div>`;
+  ["#sLeader","#sParty","#sFind"].forEach(s=>$(s).addEventListener("input",()=>START_TOUCHED=true));
+  const items=[...document.querySelectorAll(".ci")];
+  items.forEach(d=>d.onclick=()=>{items.forEach(x=>x.classList.remove("on"));d.classList.add("on");PICK=d.dataset.id;$("#sGo").disabled=false;$("#sGo").textContent="Become Leader Of "+d.querySelector("b").textContent;});
+  $("#sFind").oninput=e=>{const q=e.target.value.trim().toLowerCase();items.forEach(d=>{d.hidden=q&&!d.querySelector("b").textContent.toLowerCase().includes(q);});};
+  $("#sGo").onclick=async()=>{if(!PICK)return;const b=$("#sGo");b.disabled=true;b.textContent="Forming Government…";
+    if(!WB)WB=await fetchWB();START_TOUCHED=true;const ln=titleCase($("#sLeader").value.trim()||"The Leader");const pn=$("#sParty").value.trim()||(pick(PARTY_W)+" "+pick(PARTY_E));
+    try{localStorage.setItem("owh_bx_name",ln);}catch(e){}
+    newGame(PICK,ln,pn,WB||{});$("#start").hidden=true;S.view=PICK;switchTab("nation");colorMap();};}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+function setOwner(u){FB_USER=u;OWNER=!!(u&&!u.isAnonymous&&u.email&&u.email.toLowerCase()===OWNER_EMAIL);if(S&&CUR_TAB==="profile")renderProfile();}
+async function initAuth(){if(!window.OWH_FIREBASE)return;try{const b="https://www.gstatic.com/firebasejs/10.12.2/";
+  if(!window.firebase)await loadScript(b+"firebase-app-compat.js");if(!firebase.auth)await loadScript(b+"firebase-auth-compat.js");
+  if(!firebase.apps.length)firebase.initializeApp(window.OWH_FIREBASE);firebase.auth().onAuthStateChanged(setOwner);}catch(e){}}
+(async function boot(){
+  try{const t=localStorage.getItem(THEME_KEY);if(t==="light")setTheme("light");}catch(e){}
+  initAuth();
+  WORLD=cachedWorld();S=load();
+  let mapOk=false;
+  try{await loadLibs();buildGeo();mapOk=true;}catch(e){if(!WORLD){$("#mapmsg").innerHTML="Could not load the world map. Check your internet and reopen the game.";}}
+  if(!mapOk&&WORLD)$("#mapmsg").textContent="Map is offline — numbers still work. Connect to the internet to see the map.";
+  _wm=null;
+  if(window.OWH&&OWH.done)OWH.done();
+  if(!S){if(!WORLD){$("#start").hidden=false;$("#startIn").innerHTML=`<h1>Nation Hive</h1><div class="help">The world map could not load. Please connect to the internet and reopen.</div>`;return;}
+    showStart();fetchWB().then(w=>{WB=w;if(!S&&!PICK&&!START_TOUCHED)showStart();});}
+  else{const n=catchUp();if(n>0)report("info","⏱️ While You Were Away",`${n} game month${n>1?"s":""} passed (${gdate(S.month-n)} → ${gdate(S.month)}). Check your nation.`);
+    if(!P().alive)report("war","☠️ Game Over","Your nation has fallen. Start a new game from 👤 Profile.");
+    rankUpdate();save();switchTab("nation");}
+  setInterval(()=>{if(!S)return;const n=catchUp();if(n>0){save();renderTab();if(CUR_TAB==="world")colorMap();}renderTop();},1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S){const n=catchUp();if(n){save();renderAll();}}});
+})();
+window.closeSheet=closeSheet;
+</script>
+<script src="owh-who.js" defer></script>
+</body>
+</html>

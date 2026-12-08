@@ -777,6 +777,14 @@ body{background:var(--desk)}
 .simbox .btn{min-height:34px;padding:4px 10px;font-size:13px}
 .simbox .sf{display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent)}
 .cpar{font-size:12px;line-height:1.35;margin:0 0 3px;color:var(--ink);opacity:.75;word-break:break-word}.cpar .cpt{font-weight:600;color:inherit}.cpar.pd .cptx{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.8}.cpar .cpok{color:#16a34a;font-weight:700;white-space:nowrap}
+.hlb{position:absolute;pointer-events:none;color:transparent!important;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;z-index:0;margin:0;border:0;-webkit-text-fill-color:transparent}
+.hlb mark{color:transparent;border-radius:4px;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hlhost{position:relative}.hlhost>textarea{position:relative;z-index:1}
+#hlBar{position:fixed;left:50%;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:var(--paper);color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.28),0 0 0 1px var(--line);max-width:calc(100vw - 16px)}
+#hlBar .hl1{font-weight:700;font-size:13px;padding:0 4px 0 6px;white-space:nowrap}
+#hlBar button{border:0;min-width:36px;height:36px;border-radius:50%;font-size:14px;font-weight:700;background:transparent}
+#hlBar button[data-hl]:not([data-hl="x"]){box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+#hlBar button[data-hl="x"]{border-radius:18px;padding:0 10px;white-space:nowrap;background:var(--btn);font-size:13px}
 </style>
 </head>
 <body>
@@ -957,7 +965,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-08.3';
+const APP_VER = '2026-12-08.4';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1042,6 +1050,7 @@ const FONTS = {
   hand: '"Bradley Hand","Segoe Print","Chalkboard SE","Marker Felt","Comic Sans MS",cursive',
   mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace'
 };
+const HLC = { y: 'rgba(255,214,10,.45)', g: 'rgba(52,199,89,.35)', p: 'rgba(255,105,180,.35)', b: 'rgba(64,156,255,.35)', o: 'rgba(255,149,0,.4)' };
 const TCOLS = ['auto', 'blue', 'red', 'green', 'orange', 'purple'];
 function fmtFields(b, o) {
   if (FONTS[b.fs]) o.fs = b.fs;
@@ -1049,6 +1058,7 @@ function fmtFields(b, o) {
   if (b.fb) o.fb = true; if (b.fi) o.fi = true;
   if (TCOLS.includes(b.fc) && b.fc !== 'auto') o.fc = b.fc;
   if (typeof b.lk === 'string' && b.lk.trim()) o.lk = b.lk.trim().slice(0, 500);
+  if (Array.isArray(b.hm)) { const L = String(b.text || '').length, hm = b.hm.filter(m => Array.isArray(m) && HLC[m[2]] && m[0] >= 0 && m[1] > m[0] && m[0] < L).slice(0, 60).map(m => [m[0] | 0, Math.min(L, m[1] | 0), m[2]]).filter(m => m[1] > m[0]); if (hm.length) o.hm = hm; }
   return o;
 }
 function sanitizePage(p) {
@@ -1421,6 +1431,7 @@ function ensureTrailing() {
 function autosize(ta) {
   ta.style.height = '0px';
   ta.style.height = Math.max(34, ta.scrollHeight) + 'px';
+  const bk = ta.previousElementSibling; if (bk && bk.classList.contains('hlb')) { bk.style.height = ta.style.height; bk.style.top = ta.offsetTop + 'px'; bk.style.width = ta.offsetWidth + 'px'; }
 }
 const autosizeAll = () => elMap.forEach(el => { const ta = el.querySelector('textarea'); if (ta) autosize(ta); });
 
@@ -1492,6 +1503,7 @@ function applyFmt(el, b) {
   st.color = b.lk ? 'var(--accent)' : (b.fc ? inkColor(b.fc) : '');
   st.textDecorationLine = b.lk && !b.done ? 'underline' : '';
   const lb = el.querySelector('.lkb'); if (lb) { const u = linkOf(b); lb.hidden = !u; lb.title = u ? 'Open link: ' + u : ''; }
+  hlPaint(el, b);
 }
 function makeBlockEl(b) {
   const el = document.createElement('div');
@@ -2570,7 +2582,9 @@ els.sheet.addEventListener('input', e => {
   if (!(ta instanceof HTMLTextAreaElement)) return;
   const row = ta.closest('[data-id]'); const b = row && getBlock(row.dataset.id);
   if (!b) return;
+  if (b.hm) hlShift(b, b.text, ta.value);
   b.text = ta.value; autosize(ta); if (b.type === 'text') row.classList.toggle('has', !!b.text.trim()); onEdit();
+  if (b.hm) hlPaint(row, b);
   if (b.type === 'task') simLater(b.id);
 });
 els.sheet.addEventListener('keydown', e => {
@@ -3036,6 +3050,74 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 
 
+
+/* =====================================================================
+   Quick highlight: select text in any line or task, tap a colour.
+   Marks are kept per block as hm:[[start,end,colour]] and drawn behind
+   the textarea (the text itself stays plain).
+   ===================================================================== */
+function hlEsc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function hlPaint(el, b) {
+  if (!el) return; const ta = el.querySelector('textarea'); if (!ta) return;
+  if (!ta.isConnected && (b.hm || []).length) { requestAnimationFrame(() => { if (ta.isConnected) hlPaint(el, b); }); return; }
+  let bk = ta.previousElementSibling; if (bk && !bk.classList.contains('hlb')) bk = null;
+  const L = (b.text || '').length, hm = (b.hm || []).filter(m => m[0] < L && m[1] > m[0]);
+  if (!hm.length) { if (bk) bk.remove(); return; }
+  const host = ta.parentNode; host.classList.add('hlhost');
+  if (!bk) { bk = document.createElement('div'); bk.className = 'hlb'; bk.setAttribute('aria-hidden', 'true'); host.insertBefore(bk, ta); }
+  const cs = getComputedStyle(ta);
+  Object.assign(bk.style, { left: ta.offsetLeft + 'px', top: ta.offsetTop + 'px', width: ta.offsetWidth + 'px', height: ta.offsetHeight + 'px',
+    font: cs.font, letterSpacing: cs.letterSpacing, wordSpacing: cs.wordSpacing, lineHeight: cs.lineHeight, textIndent: cs.textIndent,
+    padding: cs.padding, textAlign: cs.textAlign, tabSize: cs.tabSize });
+  const t = b.text || '', pts = [...hm].sort((x, y) => x[0] - y[0]); let h = '', i = 0;
+  pts.forEach(([a, e, c]) => { a = Math.max(a, i); e = Math.min(e, L); if (e <= a) return; h += hlEsc(t.slice(i, a)) + '<mark style="background:' + HLC[c] + '">' + hlEsc(t.slice(a, e)) + '</mark>'; i = e; });
+  bk.innerHTML = h + hlEsc(t.slice(i)) + '​';
+}
+function hlShift(b, o, n) {
+  if (o === n) return; let p = 0; const m = Math.min(o.length, n.length);
+  while (p < m && o[p] === n[p]) p++;
+  let q = 0; while (q < m - p && o[o.length - 1 - q] === n[n.length - 1 - q]) q++;
+  const oe = o.length - q, d = n.length - o.length;
+  const map = (x, end) => x < p || (x === p && !end) ? x : x >= oe ? x + d : p;
+  b.hm = b.hm.map(([a, e, c]) => [map(a, false), map(e, true), c]).filter(z => z[1] > z[0]);
+  if (!b.hm.length) delete b.hm;
+}
+function hlSet(b, a, e, c) {
+  const out = [];
+  (b.hm || []).forEach(([x, y, k]) => { if (y <= a || x >= e) { out.push([x, y, k]); return; } if (x < a) out.push([x, a, k]); if (y > e) out.push([e, y, k]); });
+  if (c !== 'x') out.push([a, e, c]);
+  out.sort((u, v) => u[0] - v[0]);
+  const mg = []; out.forEach(z => { const l = mg[mg.length - 1]; if (l && l[2] === z[2] && l[1] >= z[0]) l[1] = Math.max(l[1], z[1]); else mg.push(z.slice()); });
+  if (mg.length) b.hm = mg; else delete b.hm;
+}
+const hlBar = document.createElement('div');
+hlBar.id = 'hlBar'; hlBar.hidden = true; hlBar.setAttribute('role', 'toolbar'); hlBar.setAttribute('aria-label', 'Highlight');
+hlBar.innerHTML = '<span class="hl1">🖍 Highlight</span>' + Object.keys(HLC).map(k => `<button type="button" data-hl="${k}" style="background:${HLC[k].replace(/[\d.]+\)$/, '.9)')}" aria-label="Highlight ${({ y: 'yellow', g: 'green', p: 'pink', b: 'blue', o: 'orange' })[k]}"></button>`).join('') + '<button type="button" data-hl="x" aria-label="Remove highlight">✕ Clear</button>';
+document.body.appendChild(hlBar);
+let hlTA = null;
+function hlPlace() {
+  const vv = window.visualViewport, H = vv ? vv.height + vv.offsetTop : innerHeight;
+  hlBar.style.top = Math.max(8, H - 62) + 'px';
+}
+function hlCheck() {
+  const ta = document.activeElement;
+  if (ta instanceof HTMLTextAreaElement && ta.closest('#blocks [data-id]') && ta.selectionEnd > ta.selectionStart && mode !== 'pen') { hlTA = ta; hlPlace(); hlBar.hidden = false; }
+  else { hlBar.hidden = true; }
+}
+document.addEventListener('selectionchange', () => setTimeout(hlCheck, 30));
+document.addEventListener('select', hlCheck, true);
+if (window.visualViewport) { visualViewport.addEventListener('resize', () => { if (!hlBar.hidden) hlPlace(); }); visualViewport.addEventListener('scroll', () => { if (!hlBar.hidden) hlPlace(); }); }
+hlBar.addEventListener('pointerdown', e => e.preventDefault());
+hlBar.addEventListener('mousedown', e => e.preventDefault());
+hlBar.addEventListener('click', e => {
+  const k = e.target.closest('[data-hl]'); if (!k || !hlTA) return;
+  const row = hlTA.closest('[data-id]'), b = row && getBlock(row.dataset.id); if (!b) return;
+  const a = hlTA.selectionStart, z = hlTA.selectionEnd; if (z <= a) return;
+  begin(); hlSet(b, a, z, k.dataset.hl); hlPaint(row, b); commit();
+  try { hlTA.setSelectionRange(z, z); } catch (_) {}
+  hlBar.hidden = true;
+});
+window.addEventListener('resize', () => { if (!cur) return; cur.blocks.forEach(b => { if (b.hm) hlPaint(elMap.get(b.id), b); }); });
 /* =====================================================================
    Similar task check: while typing a new task, show tasks already written
    that look the same, with "Move To Today" so the old one is planned today

@@ -768,6 +768,14 @@ body{background:var(--desk)}
 #owhLock .lkc{margin:12px 0 0;font-size:11.5px}
 .trialchip{flex:none;display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:12px;font:700 13px var(--sans);background:#fff0d9;color:#8a4b00;white-space:nowrap}
 :root[data-theme="dark"] .trialchip{background:#57411a;color:#ffd18b}
+.task.simhit{animation:simHit 1.5s ease-out}@keyframes simHit{0%,40%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
+.simbox{margin:6px 0 8px 30px;padding:10px 12px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,var(--card,#fff));font-size:14px;animation:simIn .2s ease-out}
+@keyframes simIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.simbox .sh{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px}.simbox .sh span{flex:1}
+.simbox .si{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 0;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent)}
+.simbox .si .tx{flex:1 1 180px;min-width:0}.simbox .si .tx b{display:block;word-break:break-word}.simbox .si .tx small{opacity:.75}
+.simbox .btn{min-height:34px;padding:4px 10px;font-size:13px}
+.simbox .sf{display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent)}
 </style>
 </head>
 <body>
@@ -948,7 +956,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-11-30.2';
+const APP_VER = '2026-12-08.1';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1683,7 +1691,7 @@ function textToTask(id) {
   if (nl >= 0) { const rest = b.text.slice(nl + 1); b.text = b.text.slice(0, nl); if (rest.trim()) cur.blocks.splice(cur.blocks.indexOf(b) + 1, 0, { id: uid(), type: 'text', text: rest }); }
   b.type = 'task'; b.done = false; b.text = b.text.replace(/\s+$/, ''); b.at = Date.now();
   ensureTrailing(); renderBlocks(true); commit(); focusBlock(id);
-  toast('Turned into a task');
+  toast('Turned into a task'); simLater(id);
   return true;
 }
 function addTask() {
@@ -2562,6 +2570,7 @@ els.sheet.addEventListener('input', e => {
   const row = ta.closest('[data-id]'); const b = row && getBlock(row.dataset.id);
   if (!b) return;
   b.text = ta.value; autosize(ta); if (b.type === 'text') row.classList.toggle('has', !!b.text.trim()); onEdit();
+  if (b.type === 'task') simLater(b.id);
 });
 els.sheet.addEventListener('keydown', e => {
   const ta = e.target;
@@ -3025,6 +3034,63 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 
 
+
+/* =====================================================================
+   Similar task check: while typing a new task, show tasks already written
+   that look the same, with "Move To Today" so the old one is planned today
+   ===================================================================== */
+const simSkip = new Set();   // tasks where the user chose "Keep As New Task"
+let simT = null;
+function simLater(id) { clearTimeout(simT); simT = setTimeout(() => simCheck(id), 700); }
+const simWords = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').split(/\s+/).filter(w => w.length > 1 && !SIM_STOP.has(w));
+const SIM_STOP = new Set(['the','and','for','to','of','in','on','at','a','an','is','with','ka','ki','ke','ko','se','me','hai','he','aur','or','karna','karo','kar','kare']);
+function simScore(a, b) {
+  const A = simWords(a), B = simWords(b); if (!A.length || !B.length) return 0;
+  const hit = w => B.some(x => x === w || (w.length >= 4 && x.length >= 4 && (x.startsWith(w) || w.startsWith(x))));
+  const c = A.filter(hit).length;
+  if (A.length === 1) return c && A[0].length >= 4 && B.length <= 4 ? 0.7 : 0;
+  return c >= 2 ? c / Math.min(A.length, B.length) : 0;
+}
+function simFind(b) {
+  const txt = (b.text || '').trim(); if (txt.length < 4) return [];
+  const out = [], pg = [...pages.values()].map(p => (cur && p.id === cur.id) ? cur : p); if (cur && !pages.has(cur.id)) pg.push(cur);
+  pg.forEach(p => p.blocks.forEach(x => {
+    if (x.id === b.id || x.type !== 'task' || x.done || !x.text.trim()) return;
+    const sc = simScore(txt, x.text); if (sc >= 0.6) out.push({ p, b: x, sc });
+  }));
+  return out.sort((x, y) => (y.sc - x.sc) || (x.p.date < y.p.date ? -1 : 1)).slice(0, 3);
+}
+function simClose() { document.querySelectorAll('.simbox').forEach(x => x.remove()); }
+function simCheck(id) {
+  const b = getBlock(id), row = elMap.get(id);
+  document.querySelectorAll('.simbox').forEach(x => { if (x.dataset.for !== id) x.remove(); });
+  if (!b || b.type !== 'task' || b.done || simSkip.has(id) || !row || !row.isConnected) { simClose(); return; }
+  const list = simFind(b); let box = row.querySelector(':scope > .simbox');
+  if (!list.length) { if (box) box.remove(); return; }
+  const here = cur.date, t = todayISO(), hereLab = here === t ? 'Today' : dayShort(here);
+  const html = `<div class="sh"><span>🔁 Similar task already there</span><button class="ic" type="button" data-sim="x" aria-label="Close" title="Close">✕</button></div>`
+    + list.map(({ p, b: x }) => {
+      const same = p.id === cur.id, age = Math.max(0, dd(x.from || p.date, t));
+      return `<div class="si" data-p="${p.id}" data-b="${x.id}"><div class="tx"><b>${esc(x.text.trim())}</b><small>${same ? 'Already on this page' : `On ${esc(dayShort(p.date))}`} · pending ${esc(ageTxt(age))}${x.who ? ' · 👤 ' + esc(x.who) : ''}</small></div>`
+        + (same ? `<button class="btn" type="button" data-sim="use">Use This One</button>` : `<button class="btn primary" type="button" data-sim="move">📅 Move To ${esc(hereLab)}</button><button class="btn" type="button" data-sim="open" title="Open that day's page">↗ Open</button>`) + `</div>`;
+    }).join('')
+    + `<div class="sf"><button class="btn" type="button" data-sim="keep">Keep As New Task</button></div>`;
+  if (!box) { box = document.createElement('div'); box.className = 'simbox'; box.dataset.for = id; row.appendChild(box); }
+  box.innerHTML = html;
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-sim]'); if (!btn) return;
+  const box = btn.closest('.simbox'), nid = box && box.dataset.for, it = btn.closest('.si');
+  e.preventDefault(); e.stopPropagation();
+  const a = btn.dataset.sim;
+  if (a === 'x' || a === 'keep') { if (nid) simSkip.add(nid); box.remove(); if (a === 'keep') toast('Kept as a new task'); return; }
+  if (!it || !nid) return;
+  const pid = it.dataset.p, bid = it.dataset.b, nb = getBlock(nid);
+  const dropNew = () => { if (!nb) return; begin(); forgetOcc(nb); cur.blocks = cur.blocks.filter(x => x.id !== nid); ensureTrailing(); renderBlocks(true); commit(); };
+  if (a === 'open') { gotoPage(pid, bid); return; }
+  if (a === 'use') { dropNew(); focusBlock(bid); toast('Using the task already on this page'); return; }
+  if (a === 'move') { dropNew(); moveTaskTo(pid, bid, cur.date); setTimeout(() => { const el = elMap.get(bid); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('simhit'); setTimeout(() => el.classList.remove('simhit'), 1600); } }, 120); }
+}, true);
 /* =====================================================================
    Pending from earlier days (shown on Today)
    ===================================================================== */

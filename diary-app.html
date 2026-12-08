@@ -776,6 +776,7 @@ body{background:var(--desk)}
 .simbox .si .tx{flex:1 1 180px;min-width:0}.simbox .si .tx b{display:block;word-break:break-word}.simbox .si .tx small{opacity:.75}
 .simbox .btn{min-height:34px;padding:4px 10px;font-size:13px}
 .simbox .sf{display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent)}
+.cpar{font-size:12px;line-height:1.35;margin:0 0 3px;color:var(--muted,#64748b);word-break:break-word}.cpar .cpt{font-weight:600;color:inherit}.cpar.pd .cptx{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.8}.cpar .cpok{color:#16a34a;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -956,7 +957,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-08.1';
+const APP_VER = '2026-12-08.2';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -3139,9 +3140,11 @@ function renderCarry() {
   }
   const today = cur.date;   // age is counted up to the day being viewed
   const row = ({ p, b, age }) => {
+    const par = b.lv ? subMapsCached(p).parentOf.get(b.id) : null;
+    const parH = par && par.text.trim() ? `<div class="cpar${par.done ? ' pd' : ''}" title="Main task${par.done ? ' (completed)' : ''}">↳ Main task: <span class="cpt">${par.done ? '☑ ' : '☐ '}<span class="cptx">${esc(par.text.trim())}</span></span>${par.done ? ` <span class="cpok">✔ Done${par.doneAt ? ' ' + esc(dayShort(isoOf(new Date(par.doneAt)))) : ''}</span>` : ''}</div>` : '';
     return `<div class="cr${age >= 3 ? ' old' : ''}${b.hid ? ' hid' : ''}" data-p="${p.id}" data-b="${b.id}">
       <button class="cb" type="button" data-c="done" aria-label="Mark completed"${b.done ? ' disabled' : ''}>${b.done ? '☑' : '☐'}</button>
-      <div class="cm"><input class="cin" type="text" value="${esc(b.text)}" aria-label="Edit job">
+      <div class="cm">${parH}<input class="cin" type="text" value="${esc(b.text)}" aria-label="Edit job">
         <div class="cmeta"><span class="age">Pending since ${esc(dayShort(b.from || p.date))} (${ageTxt(Math.max(0, dd(b.from || p.date, today)))})</span>${b.done ? ' · ✔ Done ' + esc(dayShort(isoOf(new Date(b.doneAt)))) : ''}${b.st ? ' · ' + esc(b.st) : ''}${b.due ? ' · due ' + esc(shortDate(b.due)) : ''} · <button class="who cwho" type="button" data-c="who">👤 ${b.who ? esc(b.who) : 'Add name'}</button></div></div>
       <span class="agepill ${age >= 7 ? 'a3' : age >= 3 ? 'a2' : 'a1'}" title="Pending since ${esc(dayShort(b.from || p.date))}">${ageTxt(age)}</span>
       <div class="cact"><button class="ic" type="button" data-c="mdate" aria-label="Change date" title="Change date">📅</button><button class="ic" type="button" data-c="open" aria-label="Open that day's page" title="Open page">↗</button>${b.hid

@@ -1000,12 +1000,12 @@ function factorBars(list){const mx=Math.max(0.0001,...list.map(x=>Math.abs(x[1])
     return `<div class="fb"><span class="fl">${T(x[0])}</span><span class="fbar"><i class="${x[1]>=0?"pos":"neg"}" style="${x[1]>=0?"left:50%":"right:50%"};width:${w}%"></i></span><b class="${x[1]>=0?"up":"dn"}">${x[1]>=0?"+":"−"}${x[2]?x[2](Math.abs(x[1])):Math.abs(x[1]).toFixed(1)}</b></div>`;}).join("");}
 
 /* ---------- states / regions ---------- */
-function states(c){let list;
-  if(c.id==="IND")list=IN_STATES.map(s=>({n:s[0],sh:s[1],l0:s[2],inc:s[3],cr:(hash(s[0])%40+80)/100}));
+function states(c,raw){let list;
+  if(c.id==="IND")list=IN_STATES.map(s=>({k:s[0],n:s[0],sh:s[1],l0:s[2],inc:s[3],cr:(hash(s[0])%40+80)/100}));
   else{const nm=c.cities.map(x=>x.n+" "+T("Region")).concat([T("Northern Provinces"),T("Southern Provinces"),T("Eastern Provinces"),T("Western Provinces")]);
-    list=nm.map((n,i)=>({n,sh:i<3?[14,10,8][i]:(hash(c.id+i)%15+12),l0:c.lit0+((hash(n)%17)-8),inc:i<3?[1.6,1.4,1.3][i]:(hash(n+"i")%50+60)/100,cr:(hash(n+"c")%50+75)/100}));}
+    list=nm.map((n,i)=>({k:c.id+"-"+i,n,sh:i<3?[14,10,8][i]:(hash(c.id+i)%15+12),l0:c.lit0+((hash(n)%17)-8),inc:i<3?[1.6,1.4,1.3][i]:(hash(n+"i")%50+60)/100,cr:(hash(n+"c")%50+75)/100}));}
   const tot=list.reduce((a,s)=>a+s.sh,0);
-  return list.map(s=>({n:s.n,pop:c.pop*s.sh/tot,lit:clamp(s.l0+(c.lit-c.lit0),3,99.8),inc:c.gdppc*s.inc,crime:clamp(c.crime*s.cr,1,100),mood:clamp(c.happy+(s.inc-1)*8-(s.cr-1)*12,0,100),u:clamp(c.u*(1.3-s.inc*0.3),0.01,0.6)})).sort((a,b)=>b.pop-a.pop);}
+  return list.map(s=>{const f=raw?null:cmFx(c.cms&&c.cms[s.k]);const F=f||{lit:0,inc:1,crime:1,mood:0,u:1};return {k:s.k,n:s.n,cm:raw?null:(c.cms&&c.cms[s.k]),pop:c.pop*s.sh/tot,lit:clamp(s.l0+(c.lit-c.lit0)+F.lit,3,99.8),inc:c.gdppc*s.inc*F.inc,crime:clamp(c.crime*s.cr*F.crime,1,100),mood:clamp(c.happy+(s.inc-1)*8-(s.cr-1)*12+F.mood,0,100),u:clamp(c.u*(1.3-s.inc*0.3)*F.u,0.01,0.6)};}).sort((a,b)=>b.pop-a.pop);}
 
 /* ---------- war spoils ---------- */
 function spoils(T0,A,D){const tg=T0.pop*T0.gdppc/1e9;const dg=Math.max(tg,empGDP(D));const share=tg/dg;
@@ -1119,9 +1119,10 @@ function financeSheet(){const e=P();const gdp=empGDP(e);const pl=budgetPlan(e,gd
 function statesSheet(c){c=c||viewC();const st=states(c);const isI=c.id==="IND";
   sheet(`<h3>🗺️ ${isI?T("States"):T("Regions")} · ${esc(c.name)}</h3><div class="sub">${T("People")}: ${fmt(c.pop)} · ${st.length} ${isI?T("States"):T("Regions")}</div>
    ${chart(c.hist&&c.hist.pop,"#33d1ff",fmt)}
-   <div style="overflow-x:auto"><table class="tt st"><tr><th>${isI?T("State"):T("Region")}</th><th>👥</th><th>🎓</th><th>💵</th><th>💼</th><th>🚔</th><th>😊</th></tr>
-   ${st.map(x=>`<tr><td>${esc(T(x.n))}</td><td>${fmt(x.pop)}</td><td class="${x.lit<70?"dn":""}">${x.lit.toFixed(0)}%</td><td>$${fmt(x.inc)}</td><td class="${x.u>0.08?"dn":""}">${pct(x.u,1)}</td><td class="${x.crime>45?"dn":""}">${Math.round(x.crime)}</td><td class="${x.mood<40?"dn":x.mood>60?"up":""}">${Math.round(x.mood)}</td></tr>`).join("")}</table></div>
-   <div class="mu" style="font-size:11.5px;margin-top:6px">👥 ${T("People")} · 🎓 ${T("Literacy")} · 💵 ${T("Income Per Person")} · 💼 ${T("Unemployment")} · 🚔 ${T("Crime Index")} · 😊 ${T("Mood")}</div>`);}
+   <div style="overflow-x:auto"><table class="tt st"><tr><th>${isI?T("State"):T("Region")}</th><th>👥</th><th>🎓</th><th>💵</th><th>💼</th><th>🚔</th><th>😊</th><th>🏛️ ${T("CM")}</th></tr>
+   ${st.map(x=>`<tr data-stk="${esc(x.k)}" style="cursor:pointer"><td>${esc(T(x.n))}</td><td>${fmt(x.pop)}</td><td class="${x.lit<70?"dn":""}">${x.lit.toFixed(0)}%</td><td>$${fmt(x.inc)}</td><td class="${x.u>0.08?"dn":""}">${pct(x.u,1)}</td><td class="${x.crime>45?"dn":""}">${Math.round(x.crime)}</td><td class="${x.mood<40?"dn":x.mood>60?"up":""}">${Math.round(x.mood)}</td><td style="white-space:nowrap;font-size:11.5px">${x.cm?`${cmWeak(x.cm)?"⚠️ ":""}${esc(x.cm.m.n)} · ${x.cm.m.skill.toFixed(1)}`:"–"}</td></tr>`).join("")}</table></div>
+   <div class="mu" style="font-size:11.5px;margin-top:6px">👥 ${T("People")} · 🎓 ${T("Literacy")} · 💵 ${T("Income Per Person")} · 💼 ${T("Unemployment")} · 🚔 ${T("Crime Index")} · 😊 ${T("Mood")}</div>${c.owner===P().id?`<div class="mu" style="font-size:11.5px;margin-top:4px">🏛️ ${T("Tap a state to see or change its CM.")}</div><button class="btn w gh" id="stCM" style="margin-top:8px">🏛️ ${T("Manage CMs")}</button>`:""}`);
+  if(c.owner===P().id){cmFill(P());document.querySelectorAll("#sheet [data-stk]").forEach(r=>r.onclick=()=>cmSheet(c,r.dataset.stk));const b=$("#stCM");if(b)b.onclick=()=>{closeSheet();CAB_SEC="cms";switchTab("cabinet");};}}
 
 /* ---------- bank ---------- */
 function bankSheet(){const e=P();if(!e.alive)return;const gdp=empGDP(e);const cr=credit(e);const free=Math.max(0,(e.gold||0)-(e.goldPledged||0));
@@ -1837,6 +1838,68 @@ function fastArmyCard(e){const b=milb(e);const war=S.wars.some(w=>w.active&&(w.a
    <div class="mu" style="font-size:11.5px;margin-top:6px">${T("Tip: tap ⚡ on a unit in training to finish it twice as fast for 50% extra. Ask friends for troops in 🌍 World → ⚔️ War.")}</div></div>`;}
 function bindFastArmy(el){el.querySelectorAll("[data-mb2]").forEach(b=>b.onclick=()=>buildMilb(b.dataset.mb2));const a=el.querySelector("#armsB");if(a)a.onclick=()=>armsSheet();
   const m=el.querySelector("#mobB");if(m)m.onclick=()=>mobilise();el.querySelectorAll("[data-rush]").forEach(b=>b.onclick=()=>rushTrain(+b.dataset.rush));}
+
+/* ===== v13: Chief Ministers — auto CM for every state, the player can change any of them ===== */
+Object.assign(HI,{"CMs":"मुख्यमंत्री","Regional Heads":"क्षेत्रीय प्रमुख","Chief Ministers":"मुख्यमंत्री","Chief Minister":"मुख्यमंत्री","Regional Head":"क्षेत्रीय प्रमुख",
+"Auto CM":"ऑटो CM","Auto":"ऑटो","Your Choice":"आपकी पसंद","Change":"बदलें","Make Auto":"ऑटो करें","Average Skill":"औसत कौशल",
+"Auto CM: the party picks and replaces weak or corrupt CMs every January. Tap Change to pick a CM yourself — your choice is never replaced automatically.":"ऑटो CM: पार्टी हर जनवरी कमज़ोर या भ्रष्ट CM बदलती है। खुद चुनने के लिए बदलें दबाएँ — आपकी पसंद अपने आप नहीं बदली जाएगी।",
+"Auto CM for all states":"सभी राज्यों में ऑटो CM","Good CMs raise literacy, income and mood and cut crime in their state. Corrupt CMs cause scandals.":"अच्छे CM अपने राज्य में साक्षरता, आय और खुशी बढ़ाते हैं और अपराध घटाते हैं। भ्रष्ट CM घोटाले करते हैं।",
+"Candidates":"उम्मीदवार","Appoint":"नियुक्त करें","Current CM":"वर्तमान CM","State Effect":"राज्य पर असर","New candidates every January.":"हर जनवरी नए उम्मीदवार।",
+"Dismissing a sitting CM costs a little approval.":"मौजूदा CM को हटाने से थोड़ी लोकप्रियता घटती है।","Needs attention":"ध्यान दें","Scandal":"घोटाला","Months in office":"पद पर महीने",
+"🏛️ CM Scandal":"🏛️ CM घोटाला","{n}, CM of {s}, is caught in a corruption scandal. People in the state are angry.":"{n}, {s} के CM, भ्रष्टाचार घोटाले में पकड़े गए। राज्य के लोग नाराज़ हैं।",
+"The party replaced the CM automatically.":"पार्टी ने CM अपने आप बदल दिया।","You chose this CM — open Cabinet → CMs to replace them.":"यह CM आपने चुना था — बदलने के लिए कैबिनेट → CMs खोलें।",
+"🏛️ CMs Reshuffled":"🏛️ CM बदले गए","January review: the party replaced {n} weak or corrupt CM(s) in auto states.":"जनवरी समीक्षा: पार्टी ने ऑटो राज्यों में {n} कमज़ोर या भ्रष्ट CM बदले।",
+"Manage CMs":"CM संभालें","Weak CMs":"कमज़ोर CM","CM":"CM","Tap a state to see or change its CM.":"CM देखने या बदलने के लिए राज्य पर टैप करें।"});
+const CM_FIELDS=["fin","edu","hea","home","agri","ind","infra"];
+function cmIsI(c){return c&&c.id==="IND";}
+function cmWord(c,pl){return T(cmIsI(c)?(pl?"Chief Ministers":"Chief Minister"):(pl?"Regional Heads":"Regional Head"));}
+function cmNew(c,q){const m=mkPolitician(c.id,q,pick(CM_FIELDS));m.since=S.month;return m;}
+function cmMap(c){if(!c.cms)c.cms={};return c.cms;}
+/* fill every state of the player's countries that has no CM */
+function cmFill(e){if(!e||!e.player)return;owned(e).forEach(c=>{const M=cmMap(c);states(c,1).forEach(x=>{if(!M[x.k])M[x.k]={m:cmNew(c,5),auto:1};});});}
+function cmFx(r){if(!r||!r.m)return null;const d=r.m.skill-5,h=r.m.integ-5,sc=r.sc&&S.month-r.sc<12?1:0;
+  return {lit:d*0.5,inc:1+d*0.018,crime:1-d*0.035+(r.m.integ<=3?0.05:0)+sc*0.1,mood:d*1.6+h*0.4-sc*8,u:1-d*0.025};}
+function cmCands(c,k){c.cmC=c.cmC||{};let L=c.cmC[k];if(!L||L.y!==gyear(S.month)){L={y:gyear(S.month),l:[3.5,5,6.5,8].map(q=>cmNew(c,q))};c.cmC[k]=L;}return L.l;}
+function cmWeak(r){return r&&r.m&&(r.m.skill<4.5||r.m.cases>=2||(r.sc&&S.month-r.sc<12));}
+/* monthly: scandals, small country-wide effect; January: auto review */
+function cmTick(){const e=P();if(!e||!e.alive)return;cmFill(e);const jan=S.month%12===0;let swaps=0;
+  owned(e).forEach(c=>{const M=cmMap(c);let sum=0,n=0;
+    for(const k in M){const r=M[k];if(!r||!r.m)continue;r.m.months=(r.m.months||0)+1;sum+=r.m.skill;n++;
+      if(r.m.integ<=3&&rnd()<0.006*(4-r.m.integ)){r.sc=S.month;r.m.cases=(r.m.cases||0)+1;e.appr=clamp(e.appr-0.6,0,100);
+        const nm=cmName(c,k);report("war","🏛️ CM Scandal","{n}, CM of {s}, is caught in a corruption scandal. People in the state are angry.",{n:r.m.n,s:nm});
+        if(r.auto&&!S.opposition){M[k]={m:cmNew(c,5.5),auto:1};report("info","🏛️ CM Scandal","The party replaced the CM automatically.",{});}
+        else report("info","🏛️ CM Scandal","You chose this CM — open Cabinet → CMs to replace them.",{});}
+      if(jan&&r.auto&&cmWeak(r)&&!S.opposition){const best=cmCands(c,k).slice().sort((a,b)=>b.skill+b.integ*0.3-a.skill-a.integ*0.3)[0];
+        if(best&&best.skill>r.m.skill){M[k]={m:best,auto:1};c.cmC[k].l=c.cmC[k].l.filter(x=>x!==best);swaps++;}}}
+    if(n){const d=sum/n-5;c.happy=clamp(c.happy+d*0.04,0,100);c.crime=clamp(c.crime-d*0.03,1,100);}});
+  if(swaps)report("info","🏛️ CMs Reshuffled","January review: the party replaced {n} weak or corrupt CM(s) in auto states.",{n:swaps});}
+function cmName(c,k){const x=states(c,1).find(s=>s.k===k);return x?x.n:k;}
+function cmSection(e){cmFill(e);const cs=owned(e);let h="";
+  cs.forEach(c=>{const st=states(c);const M=cmMap(c);const L=st.map(x=>({x,r:M[x.k]}));const avg=L.reduce((a,o)=>a+(o.r?o.r.m.skill:0),0)/Math.max(1,L.length);
+    const weak=L.filter(o=>cmWeak(o.r)).length;
+    h+=`<div class="card"><h3><span class="h3l">🏛️ ${cmWord(c,1)} · ${esc(c.name)}</span><span class="pill ${avg>=5.5?"g":avg<4.5?"r":"y"}">${T("Average Skill")} ${avg.toFixed(1)}</span></h3>
+     <div class="help">${T("Good CMs raise literacy, income and mood and cut crime in their state. Corrupt CMs cause scandals.")} ${T("Auto CM: the party picks and replaces weak or corrupt CMs every January. Tap Change to pick a CM yourself — your choice is never replaced automatically.")}</div>
+     ${weak?`<div class="mu dn" style="font-size:12px;margin-bottom:6px">⚠️ ${T("Weak CMs")}: ${weak}</div>`:""}
+     <div class="row wrap" style="margin-bottom:8px"><button class="btn sm gh" data-cmall="${c.id}">🤖 ${T("Auto CM for all states")}</button></div>
+     ${L.map(o=>{const m=o.r.m;return `<div class="item"><div class="ic">${cmWeak(o.r)?"⚠️":"🏛️"}</div><div class="tx"><b>${esc(T(o.x.n))}</b><small>${esc(m.n)} · ${T("Skill")} ${m.skill.toFixed(1)} · ${T("Honesty")} ${m.integ}/10${m.cases?` · <span class="dn">${T("{n} corruption case(s)",{n:m.cases})}</span>`:""}</small><small><span class="pill ${o.r.auto?"":"y"}" style="font-size:10.5px">${o.r.auto?"🤖 "+T("Auto"):"✋ "+T("Your Choice")}</span></small></div><button class="btn sm" data-cms="${c.id}|${o.x.k}">${T("Change")}</button></div>`;}).join("")}
+    </div>`;});
+  return h||`<div class="help">${T("No nominees now. New graduates are nominated every January.")}</div>`;}
+function bindCM(el){el.querySelectorAll("[data-cms]").forEach(b=>b.onclick=()=>{const p=b.dataset.cms.split("|");cmSheet(S.countries[p[0]],p[1]);});
+  el.querySelectorAll("[data-cmall]").forEach(b=>b.onclick=()=>{if(!canAct())return;const c=S.countries[b.dataset.cmall];const M=cmMap(c);for(const k in M)M[k].auto=1;save();renderCabinet();decorate(el);toast("🤖 "+T("Auto CM for all states"));});}
+function cmSheet(c,k){const e=P();cmFill(e);const M=cmMap(c);const r=M[k];const x=states(c).find(s=>s.k===k);if(!x||!r)return;const f=cmFx(r);
+  const fx=[[T("Literacy"),sgnN(f.lit,1)+"%",f.lit],[T("Income Per Person"),sgnN((f.inc-1)*100,1)+"%",f.inc-1],[T("Crime Index"),sgnN((f.crime-1)*100,0)+"%",1-f.crime],[T("Mood"),sgnN(f.mood,0),f.mood]];
+  sheet(`<h3>🏛️ ${esc(T(x.n))}</h3><div class="sub">${cmWord(c)} · ${esc(c.name)} · 👥 ${fmt(x.pop)} · 😊 ${Math.round(x.mood)} · 🚔 ${Math.round(x.crime)}</div>
+   <b style="font-size:13px">${T("Current CM")} <span class="pill ${r.auto?"":"y"}" style="font-size:10.5px">${r.auto?"🤖 "+T("Auto"):"✋ "+T("Your Choice")}</span></b>
+   ${polCard(r.m,r.auto?"":`<button class="btn sm gh" id="cmAuto">🤖 ${T("Make Auto")}</button>`)}
+   <div class="mu" style="font-size:12px;margin:2px 0 10px">${T("State Effect")}: ${fx.map(a=>`${a[0]} <b class="${a[2]>=0?"up":"dn"}">${a[1]}</b>`).join(" · ")} · ${T("Months in office")}: ${r.m.months||0}</div>
+   <b style="font-size:13px">🎓 ${T("Candidates")}</b><div class="mu" style="font-size:11.5px;margin-bottom:6px">${T("New candidates every January.")} ${honey()?"":T("Dismissing a sitting CM costs a little approval.")}</div>
+   ${cmCands(c,k).map((m,i)=>polCard(m,`<button class="btn sm" data-cmp="${i}">${T("Appoint")}</button>`)).join("")}`);
+  const a=$("#cmAuto");if(a)a.onclick=()=>{r.auto=1;save();cmSheet(c,k);cmRefresh();};
+  document.querySelectorAll("[data-cmp]").forEach(b=>b.onclick=()=>{if(!canAct())return;const L=c.cmC[k].l;const m=L.splice(+b.dataset.cmp,1)[0];m.since=S.month;m.months=0;
+    if(!honey()&&!(r.sc&&S.month-r.sc<12))e.appr=clamp(e.appr-0.5,0,100);M[k]={m,auto:0};save();closeSheet();cmRefresh();renderTop();toast("✅ "+T("{n} appointed",{n:m.n}));});}
+function sgnN(v,d){return (v>=0?"+":"")+v.toFixed(d);}
+function cmRefresh(){if(CUR_TAB==="cabinet"){renderCabinet();decorate($("#p-cabinet"));}else renderTab();}
+
 /* ===== v12: floating action bar on the map + bottom drawer (map stays usable) ===== */
 let SEL_HOME=null,SEL_SHEET=null;
 function drawer(){let d=$("#selDrawer");if(!d){d=document.createElement("div");d.id="selDrawer";d.innerHTML='<div class="dr-grab"></div>';document.body.appendChild(d);
@@ -2659,7 +2722,7 @@ function calcCountry(c,e,noF){
   return {children,seats,students,tRatio,enroll,beds,docIdx,bedIdx,hIdx,powerR,fuelR,food,food0,engIdx,teachNeed:students/30};}
 let WAVG=10000;
 function monthTick(){
-  S.month++;const newYear=S.month%12===0;marketTick();pxTrack();
+  S.month++;const newYear=S.month%12===0;try{cmTick();}catch(err){console.warn(err);}marketTick();pxTrack();
   const emps=Object.values(S.empires).filter(e=>e.alive);
   {let s=0,n=0;for(const id in S.countries){s+=S.countries[id].gdppc;n++;}WAVG=s/Math.max(1,n);}
   /* empire budgets */
@@ -3131,7 +3194,7 @@ function renderCabinet(){const e=P();const el=$("#p-cabinet");const gdp=empGDP(e
   const changed=JSON.stringify([D.bud,D.spend,D.tax])!==JSON.stringify([e.bud,e.spend,e.tax]);const passed=e.byear>=gyear(S.month);
   const sec=(k,ic,n)=>`<button data-sec="${k}" class="${CAB_SEC===k?"on":""}">${ic} ${T(n)}</button>`;
   let h=`<h2 class="sec"><span>${esc(e.party)}</span><span class="pill y">${T("Leader")}: ${esc(e.leader)}</span></h2>
-  <div class="chips2" style="margin:-2px 0 10px">${sec("budget","📊","Budget")}${sec("ministers","👔","Ministers")}${sec("pool","🎓","Party Pool")}${sec("jobs","🧑‍💼","Jobs")}${sec("biz","💼","Business")}${sec("acts","🎯","Actions")}${sec("bills","📜","Bills")}${sec("politics","🗳️","Politics")}</div>`;
+  <div class="chips2" style="margin:-2px 0 10px">${sec("budget","📊","Budget")}${sec("ministers","👔","Ministers")}${sec("cms","🏛️",cmIsI(viewC())?"CMs":"Regional Heads")}${sec("pool","🎓","Party Pool")}${sec("jobs","🧑‍💼","Jobs")}${sec("biz","💼","Business")}${sec("acts","🎯","Actions")}${sec("bills","📜","Bills")}${sec("politics","🗳️","Politics")}</div>`;
   if(CAB_SEC==="budget"){
     h+=`<div class="grid"><div class="card"><h3><span class="h3l">📊 ${T("Budget {y}",{y:gyear(S.month)})}</span><span class="pill ${passed?"g":"r"}">${passed?T("Active"):T("Not Passed")}</span></h3>
      <b style="font-size:12.5px">${T("Ready-Made Budgets")}</b>
@@ -3163,6 +3226,7 @@ function renderCabinet(){const e=P();const el=$("#p-cabinet");const gdp=empGDP(e
   else if(CAB_SEC==="pool"){e.poolNew=0;
     h+=`<div class="help">${T("When students graduate, the best are nominated to your party. Read their education and history, then appoint them to the right ministry.")}</div>
      <div class="card"><h3><span class="h3l">🎓 ${T("Party Pool")}</span><span class="pill">${e.pool.length}</span></h3>${e.pool.length?e.pool.map((m,i)=>polCard(m,`<button class="btn sm" data-pi="${i}">${T("Assign")}</button>`)).join(""):`<div class="mu">${T("No nominees now. New graduates are nominated every January.")}</div>`}</div>`;}
+  else if(CAB_SEC==="cms")h+=cmSection(e);
   else if(CAB_SEC==="acts")h+=actionsSection(e);
   else if(CAB_SEC==="bills")h+=billsSection(e);
   else if(CAB_SEC==="jobs")h+=jobsSection(e);
@@ -3177,7 +3241,7 @@ function renderCabinet(){const e=P();const el=$("#p-cabinet");const gdp=empGDP(e
      ${sl("😊 "+T("Mood"),Math.round(e._hap||0)+"%")}${sl("💼 "+T("Unemployment"),pct(e._u||0,1),(e._u||0)>0.08?"dn":"")}${sl("🛒 "+T("Inflation"),pct(e.infl,1)+` <button class="btn sm gh" id="goPx">🧰 ${T("Control")}</button>`,e.infl>0.07?"dn":"")}
      ${sl("📰 "+T("Scandal Damage"),"−"+Math.round(e.scan),e.scan>2?"dn":"")}${sl("🏅 "+T("War Glory"),"+"+Math.round(e.glory))}</div></div>`;}
   el.innerHTML=h;
-  el.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{CAB_SEC=b.dataset.sec;renderCabinet();decorate(el);});bindV5(el);bindActions(el);setTimeout(updateBadges,0);{const gp=el.querySelector("#goPx");if(gp)gp.onclick=()=>{CAB_SEC="acts";ACT_SEC="px";renderCabinet();decorate(el);};}bindBills(el,()=>{renderCabinet();decorate(el);});{const rv=el.querySelector("#rvB");if(rv)rv.onclick=()=>reviewSheet();}
+  el.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{CAB_SEC=b.dataset.sec;renderCabinet();decorate(el);});bindCM(el);bindV5(el);bindActions(el);setTimeout(updateBadges,0);{const gp=el.querySelector("#goPx");if(gp)gp.onclick=()=>{CAB_SEC="acts";ACT_SEC="px";renderCabinet();decorate(el);};}bindBills(el,()=>{renderCabinet();decorate(el);});{const rv=el.querySelector("#rvB");if(rv)rv.onclick=()=>reviewSheet();}
   if(CAB_SEC==="budget"){
     const mark=()=>{D.preset="custom";};bindMyBud(el,e,D,renderCabinet);
     el.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const p=PRESETS[b.dataset.pr];D.bud=Object.assign({},p.bud);D.spend=p.spend;D.preset=b.dataset.pr;renderCabinet();});

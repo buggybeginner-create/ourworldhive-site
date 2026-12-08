@@ -165,7 +165,7 @@ const OFF={
  MP:{rank:5,M:6,type:"ls",ic:"🏛️",en:"Member Of Parliament (MP)",hi:"सांसद (MP)",sal:124000,bud:5e7,mult:20,tier:1,voters:1800000,diff:41,tk:[62,50],E:5,spend:95e5},
  UMIN:{rank:7,M:12,seat:"MP",ic:"🎖️",en:"Union Cabinet Minister",hi:"केंद्रीय कैबिनेट मंत्री",sal:250000,bud:2e11,mult:30000,tier:3,E:6},
  PM:{rank:9,M:20,seat:"MP",ic:"🇮🇳",en:"Prime Minister",hi:"प्रधानमंत्री",sal:280000,bud:1e13,mult:1.5e6,tier:3,E:7}};
-const oName=k=>L(OFF[k].en,OFF[k].hi);
+const oName=k=>k==="KAR"&&typeof S!=="undefined"&&S&&S.party==="IND"?L("Common Citizen","आम नागरिक"):L(OFF[k].en,OFF[k].hi);
 const seatOf=k=>OFF[k].seat||k;
 const ELEC={local:["Panchayat / Municipal Elections","पंचायत / नगर निकाय चुनाव"],vs:["Vidhan Sabha (State) Elections","विधानसभा चुनाव"],ls:["Lok Sabha (National) Elections","लोकसभा चुनाव"]};
 const eName=t=>L(ELEC[t][0],ELEC[t][1]);
@@ -200,11 +200,28 @@ function tier(){return off().tier;}
 function scale(){return off().mult;}
 function mS(){return off().M;}
 function inPower(lvl){return lvl==="c"?S.centre===S.party:S.ruler===S.party;}
+/* ---- struggle: things go wrong, like real politics ---- */
+const SETBACK=[["Rival workers disrupted your event. People left early.","विरोधी कार्यकर्ताओं ने कार्यक्रम बिगाड़ा। लोग जल्दी चले गए।",()=>bump("recog",-2)],
+ ["Police denied permission at the last minute. Money spent, nothing gained.","पुलिस ने आख़िरी समय पर इजाज़त नहीं दी। पैसा गया, फ़ायदा नहीं।",()=>{}],
+ ["A fake video about you went viral.","आपका एक फ़र्ज़ी वीडियो वायरल हुआ।",()=>{bump("integ",-3);bump("recog",-1);}],
+ ["Local goons threatened your supporters.","स्थानीय गुंडों ने आपके समर्थकों को धमकाया।",()=>addG(FOCUS,-3)],
+ ["Heavy rain — very few people came.","भारी बारिश — बहुत कम लोग आए।",()=>{}],
+ ["A senior party leader took credit for your work.","एक वरिष्ठ नेता ने आपके काम का श्रेय ले लिया।",()=>{if(S.party!=="IND")bump("stand",-2);}]];
+function struggleHit(a,cost){const p=0.16+(S.party==="IND"?0.05:0)+((S.rep&&S.rep[a.k]>2)?0.06:0);if(Math.random()>p)return false;const x=SETBACK[(Math.random()*SETBACK.length)|0];x[2]();
+  log("⚠️ "+x[0],"⚠️ "+x[1],"b");save();renderAll();toast("⚠️ "+L(x[0],x[1]));return true;}
+const MSTRUG=[["Rivals filed a police case against you. Lawyers cost money.","विरोधियों ने आप पर पुलिस केस किया। वकील का खर्च।",()=>{S.cases++;S.funds-=2e4*mS();}],
+ ["Money crunch: supporters could not pay this month.","पैसे की तंगी: इस महीने समर्थक पैसे नहीं दे पाए।",()=>{S.funds=Math.max(0,S.funds*0.9);}],
+ ["The party leadership ignored you in the meeting.","पार्टी नेतृत्व ने बैठक में आपको नज़रअंदाज़ किया।",()=>{if(S.party!=="IND")bump("stand",-3);}],
+ ["A rival spread rumours about you in your area.","एक विरोधी ने आपके इलाक़े में अफ़वाहें फैलाईं।",()=>{addAll(-1);bump("recog",-1);}],
+ ["Family pressure: they want you to quit politics and earn.","परिवार का दबाव: वो चाहते हैं राजनीति छोड़ कमाई करो।",()=>{S.funds-=1e4*mS();}],
+ ["Your close worker joined a rival party.","आपका ख़ास कार्यकर्ता विरोधी पार्टी में चला गया।",()=>{addG(FOCUS,-2);bump("recog",-1);}]];
+function monthStruggle(){if(Math.random()>0.4)return;const x=MSTRUG[(Math.random()*MSTRUG.length)|0];x[2]();S.funds=Math.max(-5e5,S.funds);log("🌪️ "+x[0],"🌪️ "+x[1],"b");}
 function log(en,hi,ty){S.log.unshift({m:S.month,en,hi,ty:ty||"i"});if(S.log.length>80)S.log.length=80;}
 function dim(cur,v){return v>0?v*clamp((100-cur)/55,0.08,1.25):v;}
-function addG(g,v){S.g[g]=clamp(S.g[g]+dim(S.g[g],v),0,100);}
+var REPF=1;
+function addG(g,v){if(v>0)v*=REPF;S.g[g]=clamp(S.g[g]+dim(S.g[g],v),0,100);}
 function addAll(v){for(const g in S.g)addG(g,v);}
-function bump(k,v,a,b){if(k==="recog"||k==="stand")v=dim(S[k],v)*(k==="stand"?standF():1);S[k]=clamp(S[k]+v,a==null?0:a,b==null?100:b);}
+function bump(k,v,a,b){if(v>0)v*=REPF;if(k==="recog"||k==="stand")v=dim(S[k],v)*(k==="stand"?standF():1);S[k]=clamp(S[k]+v,a==null?0:a,b==null?100:b);}
 function standF(){const r=off().rank;return r>=6?0.5:r>=4?0.7:1;}
 
 function newGame(o){
@@ -232,7 +249,7 @@ function ticketNeed(k){const o=OFF[k];return {st:o.tk[0]+S.cases*10,pp:o.tk[1]};
 
 /* ---------- month ---------- */
 function nextMonth(){if(S.over)return;
-  S.month++;if(S.month%12===0){S.age++;newYear();}
+  S.rep={};S.earnM=0;S.month++;monthStruggle();if(S.month%12===0){S.age++;newYear();}
   const o=off();
   /* salary & living costs */
   S.funds+=o.sal-(3500+o.sal*0.35);
@@ -302,9 +319,10 @@ const CAMP=[
 
 function doAction(k){const a=ACTS.find(x=>x.k===k)||CAMP.find(x=>x.k===k);if(!a)return;
   const cost=a.cf?campCost(a):a.c*mS();
-  if(S.energy<a.e)return toast(L("⚡ Not enough energy — press Next Month","⚡ ऊर्जा कम है — अगला महीना दबाएँ"));
   if(S.funds<cost)return toast(L("💸 Not enough money","💸 पैसे कम हैं"));
-  S.energy-=a.e;S.funds-=cost;if(a.cf)S.camp.spend+=cost;a.run();
+  S.rep=S.rep||{};const n=S.rep[k]||0;S.rep[k]=n+1;S.funds-=cost;if(a.cf)S.camp.spend+=cost;
+  if(struggleHit(a,cost))return;
+  REPF=Math.pow(0.65,n);try{a.run();}finally{REPF=1;}goalCheck();
   if(a.cf&&S.camp.boost>16)S.camp.boost=16;
   save();renderAll();toast("✅ "+L(a.en,a.hi));}
 function campCost(a){const o=OFF[S.nom.off];return o.spend*a.cf;}
@@ -367,7 +385,7 @@ function nominate(t,k){const need=ticketNeed(k);const p=pop();
     <button class="choice" id="wt">🙏 ${L("Accept And Support The Party Candidate","पार्टी उम्मीदवार का समर्थन करें")}<small>${L("Party standing +6. Wait for the next chance.","पार्टी में पकड़ +6। अगले मौके का इंतज़ार।")}</small></button>`);
     $("#rb").onclick=()=>{bump("stand",-25);S.nom={t,off:k,indep:1};S.camp={spend:0,boost:0};save();closeSheet();renderAll();};
     $("#wt").onclick=()=>{bump("stand",6);S.denied=S.denied||{};S.denied[t]=S.sched[t];save();closeSheet();renderAll();};}}
-function promise(g){if(S.energy<1)return toast(L("⚡ Not enough energy","⚡ ऊर्जा कम है"));S.energy--;addG(g,7);S.promises.push({g,by:S.month+60});S.camp.boost+=1;save();renderAll();toast("📝 "+gName(g));}
+function promise(g){if(false)return;S.energy--;addG(g,7);S.promises.push({g,by:S.month+60});S.camp.boost+=1;save();renderAll();toast("📝 "+gName(g));}
 
 /* ---------- events ---------- */
 const EVENTS=[
@@ -384,7 +402,7 @@ const EVENTS=[
      [["Reply On Social Media","सोशल मीडिया पर जवाब"],["Youth +3 (30% chance it backfires)","युवा +3 (30% उल्टा पड़ सकता है)"],()=>{if(rnd()<0.3){addAll(-2);toast(L("It backfired","उल्टा पड़ गया"));}else addG("yth",3);}],
      [["Ignore It","नज़रअंदाज़ करें"],["Fame −2","पहचान −2"],()=>{bump("recog",-2);addAll(-1);}]]},
  {k:"hc",w:2,if:()=>S.party!=="IND",ic:"🚌",t:["Call From Party High Command","पार्टी हाईकमान का बुलावा"],d:["The party wants you to campaign for 2 weeks in another state.","पार्टी चाहती है आप 2 हफ़्ते दूसरे राज्य में प्रचार करें।"],
-  o:[[["Go","जाएँ"],["Party standing +7, energy −2 next month","पार्टी में पकड़ +7, अगले महीने ऊर्जा −2"],()=>{bump("stand",7);S.tired=2;}],
+  o:[[["Go","जाएँ"],["Party standing +7, costs time and money","पार्टी में पकड़ +7, समय और पैसा लगेगा"],()=>{bump("stand",7);S.tired=2;}],
      [["Excuse Yourself","माफ़ी माँग लें"],["Party standing −4","पार्टी में पकड़ −4"],()=>{bump("stand",-4);}]]},
  {k:"tv",w:2,ic:"🎙️",t:["TV Interview","टीवी इंटरव्यू"],d:["A news channel invites you for a prime-time interview.","एक न्यूज़ चैनल प्राइम टाइम इंटरव्यू के लिए बुलाता है।"],
   o:[[["Talk About Your Work","अपने काम की बात करें"],["Fame +3, works best if people are happy","पहचान +3, लोग खुश हों तो ज़्यादा फ़ायदा"],()=>{bump("recog",3);if(satAvg()>55)addAll(2);}],
@@ -463,7 +481,7 @@ function confetti(){const c=document.createElement("div");c.className="confetti"
 /* ---------- rendering ---------- */
 function renderTop(){const o=off();$("#offIc").textContent=o.ic;$("#tName").textContent=S.name;
   $("#tOff").textContent=oName(S.off)+(S.off==="KAR"?"":" · "+S.place)+" · "+pn(S.party);
-  $("#tDate").textContent=gdate(S.month)+" · "+L("Age","आयु")+" "+S.age+" · ⚡ "+S.energy+"/"+maxE();
+  $("#tDate").textContent=gdate(S.month)+" · "+L("Age","आयु")+" "+S.age;
   const p=pop();
   $("#chips").innerHTML=[["📣",L("Popularity","लोकप्रियता"),Math.round(p)+"%",p>=50?"up":p<30?"dn":""],["🤝",L("Party Standing","पार्टी में पकड़"),S.party==="IND"?"—":Math.round(S.stand),""],["💰",L("Your Money","आपका पैसा"),inr(S.funds),S.funds<0?"dn":""],["🧭",L("Integrity","ईमानदारी"),Math.round(S.integ),S.integ<40?"dn":""]]
    .map((c,i)=>`<div class="chip" data-ch="${i}"><div class="k">${c[0]} ${c[1]}</div><div class="v ${c[3]}">${c[2]}</div></div>`).join("");
@@ -480,7 +498,7 @@ function nextElec(){let b=null;["local","vs","ls"].forEach(t=>{const left=S.sche
 function groupBars(){const sh=shares();return GROUPS.filter(g=>sh[g[0]]>=5).map(g=>`<div class="gp"><span>${g[1]} ${L(g[2],g[3])}</span>${meter(S.g[g[0]])}<b style="text-align:right">${Math.round(S.g[g[0]])}</b></div>`).join("");}
 function renderHome(){const el=$("#p-home");const o=off();const ne=nextElec();
   let h=`<button class="btn bigbtn" id="nextB" ${S.over?"disabled":""}>⏭️ ${L("Next Month","अगला महीना")} <span style="font-size:13px;opacity:.8">(${gdate(S.month+1)})</span></button>`;
-  if(S.energy>0&&!S.over)h+=`<div class="help">⚡ ${fill(L("You still have {e} energy this month. Use it in 🚶 Work before moving on.","इस महीने आपके पास {e} ऊर्जा बची है। आगे बढ़ने से पहले 🚶 काम में इस्तेमाल करें।"),{e:S.energy})}</div>`;
+  if(false)h+=`<div class="help">⚡ ${fill(L("You still have {e} energy this month. Use it in 🚶 Work before moving on.","इस महीने आपके पास {e} ऊर्जा बची है। आगे बढ़ने से पहले 🚶 काम में इस्तेमाल करें।"),{e:S.energy})}</div>`;
   h+=`<div class="grid"><div class="card"><h3>📣 ${L("Your People","आपके लोग")} <span class="pill ${pop()>=50?"g":pop()<30?"r":"y"}">${Math.round(pop())}%</span></h3>${groupBars()}
      <div class="gp"><span>⭐ ${L("Fame","पहचान")}</span>${meter(S.recog,"var(--blue)")}<b style="text-align:right">${Math.round(S.recog)}</b></div></div>
    <div class="card"><h3>🗓️ ${L("Coming Up","आगे क्या")}</h3>
@@ -491,13 +509,14 @@ function renderHome(){const el=$("#p-home");const o=off();const ne=nextElec();
     ${sl("📋 "+L("Open Demands","खुली माँगें"),S.demands.length,S.demands.length>2?"dn":"")}
     ${S.cases?sl("⚖️ "+L("Court Cases","अदालती केस"),S.cases,"dn"):""}</div></div>
    <div class="card"><h3>📰 ${L("News","खबरें")}</h3>${S.log.slice(0,14).map(x=>`<div class="feed"><small>${gdate(x.m)}</small><span class="${x.ty==="g"?"up":x.ty==="r"?"dn":x.ty==="y"?"gd":""}">${esc(LANG==="hi"&&x.hi?x.hi:x.en)}</span></div>`).join("")}</div>`;
-  el.innerHTML=h;const nb=$("#nextB");if(nb)nb.onclick=()=>{if(S.energy>0&&!confirmSkip())return;nextMonth();renderAll();popups();const m=$("#main");m.scrollTop=0;};}
+  el.innerHTML=h;const nb=$("#nextB");if(nb)nb.onclick=()=>{if(false)return;nextMonth();renderAll();popups();const m=$("#main");m.scrollTop=0;};}
 let _skipOK=0;function confirmSkip(){if(_skipOK>S.month)return true;_skipOK=S.month+1;toast(L("You have unused energy — tap again to skip","ऊर्जा बची है — छोड़ने के लिए फिर दबाएँ"));return false;}
 function renderWork(){const el=$("#p-work");const sh=shares();
-  let h=`<h2 class="sec"><span>🚶 ${L("This Month's Work","इस महीने का काम")}</span><span class="pill y">⚡ ${S.energy}/${maxE()}</span></h2>
+  let h=`<h2 class="sec"><span>🚶 ${L("This Month's Work","इस महीने का काम")}</span><span class="pill y">🔁 ${Object.values(S.rep||{}).reduce((a,b)=>a+b,0)} ${L("done","किए")}</span></h2>
+  ${goalsCard()}${partyCard()}
   <div class="card"><b style="font-size:13.5px">🎯 ${L("Focus Group","किस वर्ग पर ध्यान")}</b><div class="chips2" style="margin-top:6px">${GROUPS.filter(g=>sh[g[0]]>=5).map(g=>`<button data-fg="${g[0]}" class="${FOCUS===g[0]?"on":""}">${g[1]} ${L(g[2],g[3])} · ${Math.round(S.g[g[0]])}</button>`).join("")}</div></div>
-  <div class="card">${ACTS.map(a=>{const cost=a.c*mS();return `<div class="item"><div class="ic">${a.ic}</div><div class="tx"><b>${L(a.en,a.hi)}</b><small>${L(a.den,a.dhi)}</small><small>⚡ ${a.e}${cost?" · "+inr(cost):""}</small></div><button class="btn sm" data-ac="${a.k}" ${S.energy<a.e||S.over?"disabled":""}>${L("Do","करें")}</button></div>`;}).join("")}</div>`;
-  el.innerHTML=h;el.querySelectorAll("[data-fg]").forEach(b=>b.onclick=()=>{FOCUS=b.dataset.fg;renderWork();});el.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>doAction(b.dataset.ac));}
+  <div class="card">${ACTS.map(a=>{const cost=a.c*mS();return `<div class="item"><div class="ic">${a.ic}</div><div class="tx"><b>${L(a.en,a.hi)}</b><small>${L(a.den,a.dhi)}</small><small>${cost?"💸 "+inr(cost):L("Free","मुफ़्त")}${S.rep&&S.rep[a.k]?" · "+S.rep[a.k]+"× "+L("this month (less effect)","इस महीने (कम असर)"):""}</small></div><button class="btn sm" data-ac="${a.k}" ${S.over?"disabled":""}>${L("Do","करें")}</button></div>`;}).join("")}</div>${earnCard()}`;
+  el.innerHTML=h;el.querySelectorAll("[data-earn]").forEach(b=>b.onclick=()=>doEarn(b.dataset.earn));{const ap=el.querySelector("#apB");if(ap)ap.onclick=()=>partySheet();}el.querySelectorAll("[data-fg]").forEach(b=>b.onclick=()=>{FOCUS=b.dataset.fg;renderWork();});el.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>doAction(b.dataset.ac));}
 function renderOffice(){const el=$("#p-office");const o=off();
   if(!o.bud){el.innerHTML=`<h2 class="sec"><span>🏗️ ${L("Office","दफ़्तर")}</span></h2><div class="card"><div style="font-size:40px;text-align:center">🙋</div><div class="help">${L("You do not hold an office with a budget yet. Win an election (🗳️ tab) to get public funds for roads, water, schools and more. Until then, raise people's issues with protests and Janta Darbar in 🚶 Work.","अभी आपके पास बजट वाला पद नहीं है। सड़क, पानी, स्कूल आदि के लिए सरकारी फंड पाने को चुनाव जीतें (🗳️ टैब)। तब तक 🚶 काम में धरना और जनता दरबार से लोगों के मुद्दे उठाएँ।")}</div>
     ${S.demands.length?"":""}</div>`;return;}
@@ -523,7 +542,7 @@ function renderElec(){const el=$("#p-elec");let h=`<h2 class="sec"><span>🗳️
        ${sl(L("Campaign strength","प्रचार ताकत"),"+"+S.camp.boost.toFixed(0)+" / 16")}${sl(L("Campaign spending","प्रचार खर्च"),inr(S.camp.spend)+" / "+inr(o.spend)+" "+L("limit","सीमा"),S.camp.spend>o.spend?"dn":"")}
        ${sl(L("Voters","मतदाता"),fmtN(o.voters))}
        <b style="font-size:13.5px;display:block;margin-top:8px">📣 ${L("Campaign","प्रचार")}</b>
-       ${CAMP.map(a=>`<div class="item"><div class="ic">${a.ic}</div><div class="tx"><b>${L(a.en,a.hi)}</b><small>⚡ ${a.e} · ${inr(campCost(a))}</small></div><button class="btn sm" data-ac="${a.k}" ${S.energy<a.e?"disabled":""}>${L("Do","करें")}</button></div>`).join("")}
+       ${CAMP.map(a=>`<div class="item"><div class="ic">${a.ic}</div><div class="tx"><b>${L(a.en,a.hi)}</b><small>⚡ ${a.e} · ${inr(campCost(a))}</small></div><button class="btn sm" data-ac="${a.k}" ${""}>${L("Do","करें")}</button></div>`).join("")}
        <b style="font-size:13.5px;display:block;margin-top:8px">📝 ${L("Manifesto Promise","घोषणा पत्र वादा")}</b><div class="mu" style="font-size:12px">${L("Group +7 now (⚡1). Keep it within 5 years with a project that helps them, or they get angry.","वर्ग +7 अभी (⚡1)। 5 साल में उनकी मदद वाला काम करें, नहीं तो नाराज़गी।")}</div>
        <div class="chips2" style="margin-top:6px">${GROUPS.filter(g=>shares()[g[0]]>=5).map(g=>`<button data-pr="${g[0]}">${g[1]} ${L(g[2],g[3])}</button>`).join("")}</div>`;}
     else if(!opts.length)h+=`<div class="mu" style="font-size:13px">${t==="vs"?L("Win a local post like Sarpanch, Zila Parishad, Councillor or Mayor first to contest for MLA.","विधायक चुनाव के लिए पहले सरपंच, ज़िला परिषद, पार्षद या मेयर जैसा स्थानीय पद जीतें।"):t==="ls"?L("Contest for MP after you become Zila Parishad Member, Mayor or MLA.","ज़िला परिषद सदस्य, मेयर या विधायक बनने के बाद सांसद चुनाव लड़ें।"):L("Not for your current position.","आपके वर्तमान पद के लिए नहीं।")}</div>`;
@@ -585,7 +604,7 @@ function showResult(res){let h="";
   $("#okB").onclick=()=>{closeSheet();renderAll();setTimeout(popups,350);};}
 
 /* ---------- start screen ---------- */
-let ST={tr:"v",party:"JSP",bg:"ngo",st:10};
+let ST={tr:"v",party:"IND",bg:"ngo",st:10};
 function showStart(){$("#start").hidden=false;const nm=(()=>{try{return localStorage.getItem("owh_bx_name")||"";}catch(e){return"";}})();
   const bgs=[["farm","🌾","Farmer's Child","किसान का बेटा/बेटी","Farmers trust you","किसान भरोसा करते हैं"],["law","⚖️","Lawyer","वकील","More money, high integrity","ज़्यादा पैसा, ऊँची ईमानदारी"],["biz","💼","Businessman","व्यापारी","Lots of money, traders like you","बहुत पैसा, व्यापारी पसंद करते हैं"],["ngo","🤲","Social Worker","समाज सेवक","Everyone knows you a little","सब आपको थोड़ा जानते हैं"],["stu","🎓","Student Leader","छात्र नेता","Youth and party like you","युवा और पार्टी पसंद करते हैं"]];
   $("#startIn").innerHTML=`<div class="row" style="justify-content:flex-start"><div class="chips2" id="lgS"><button data-lg="en" class="${LANG==="en"?"on":""}">English</button><button data-lg="hi" class="${LANG==="hi"?"on":""}">हिन्दी</button></div></div>
@@ -595,10 +614,10 @@ function showStart(){$("#start").hidden=false;const nm=(()=>{try{return localSto
   <label class="l">${L("State","राज्य")}</label><select id="sSt">${STATES.map((s,i)=>`<option value="${i}" ${i===ST.st?"selected":""}>${LANG==="hi"?s[1]:s[0]}</option>`).join("")}</select>
   <label class="l">${L("Where Do You Start?","कहाँ से शुरू करें?")}</label><div class="opts2"><div class="opt ${ST.tr==="v"?"on":""}" data-tr="v"><b>🌾 ${L("Village","गाँव")}</b><small>${L("Ward Panch → Sarpanch → Zila Parishad → MLA","वार्ड पंच → सरपंच → ज़िला परिषद → विधायक")}</small></div><div class="opt ${ST.tr==="c"?"on":""}" data-tr="c"><b>🏙️ ${L("City","शहर")}</b><small>${L("Councillor → Mayor → MLA","पार्षद → मेयर → विधायक")}</small></div></div>
   <label class="l">${ST.tr==="v"?L("Village Name","गाँव का नाम"):L("City Name","शहर का नाम")}</label><div class="row"><input id="sPl" maxlength="26" value="${esc(ST.place||pick(ST.tr==="v"?PLACES_V:PLACES_C))}"><button class="btn sm gh" id="sRn">🎲</button></div>
-  <label class="l">${L("Party","पार्टी")}</label><div class="opts2">${PARTIES.concat([IND]).map(p=>`<div class="opt ${ST.party===p.k?"on":""}" data-pt="${p.k}" style="border-left:5px solid ${p.c}"><b>${p.s} ${L(p.en,p.hi)}</b><small>${p.k==="IND"?L("No party help, no ticket worries","पार्टी की मदद नहीं, टिकट की चिंता नहीं"):L("Fictional party","काल्पनिक पार्टी")}</small></div>`).join("")}</div>
+  <label class="l">${L("Party","पार्टी")}</label><div class="help">🧍 ${L("Everyone starts as an Independent, like in real life. Build your name, earn money, then approach a party — or wait for a party to approach you.","असली जीवन की तरह सब निर्दलीय शुरू करते हैं। नाम बनाएँ, पैसा कमाएँ, फिर किसी पार्टी से संपर्क करें — या पार्टी के बुलावे का इंतज़ार करें।")}</div>
   <label class="l">${L("Your Background","आपकी पृष्ठभूमि")}</label><div class="opts2">${bgs.map(b=>`<div class="opt ${ST.bg===b[0]?"on":""}" data-bg="${b[0]}"><b>${b[1]} ${L(b[2],b[3])}</b><small>${L(b[4],b[5])}</small></div>`).join("")}</div>
   <button class="btn w bigbtn" id="sGo" style="margin-top:14px">🚩 ${L("Start My Political Career","मेरा राजनीतिक सफ़र शुरू करें")}</button>
-  <div class="help" style="margin-top:8px">${L("Each month you get energy for work: meet people, hold rallies, do party work. Win elections, spend your office budget on what people demand, avoid scandals — and climb to Prime Minister. Parties, rivals and places are fictional.","हर महीने काम के लिए ऊर्जा मिलती है: लोगों से मिलें, रैली करें, पार्टी का काम करें। चुनाव जीतें, कार्यालय बजट जनता की माँगों पर खर्च करें, घोटालों से बचें — और प्रधानमंत्री तक पहुँचें। पार्टियाँ, विरोधी और जगहें काल्पनिक हैं।")}</div>
+  <div class="help" style="margin-top:8px">${L("Work as much as you like each month: meet people, hold rallies, do party work. But every action costs money, repeating the same thing helps less, and rivals, police and rumours often spoil your plans. Win elections, spend your office budget on what people demand, avoid scandals — and climb to Prime Minister. Parties, rivals and places are fictional.","हर महीने जितना चाहें काम करें: लोगों से मिलें, रैली करें, पार्टी का काम करें। पर हर काम में पैसा लगता है, एक ही काम दोहराने से कम फ़ायदा होता है, और विरोधी, पुलिस व अफ़वाहें अक्सर योजना बिगाड़ते हैं। चुनाव जीतें, कार्यालय बजट जनता की माँगों पर खर्च करें, घोटालों से बचें — और प्रधानमंत्री तक पहुँचें। पार्टियाँ, विरोधी और जगहें काल्पनिक हैं।")}</div>
   <div class="copy">Neta Path · © 2026 DukeKrrish · ourworldhive.com<br>${L("All rights reserved. Game design, code and content are protected. Copying or reuse without written permission is not allowed.","सर्वाधिकार सुरक्षित। गेम डिज़ाइन, कोड और सामग्री सुरक्षित हैं। लिखित अनुमति के बिना नकल या उपयोग की अनुमति नहीं।")}</div>`;
   const keep=()=>{ST.place=$("#sPl").value;ST.st=+$("#sSt").value;try{localStorage.setItem("owh_bx_name",$("#sNm").value);}catch(e){}};
   document.querySelectorAll("#lgS [data-lg]").forEach(b=>b.onclick=()=>{keep();LANG=b.dataset.lg;try{localStorage.setItem(LANG_KEY,LANG);}catch(e){}showStart();});
@@ -607,9 +626,50 @@ function showStart(){$("#start").hidden=false;const nm=(()=>{try{return localSto
   document.querySelectorAll("[data-bg]").forEach(d=>d.onclick=()=>{keep();ST.bg=d.dataset.bg;showStart();});
   $("#sRn").onclick=()=>{$("#sPl").value=pick(ST.tr==="v"?PLACES_V:PLACES_C);};
   $("#sGo").onclick=()=>{keep();const name=($("#sNm").value.trim()||"Neta Ji").replace(/\b\w/g,c=>c.toUpperCase());const place=($("#sPl").value.trim()||pick(PLACES_V)).replace(/\b\w/g,c=>c.toUpperCase());
-    newGame({name,st:ST.st,tr:ST.tr,place,party:ST.party,bg:ST.bg});$("#start").hidden=true;switchTab("home");
-    sheetMsg("🚩",fill(L("Welcome, {n}!","स्वागत है, {n}!"),{n:esc(name)}),fill(L("You start as a {o} in {p}. Use your energy in 🚶 Work each month, then press Next Month. The first election comes {w}.","आप {p} में {o} के रूप में शुरू करते हैं। हर महीने 🚶 काम में ऊर्जा लगाएँ, फिर अगला महीना दबाएँ। पहला चुनाव {w} है।"),{o:oName("KAR"),p:esc(place),w:inM(S.sched.local-S.month)}));};}
+    newGame({name,st:ST.st,tr:ST.tr,place,party:"IND",bg:ST.bg});$("#start").hidden=true;switchTab("home");
+    sheetMsg("🚩",fill(L("Welcome, {n}!","स्वागत है, {n}!"),{n:esc(name)}),fill(L("You start as a {o} in {p}. Work in 🚶 Work as much as you can afford — things will go wrong, keep struggling — then press Next Month. The first election comes {w}.","आप {p} में {o} के रूप में शुरू करते हैं। 🚶 काम में जितना हो सके काम करें — मुश्किलें आएँगी, संघर्ष जारी रखें — फिर अगला महीना दबाएँ। पहला चुनाव {w} है।"),{o:oName("KAR"),p:esc(place),w:inM(S.sched.local-S.month)}));};}
 function setTheme(t){document.documentElement.classList.toggle("light",t==="light");try{localStorage.setItem(THEME_KEY,t);}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="light"?"#eef2f6":"#121722";}
+
+/* ===== Struggle update: earn & spend, join a party the hard way, monthly goals ===== */
+const EARN={farm:["🌾","Work On Your Farm","अपने खेत में काम",9e3],law:["⚖️","Take Court Cases","कोर्ट के केस लें",28e3],biz:["🏪","Run Your Shop","अपनी दुकान चलाएँ",32e3],ngo:["🤲","NGO Project Work","NGO प्रोजेक्ट",13e3],stu:["📖","Give Tuition Classes","ट्यूशन पढ़ाएँ",7e3]};
+const EARN2=[{k:"speech",ic:"🎤",en:"Paid Speeches & Consulting",hi:"पेड भाषण व सलाह",need:30,base:2e4,per:500,int:0},
+ {k:"thek",ic:"🏗️",en:"Small Contracts (Thekedari)",hi:"छोटे ठेके (ठेकेदारी)",need:15,base:6e4,per:800,int:-3}];
+function earnAmt(base){return base*(1+S.recog/100)*(1+(S.age-25)*0.01);}
+function doEarn(k){if(S.over)return;S.rep=S.rep||{};const n=S.rep["e_"+k]||0;S.rep["e_"+k]=n+1;const f=Math.pow(0.7,n);
+  if(Math.random()<0.1){const x=Math.random()<0.5?["The client did not pay this time.","इस बार ग्राहक ने पैसे नहीं दिए।"]:["Bad luck: the work fell through.","बुरी क़िस्मत: काम नहीं बना।"];log("⚠️ "+x[0],"⚠️ "+x[1],"b");toast("⚠️ "+L(x[0],x[1]));save();renderAll();return;}
+  let a=0;if(k==="job"){const E=EARN[S.bg]||EARN.ngo;a=earnAmt(E[3])*f;}else{const E=EARN2.find(x=>x.k===k);a=earnAmt(E.base+S.recog*E.per)*f;if(E.int){bump("integ",E.int);S.dirty++;}}
+  S.funds+=a;S.earnM=(S.earnM||0)+a;bump("recog",-0.4);goalCheck();save();renderAll();toast("💵 +"+inr(a));}
+function earnCard(){const E=EARN[S.bg]||EARN.ngo;const r=k=>S.rep&&S.rep["e_"+k]?` · ${S.rep["e_"+k]}×`:"";
+  return `<div class="card"><h3>💼 ${L("Earn Money","पैसा कमाएँ")} <span class="pill g">+${inr(S.earnM||0)} ${L("this month","इस महीने")}</span></h3>
+   <div class="mu" style="font-size:12px;margin-bottom:6px">${L("Politics needs money. Earn from your profession; the same work again in one month earns less, and time away costs a little fame.","राजनीति में पैसा चाहिए। अपने पेशे से कमाएँ; एक महीने में एक ही काम दोबारा करने पर कम कमाई, और दूर रहने से थोड़ी पहचान घटती है।")}</div>
+   <div class="item"><div class="ic">${E[0]}</div><div class="tx"><b>${L(E[1],E[2])}${r("job")}</b><small>~${inr(earnAmt(E[3])*Math.pow(0.7,(S.rep&&S.rep.e_job)||0))}</small></div><button class="btn sm gr" data-earn="job">${L("Do","करें")}</button></div>
+   ${EARN2.map(x=>S.recog>=x.need?`<div class="item"><div class="ic">${x.ic}</div><div class="tx"><b>${L(x.en,x.hi)}${r(x.k)}</b><small>~${inr(earnAmt(x.base+S.recog*x.per)*Math.pow(0.7,(S.rep&&S.rep["e_"+x.k])||0))}${x.int?" · "+L("integrity","ईमानदारी")+" "+x.int:""}</small></div><button class="btn sm ${x.int?"rd":"gr"}" data-earn="${x.k}">${L("Do","करें")}</button></div>`:`<div class="item" style="opacity:.55"><div class="ic">🔒</div><div class="tx"><b>${L(x.en,x.hi)}</b><small>${fill(L("Needs fame {n}","पहचान {n} चाहिए"),{n:x.need})}</small></div></div>`).join("")}</div>`;}
+/* --- joining a party --- */
+function joinChance(p,don){let c=0.05+S.recog/110+(S.integ-50)/300+((S.won||[]).length?0.15:0)+(S.mood&&S.mood[p]>50?0.05:0)+(don?0.2:0);if(S.party!=="IND")c-=0.1;return clamp(c,0.03,0.9);}
+function partySheet(){S.apr=S.apr||{};const don=1e5*mS();
+  sheet(`<h3>🙏 ${L("Approach A Party","पार्टी से संपर्क करें")}</h3><div class="sub">${S.party==="IND"?L("Parties take people who have a name, money or wins. You can donate to improve your chance.","पार्टियाँ उन्हें लेती हैं जिनका नाम, पैसा या जीत हो। चंदा देकर चांस बढ़ा सकते हैं।"):L("Switching party: your current party will call you a traitor (integrity −4).","पार्टी बदलना: मौजूदा पार्टी आपको गद्दार कहेगी (ईमानदारी −4)।")}</div>
+   ${PARTIES.filter(p=>p.k!==S.party).map(p=>{const w=S.apr[p.k]!=null&&S.month-S.apr[p.k]<6;return `<div class="item" style="border-left:5px solid ${p.c};padding-left:8px"><div class="tx"><b>${p.s} ${L(p.en,p.hi)}</b><small>${w?fill(L("Asked recently — try again after {d}","हाल में पूछा — {d} के बाद फिर"),{d:gdate(S.apr[p.k]+6)}):L("Chance","चांस")+" "+Math.round(joinChance(p.k)*100)+"% · "+L("with donation","चंदे के साथ")+" "+Math.round(joinChance(p.k,1)*100)+"%"}</small></div>
+    ${w?"":`<div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" data-ap="${p.k}">${L("Ask","पूछें")}</button><button class="btn sm gr" data-ap="${p.k}" data-don="1">💰 ${inr(don)}</button></div>`}</div>`;}).join("")}`);
+  document.querySelectorAll("#sheet [data-ap]").forEach(b=>b.onclick=()=>{const k=b.dataset.ap,d=!!b.dataset.don;if(d&&S.funds<don)return toast(L("💸 Not enough money","💸 पैसे कम हैं"));if(d)S.funds-=don;S.apr[k]=S.month;
+    if(Math.random()<joinChance(k,d)){const was=S.party;if(was!=="IND")bump("integ",-4);S.party=k;S.stand=was==="IND"?15:20;log(fill(L("🎉 {p} took you in as a party worker. Now earn standing to get a ticket.","🎉 {p} ने आपको कार्यकर्ता के रूप में लिया। अब टिकट के लिए पकड़ बनाएँ।"),{p:pn(k)}),fill(L("🎉 {p} took you in as a party worker. Now earn standing to get a ticket.","🎉 {p} ने आपको कार्यकर्ता के रूप में लिया। अब टिकट के लिए पकड़ बनाएँ।"),{p:pn(k)}),"g");goalCheck();save();closeSheet();renderAll();sheetMsg(party(k).s,L("You Joined!","आप शामिल हुए!"),fill(L("Welcome to {p}. You start at the bottom — do party work to rise.","{p} में स्वागत है। आप नीचे से शुरू करते हैं — ऊपर उठने के लिए पार्टी का काम करें।"),{p:pn(k)}));}
+    else{const x=pick([["They said: come back when people know your name.","उन्होंने कहा: जब लोग आपका नाम जानें तब आना।"],["The district president did not even meet you.","ज़िला अध्यक्ष मिले तक नहीं।"],["They want someone with more money and supporters.","उन्हें ज़्यादा पैसे और समर्थकों वाला चाहिए।"]]);log("❌ "+pn(k)+": "+x[0],"❌ "+pn(k)+": "+x[1],"b");save();partySheet();toast("❌ "+L(x[0],x[1]));}});}
+/* --- monthly goals (keep players busy with clear tasks) --- */
+const GOALS=[["door",3,"Do door-to-door {n} times","{n} बार घर-घर जाएँ"],["rally",1,"Hold {n} public rally","{n} जनसभा करें"],["help",2,"Help needy families {n} times","{n} बार ज़रूरतमंदों की मदद"],["darbar",2,"Hold Janta Darbar {n} times","{n} बार जनता दरबार"],["social",2,"Run {n} social media campaigns","{n} सोशल मीडिया अभियान"],["study",2,"Study issues {n} times","{n} बार मुद्दों का अध्ययन"],["party",2,"Do party work {n} times","{n} बार पार्टी का काम"],["e_job",3,"Earn from your work {n} times","{n} बार अपने काम से कमाएँ"],["protest",1,"Lead {n} protest","{n} धरना करें"]];
+function goalsNew(){const L2=GOALS.filter(g=>g[0]!=="party"||S.party!=="IND").sort(()=>Math.random()-0.5).slice(0,4);S.goals={m:S.month,list:L2.map(g=>({k:g[0],n:g[1]+((Math.random()*2)|0),done:0}))};}
+function goalCheck(){if(!S.goals||S.goals.m!==S.month)goalsNew();let got=0;S.goals.list.forEach(g=>{if(!g.done&&((S.rep||{})[g.k]||0)>=g.n){g.done=1;got++;}});
+  if(got){bump("recog",2*got);S.funds+=1e4*got*mS();toast("🏅 "+L("Goal complete!","लक्ष्य पूरा!")+" ⭐+"+2*got);if(S.goals.list.every(g=>g.done)&&!S.goals.all){S.goals.all=1;bump("recog",4);if(S.party!=="IND")bump("stand",4);log("🏆 All monthly goals done: fame +4","🏆 महीने के सारे लक्ष्य पूरे: पहचान +4","g");}}}
+function goalsCard(){if(!S.goals||S.goals.m!==S.month)goalsNew();const g=S.goals.list;const dn=g.filter(x=>x.done).length;
+  return `<div class="card"><h3>📋 ${L("This Month's Goals","इस महीने के लक्ष्य")} <span class="pill ${dn===g.length?"g":"y"}">${dn}/${g.length}</span></h3>${g.map(x=>{const G=GOALS.find(z=>z[0]===x.k);const c=Math.min(x.n,(S.rep||{})[x.k]||0);
+   return `<div class="item" style="padding:5px 0"><div class="ic">${x.done?"✅":"⬜"}</div><div class="tx"><b>${fill(L(G[2],G[3]),{n:x.n})}</b><small>${c}/${x.n} · ${L("Reward: fame +2 and money","इनाम: पहचान +2 और पैसा")}</small></div></div>`;}).join("")}
+   <div class="mu" style="font-size:11.5px">${L("Finish all 4 for a bonus.","चारों पूरे करने पर बोनस।")}</div></div>`;}
+function partyCard(){if(S.party!=="IND")return `<div class="card"><h3>${party(S.party).s} ${L("Your Party","आपकी पार्टी")}</h3><small>${pn(S.party)} · ${L("Standing","पकड़")} ${Math.round(S.stand)}</small><button class="btn sm gh w" id="apB" style="margin-top:6px">🔀 ${L("Talk To Another Party","दूसरी पार्टी से बात")}</button></div>`;
+  return `<div class="card" style="border-color:var(--gold)"><h3>🧍 ${L("You Are Independent","आप निर्दलीय हैं")}</h3><div class="mu" style="font-size:12px">${L("Without a party you get no ticket, no money and no workers. Earn fame and wins, then approach a party — or wait for one to approach you.","पार्टी के बिना न टिकट, न पैसा, न कार्यकर्ता। पहचान और जीत कमाएँ, फिर पार्टी से संपर्क करें — या उनके बुलावे का इंतज़ार करें।")}</div><button class="btn gr w" id="apB" style="margin-top:8px">🙏 ${L("Approach A Party","पार्टी से संपर्क करें")}</button></div>`;}
+EVENTS.push({k:"poffer",w:5,if:()=>S.party==="IND"&&S.recog>=28,ic:"📞",t:["A Party Wants You","एक पार्टी आपको चाहती है"],d:["{p} has noticed your work and invites you to join.","{p} ने आपका काम देखा है और शामिल होने का न्योता दिया है।"],a:()=>{const p=pick(PARTIES);S._op=p.k;return {p:pn(p.k)};},
+  o:[[["Join Them","शामिल हों"],["Party worker, standing 25","पार्टी कार्यकर्ता, पकड़ 25"],()=>{S.party=S._op;S.stand=25;log(fill(L("🎉 You joined {p}.","🎉 आप {p} में शामिल हुए।"),{p:pn(S._op)}),null,"g");}],
+     [["Demand A Ticket Promise","टिकट का वादा माँगें"],["40%: join with standing 45; else the offer is gone","40%: पकड़ 45 के साथ शामिल; नहीं तो प्रस्ताव ख़त्म"],()=>{if(Math.random()<0.4){S.party=S._op;S.stand=45;log(fill(L("🤝 {p} promised you a ticket. You joined.","🤝 {p} ने टिकट का वादा किया। आप शामिल हुए।"),{p:pn(S._op)}),null,"g");}else{log(fill(L("❌ {p} withdrew the offer.","❌ {p} ने प्रस्ताव वापस लिया।"),{p:pn(S._op)}),null,"b");}}],
+     [["Stay Independent","निर्दलीय रहें"],["Fame +2","पहचान +2"],()=>{bump("recog",2);}]]},
+ {k:"fam",w:3,ic:"👨‍👩‍👧",t:["Family Expense","परिवार का खर्च"],d:["Your child's school fees and a medical bill are due.","बच्चे की स्कूल फ़ीस और अस्पताल का बिल बाक़ी है।"],
+  o:[[["Pay From Savings","बचत से भरें"],["Money −40,000","पैसा −40,000"],()=>{S.funds-=4e4;}],[["Borrow From A Friend","दोस्त से उधार"],["Integrity −1, pay later","ईमानदारी −1, बाद में चुकाना"],()=>{bump("integ",-1);}]]});
 
 /* ---------- boot ---------- */
 async function initAuth(){if(!window.OWH_FIREBASE)return;try{const b="https://www.gstatic.com/firebasejs/10.12.2/";const ld=src=>new Promise((r,j)=>{const s=document.createElement("script");s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s);});

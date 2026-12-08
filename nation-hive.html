@@ -162,6 +162,11 @@ html.light #mapAct{background:#ffffffee;border-color:#cdd8e4}html.light #mapAct 
 #selDrawer .dr-grab{width:44px;height:5px;border-radius:3px;background:#ffffff40;margin:6px auto 8px;cursor:pointer}
 #selDrawer .seltabs{display:none}
 .clink{color:#7cc8ff;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}html.light .clink{color:#1f6fb3}
+.tab,[data-sec],[data-as2]{position:relative}
+i.nb{position:absolute;top:2px;right:calc(50% - 22px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ff3b30;color:#fff;font:800 10.5px/17px "Exo 2",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg,#0b1118),0 2px 6px #0008;animation:nbPop .35s cubic-bezier(.3,1.6,.5,1);pointer-events:none;z-index:2}
+i.nb.warn{background:#f5b81c;color:#1a1200}i.nb.war{background:#ff3b30;animation:nbPop .35s,nbPulse 1.4s infinite}
+[data-sec] i.nb,[data-as2] i.nb{top:-6px;right:-4px}
+@keyframes nbPop{from{transform:scale(0)}to{transform:scale(1)}}@keyframes nbPulse{50%{box-shadow:0 0 0 2px var(--bg,#0b1118),0 0 12px #ff3b30}}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Exo+2:wght@600;700;800&display=swap">
@@ -2054,6 +2059,20 @@ function bindImprove(id,retry,again){document.querySelectorAll("#sheet [data-im]
   if(a==="emb"||a==="aid"||a==="unsanc")dipAct(id,a);else if(a==="visit")visitFM(id);else if(a==="deal"){proposeTo(id,"deal");return;}else if(a==="retry"){retry.go();return;}
   renderTop();(again||(()=>{}))();});}
 function improveSheet(id,title,rt){if(rt)rt.ch=rt.base?rt.base():rt.ch;sheet(`<h3>📈 ${title||T("Improve Chances With {c}",{c:esc(cname(id))})}</h3>${improveBox(id,rt)}`);bindImprove(id,rt,()=>improveSheet(id,title,rt));}
+/* ===== v18: notification badges on tabs and sections ===== */
+function badgeData(){const e=P();if(!e||!S)return {};const op=S.opposition;const war=S.wars.filter(w=>w.active&&(w.att===e.id||w.def===e.id)).length;
+  const crises=(S.crises||[]).length,bills=op?0:(S.bills||[]).filter(x=>!x.cm||x.back).length,weak=op?0:weakMinisters(e).length,inbox=(S.inbox||[]).length,help=(S.helpReq||[]).length;
+  const budget=!op&&e.byear<gyear(S.month)?1:0;const pool=e.poolNew||0;const c=homeC(e);const m=c&&(c._m);
+  const shortage=m?((m.food0<0.97?1:0)+(m.powerR<0.95?1:0)):0;const idleRes=!e.res&&Object.keys(TECH).some(k=>!e.techs[k]&&(TECH[k].r||[]).every(r=>e.techs[r]))?1:0;
+  const jobs=c&&c.u>0.1?1:0;const infl=e.infl>0.08?1:0;
+  return {tab:{nation:crises+bills,cabinet:budget+bills+weak+infl,build:shortage,world:help,trade:inbox,army:war,science:idleRes},
+    sec:{budget,ministers:weak,pool,bills,jobs,acts:infl},warn:{cabinet:budget,army:war>0,build:shortage>0,science:idleRes>0}};}
+function setBadge(el,n,kind){if(!el)return;let b=el.querySelector(":scope > .nb");if(!n){if(b)b.remove();return;}
+  if(!b){b=document.createElement("i");b.className="nb";el.appendChild(b);}const t=n>9?"9+":String(n);const cls="nb"+(kind?" "+kind:"");if(b.textContent!==t)b.textContent=t;if(b.className!==cls)b.className=cls;}
+function updateBadges(){const D=badgeData();if(!D.tab)return;
+  document.querySelectorAll(".tab[data-p]").forEach(t=>{const k=t.dataset.p;const n=D.tab[k]||0;setBadge(t,k==="science"&&n?"!":n,k==="army"?"war":k==="science"||k==="build"?"warn":"");});
+  document.querySelectorAll("#p-cabinet [data-sec]").forEach(t=>setBadge(t,D.sec[t.dataset.sec]||0,t.dataset.sec==="acts"?"warn":""));
+  document.querySelectorAll("#p-cabinet [data-as2=px]").forEach(t=>setBadge(t,D.sec.acts?"!":0,"warn"));}
 /* =====================================================================
    NATION HIVE — v2 (single player vs AI nations, saved on this phone)
    1 real day = 1 game year (1 game month = 2 real hours)
@@ -2579,7 +2598,7 @@ function nominate(e,n,first){const home=S.countries[e.iso]||owned(e)[0];if(!home
   const car=e.career,tot=CAREERS.reduce((a,k)=>a+(car[k[0]]||0),0)||1;
   const added=[];for(let i=0;i<n;i++){let r=rnd()*tot,k="oth";for(const c of CAREERS){r-=car[c[0]]||0;if(r<=0){k=c[0];break;}}
     const p=mkPolitician(e.iso,q,pick(CAREER_FIELDS[k]));e.pool.push(p);added.push(p);}
-  e.pool.sort((a,b)=>b.skill-a.skill);if(e.pool.length>14)e.pool.length=14;
+  e.pool.sort((a,b)=>b.skill-a.skill);if(e.pool.length>14)e.pool.length=14;if(e.player&&added&&added.length)e.poolNew=Math.min(9,(e.poolNew||0)+added.length);
   if(e.player&&!first)report("info","🎓 New Nominees","{n} graduates were nominated to your party pool. Check them in 👔 Cabinet.",{n:added.length},"good");}
 function brainDrainReport(e){owned(e).forEach(c=>{const t=c.bd.doc+c.bd.sci+c.bd.eng;if(t>500)report("money","✈️ Brain Drain In {country}","Last year {d} doctors, {s} scientists and {g} engineers left for other countries. Raise happiness and jobs to keep them.",{country:c.name,d:fmt(c.bd.doc),s:fmt(c.bd.sci),g:fmt(c.bd.eng)},"alert");c.bd={doc:0,sci:0,eng:0};});}
 function playerAlerts(e){const pl=e._pl;if(!pl)return;const gdp=e._gdp||1;
@@ -2946,7 +2965,7 @@ function renderCabinet(){const e=P();const el=$("#p-cabinet");const gdp=empGDP(e
       <small>${m?esc(m.n)+` · ${T(m.deg||"")} · ${T("Age")} ${m.age||"—"}`:`<span class="dn">${T("Vacant")}</span>`}</small>
       ${m?`<small>${T("Skill")} <span class="stars">${stars(m.skill)}</span> ${m.skill.toFixed(1)} · ${T("Fit")} ${f>=1?`<span class="up">${T("Perfect")}</span>`:f>=0.75?`<span class="gd">${T("Good")}</span>`:`<span class="dn">${T("Poor")}</span>`} · ${T("Honesty")} ${m.integ}/10</small>`:""}
       <small>${T(p[3])}</small></div><button class="btn sm gh" data-post="${p[0]}">${m?T("Change"):T("Appoint")}</button></div>`;}).join("")}</div>`;}
-  else if(CAB_SEC==="pool"){
+  else if(CAB_SEC==="pool"){e.poolNew=0;
     h+=`<div class="help">${T("When students graduate, the best are nominated to your party. Read their education and history, then appoint them to the right ministry.")}</div>
      <div class="card"><h3><span class="h3l">🎓 ${T("Party Pool")}</span><span class="pill">${e.pool.length}</span></h3>${e.pool.length?e.pool.map((m,i)=>polCard(m,`<button class="btn sm" data-pi="${i}">${T("Assign")}</button>`)).join(""):`<div class="mu">${T("No nominees now. New graduates are nominated every January.")}</div>`}</div>`;}
   else if(CAB_SEC==="acts")h+=actionsSection(e);
@@ -2963,7 +2982,7 @@ function renderCabinet(){const e=P();const el=$("#p-cabinet");const gdp=empGDP(e
      ${sl("😊 "+T("Mood"),Math.round(e._hap||0)+"%")}${sl("💼 "+T("Unemployment"),pct(e._u||0,1),(e._u||0)>0.08?"dn":"")}${sl("🛒 "+T("Inflation"),pct(e.infl,1)+` <button class="btn sm gh" id="goPx">🧰 ${T("Control")}</button>`,e.infl>0.07?"dn":"")}
      ${sl("📰 "+T("Scandal Damage"),"−"+Math.round(e.scan),e.scan>2?"dn":"")}${sl("🏅 "+T("War Glory"),"+"+Math.round(e.glory))}</div></div>`;}
   el.innerHTML=h;
-  el.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{CAB_SEC=b.dataset.sec;renderCabinet();decorate(el);});bindV5(el);bindActions(el);{const gp=el.querySelector("#goPx");if(gp)gp.onclick=()=>{CAB_SEC="acts";ACT_SEC="px";renderCabinet();decorate(el);};}bindBills(el,()=>{renderCabinet();decorate(el);});{const rv=el.querySelector("#rvB");if(rv)rv.onclick=()=>reviewSheet();}
+  el.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{CAB_SEC=b.dataset.sec;renderCabinet();decorate(el);});bindV5(el);bindActions(el);setTimeout(updateBadges,0);{const gp=el.querySelector("#goPx");if(gp)gp.onclick=()=>{CAB_SEC="acts";ACT_SEC="px";renderCabinet();decorate(el);};}bindBills(el,()=>{renderCabinet();decorate(el);});{const rv=el.querySelector("#rvB");if(rv)rv.onclick=()=>reviewSheet();}
   if(CAB_SEC==="budget"){
     const mark=()=>{D.preset="custom";};bindMyBud(el,e,D,renderCabinet);
     el.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const p=PRESETS[b.dataset.pr];D.bud=Object.assign({},p.bud);D.spend=p.spend;D.preset=b.dataset.pr;renderCabinet();});
@@ -3209,7 +3228,7 @@ function setTheme(t){document.documentElement.classList.toggle("light",t==="ligh
 
 /* ---------- tabs + swipe ---------- */
 const TABS=["nation","cabinet","build","world","trade","army","science","market"];let LAST_MAIN="nation";
-function switchTab(t){if(t!=="world"&&SEL_SHEET)restoreSel();CUR_TAB=t;if(TABS.includes(t))LAST_MAIN=t;
+function switchTab(t){setTimeout(updateBadges,0);if(t!=="world"&&SEL_SHEET)restoreSel();CUR_TAB=t;if(TABS.includes(t))LAST_MAIN=t;
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.p===t));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+t));
   $("#main").scrollTop=0;const pn=$("#p-"+t);if(pn){pn.classList.add("enter");clearTimeout(pn._et);pn._et=setTimeout(()=>pn.classList.remove("enter"),900);}renderTab();renderTop();}
@@ -3284,7 +3303,7 @@ async function initAuth(){if(!window.OWH_FIREBASE)return;try{const b="https://ww
   else{offlineShift();const n=catchUp();if(n>0)report("info","⏱️ While You Were Away","{n} game months passed ({a} → {b}). Check your nation.",{n,a:gdate(S.month-n),b:gdate(S.month)});
     if(!P().alive)report("war","☠️ Game Over","Your nation has fallen. Start a new game from 👤 Profile.",{});
     rankUpdate();save();switchTab("nation");}
-  setInterval(()=>{if(!S)return;const n=catchUp();if(n>0){save();renderTab();const d=$("#tDate");d.classList.remove("flash");void d.offsetWidth;d.classList.add("flash");if(CUR_TAB==="world")colorMap();}renderTop();flushSound();popTick();markSeen();if(S&&now()-(S._sv||0)>30000){S._sv=now();save();}},1000);
+  setInterval(()=>{if(!S)return;const n=catchUp();if(n>0){save();renderTab();const d=$("#tDate");d.classList.remove("flash");void d.offsetWidth;d.classList.add("flash");if(CUR_TAB==="world")colorMap();}renderTop();flushSound();popTick();updateBadges();markSeen();if(S&&now()-(S._sv||0)>30000){S._sv=now();save();}},1000);
   document.addEventListener("visibilitychange",()=>{if(!S)return;if(document.hidden){markSeen();save();return;}offlineShift();markSeen();const n=catchUp();if(n){save();renderAll();}});
   window.addEventListener("pagehide",()=>{if(S){markSeen();save();}});
   $("#tDate").onclick=()=>{if(S)timeSheet();};

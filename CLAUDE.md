@@ -15,3 +15,5 @@
   Its Android wrapper (android-expense/) is built by .github/workflows/expense-apk.yml when files there change.
 - **Road Racer (road-racer.html):** change `const RR_VER='…'` on EVERY edit (e.g. `2026-12-06.5`), same "Update Available" pill.
 - **CalcPad (calcpad.html):** change `var CP_VER='…'` on EVERY edit (e.g. `2026-12-07.6`) and the "Version …" text in More, same "Update Available" pill.
+- **What's New notes (all apps):** every Update pill/card shows the newest lines for its page from `updates.json`
+  (`{"page.html":[{"d":"YYYY-MM-DD","t":"few words"},…]}`, newest first, keep 3–5 per page). Add a line there with EVERY app update.

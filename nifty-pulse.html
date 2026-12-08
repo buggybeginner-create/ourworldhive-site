@@ -461,7 +461,7 @@ body.ts-l .heat{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}body.t
 /* After you deploy the worker, put its link here so every visitor gets live data without typing it. */
 var DEFAULT_FEED=(window.NP_CONFIG&&NP_CONFIG.feed)||'';
 var NATIVE=window.NPNative||null; /* inside the Android app */
-var APP_VER = '2026-11-28.1'; /* change on EVERY edit: open apps compare it with the live file and show 'Update Available' */
+var APP_VER = '2026-12-08.1'; /* change on EVERY edit: open apps compare it with the live file and show 'Update Available' */
 var VERSION=APP_VER;
 var $=function(i){return document.getElementById(i)};
 var LS={get:function(k,d){try{var v=localStorage.getItem('np_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('np_'+k,JSON.stringify(v))}catch(e){}if(/^(set|watch|rules)$/.test(k)&&!window.__npApplying){try{localStorage.setItem('np_editAt',String(Date.now()))}catch(e){}if(window.cloudPush)cloudPush()}if(/^(set|watch|rules|ak)$/.test(k)&&window.__npSync)__npSync()}};
@@ -1331,7 +1331,7 @@ function doUpdate(){toast('Updating…');var j=[];try{if(navigator.serviceWorker
 function checkUpdate(){if(updShown||!navigator.onLine||!/^https?:$/.test(location.protocol)||Date.now()-updLast<60000)return;updLast=Date.now();
   fetch('nifty-pulse.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var APP_VER = '([^']+)'/);if(!m||m[1]===APP_VER)return;updShown=true;
     var d=document.createElement('div');d.id='updPill';d.setAttribute('role','status');d.innerHTML='<button type="button" data-u="go">🔄 Update Available · Tap To Update</button><button class="x" type="button" data-u="x" aria-label="Later">✕</button>';
-    d.addEventListener('click',function(e){var b=e.target.closest('[data-u]');if(!b)return;d.remove();if(b.getAttribute('data-u')==='go')doUpdate()});document.body.appendChild(d)}).catch(function(){})}
+    d.addEventListener('click',function(e){var b=e.target.closest('[data-u]');if(!b)return;d.remove();if(b.getAttribute('data-u')==='go')doUpdate()});document.body.appendChild(d);(function t(k){if(window.owhUpdNote)owhUpdNote(d);else if(k<20)setTimeout(function(){t(k+1)},500)})(0);}).catch(function(){})}
 setTimeout(checkUpdate,8000);setInterval(checkUpdate,30*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate()});
 
 /* ---------- Android app: home-screen widget + background alerts ---------- */

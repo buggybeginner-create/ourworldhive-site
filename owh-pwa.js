@@ -82,7 +82,7 @@ function donateInit(){
 /* ---- Update Available pill (all apps): when a newer version of this page is on the website, a small pill
    appears at the bottom left; one tap loads the new version. Data stays safe. My Diary has its own pill. ---- */
 function updWatch(){
-  if(/^diary-app\.html$/.test(page)||!window.fetch)return;
+  if(/^(diary-app|pm|nifty-pulse|expense-tracker|road-racer|calcpad)\.html$/.test(page)||!window.fetch)return;
   var url=location.href.split('#')[0],base=null,last=0,shown=false;
   function hash(t){var x=5381;for(var i=0;i<t.length;i++)x=((x<<5)+x+t.charCodeAt(i))|0;return t.length+':'+x}
   function get(mode){var u=mode==='no-store'?url+(url.indexOf('?')<0?'?':'&')+'_v='+Date.now():url;
@@ -92,7 +92,7 @@ function updWatch(){
     d.head.appendChild(st);var b=d.createElement('div');b.id='owhUpd';b.setAttribute('role','status');
     b.innerHTML='<button type="button">🔄 Update Available · Tap To Update</button><button type="button" class="x" aria-label="Close">×</button>';
     b.children[0].onclick=function(){b.children[0].textContent='⏳ Updating…';window.OWHUPD.run(true)};
-    b.children[1].onclick=function(){b.remove()};d.body.appendChild(b)}
+    b.children[1].onclick=function(){b.remove()};d.body.appendChild(b);if(window.owhUpdNoteWhenReady)owhUpdNoteWhenReady(b);else setTimeout(function(){window.owhUpdNote&&owhUpdNote(b)},3000)}
   function check(){if(shown||d.hidden)return;var now=Date.now();if(now-last<120000)return;last=now;
     (base?Promise.resolve(base):get('force-cache').then(function(h){base=h;return h})).then(function(){return get('no-store')}).then(function(h){if(base&&h!==base)pill()}).catch(function(){})}
   function start(){setTimeout(check,4000)}

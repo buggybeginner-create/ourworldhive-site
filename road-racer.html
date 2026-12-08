@@ -232,7 +232,7 @@ function drawSkyScene(x,W,H,k,t,cam,hy,spd){
    kept on the phone, so a track opens offline after the first time.
    Copyright DUKEKRRISH. All rights reserved.
    ===================================================================== */
-const RR_VER='2026-12-06.10';
+const RR_VER='2026-12-08.1';
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -740,7 +740,7 @@ if(document.getElementById('menu')&&!document.getElementById('menu').hidden)rend
 /* Update Available pill: compares this page's RR_VER with the live file */
 (function(){function chk(){if(!navigator.onLine||document.getElementById('updP'))return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const RR_VER='([^']+)'/);if(!m||m[1]===RR_VER)return;
  const b=document.createElement('button');b.id='updP';b.textContent='\u2B06 Update Available \u00b7 Tap To Update';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;border:0;border-radius:999px;padding:11px 18px;font:800 14px system-ui,sans-serif;color:#1b1200;background:#ffb020;box-shadow:0 8px 24px rgba(0,0,0,.4)';
- b.onclick=()=>{location.replace(location.pathname+'?u='+Date.now())};document.body.appendChild(b)}).catch(()=>{})}
+ b.onclick=e=>{if(e.target.closest('.owhNote'))return;location.replace(location.pathname+'?u='+Date.now())};document.body.appendChild(b);b.style.maxWidth='calc(100vw - 24px)';(function t(k){if(window.owhUpdNote)owhUpdNote(b);else if(k<20)setTimeout(function(){t(k+1)},500)})(0);}).catch(()=>{})}
  setTimeout(chk,4000);setInterval(chk,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})})();
 </script>
 <script>

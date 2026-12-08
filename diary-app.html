@@ -40,7 +40,7 @@ button{font-family:var(--sans);touch-action:manipulation;cursor:pointer;color:in
 
 /* ---------- top bar ---------- */
 #top{position:sticky;top:0;z-index:30;background:var(--bar);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);padding-top:env(safe-area-inset-top);border-bottom:1px solid rgba(0,0,0,.07)}
-#toolbar{display:flex;gap:8px;padding:8px 12px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+#toolbar{display:flex;gap:8px;padding:8px 12px;justify-content:safe center;overflow-x:auto;scrollbar-width:none}
 #toolbar>:first-child{margin-left:auto}#toolbar>:last-child{margin-right:auto}
 #toolbar::-webkit-scrollbar{display:none}
 .tb{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:48px;height:48px;padding:0 15px;border:0;border-radius:16px;background:var(--btn);font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
@@ -61,7 +61,7 @@ body.pen #penbar{display:flex}
 
 /* ---------- desk & navigation ---------- */
 #desk{max-width:1240px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
-#nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;position:sticky;top:var(--toph,0px);z-index:25;background:var(--desk);padding-block:8px;margin-top:-8px}
 #nav .sp{flex:1}
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border:0;border-radius:14px;background:var(--btn);font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);white-space:nowrap}
 .btn:active{transform:scale(.97)}
@@ -391,7 +391,7 @@ body[data-tool="lasso"] #colors,body[data-tool="eraser"] #colors{display:none}
 body[data-tool="lasso"] #sizes{display:none}
 
 /* ---------- text style bar, links, sub-tasks, dependencies ---------- */
-#fmtbar{display:flex;gap:6px 8px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 12px 8px}
+#fmtbar{display:flex;gap:6px 8px;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 12px 8px}
 #fmtbar::-webkit-scrollbar{display:none}
 #fmtbar>*{flex:none}
 #fmtbar>:first-child{margin-left:auto}#fmtbar>:last-child{margin-right:auto}
@@ -508,7 +508,7 @@ body.inkon .cvt{pointer-events:none}
   .padbtns .btn{flex:1 1 30%;padding:0 8px;font-size:14px}
   .padwrap{height:clamp(110px,20vh,200px)}
   body.padopen #desk{padding-bottom:calc(env(safe-area-inset-bottom) + 520px)}
-  #toolbar{justify-content:flex-start;gap:6px}
+  #toolbar{gap:6px}
   #desk{padding:10px 8px calc(96px + env(safe-area-inset-bottom))}
   .holes{display:none}
   .margin{left:38px}
@@ -965,7 +965,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-08.4';
+const APP_VER = '2026-12-08.5';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -3051,6 +3051,9 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 
 
+
+/* keep the day row (Previous day, Today, Next day…) frozen just under the toolbar */
+(function () { const t = document.getElementById('top'); if (!t) return; const set = () => document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); set(); if (window.ResizeObserver) new ResizeObserver(set).observe(t); window.addEventListener('resize', set); })();
 /* =====================================================================
    Quick highlight: select text in any line or task, tap a colour.
    Marks are kept per block as hm:[[start,end,colour]] and drawn behind
@@ -5019,7 +5022,7 @@ async function checkUpdate() {
     const d = document.createElement('div'); d.id = 'updPill'; d.setAttribute('role', 'status');
     d.innerHTML = '<button type="button" data-u="go">🔄 Update Available · Tap To Update</button><button class="x" type="button" data-u="x" aria-label="Later">✕</button>';
     d.addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; d.remove(); if (b.dataset.u === 'go') doUpdate(); });
-    document.body.appendChild(d);
+    document.body.appendChild(d); (function t(k){if(window.owhUpdNote)owhUpdNote(d);else if(k<20)setTimeout(function(){t(k+1)},500)})(0);
   } catch (_) {}
 }
 setTimeout(checkUpdate, 8000); setInterval(checkUpdate, 30 * 60000);

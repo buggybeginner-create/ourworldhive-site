@@ -2,6 +2,7 @@ name: tts
 on:
   push:
     branches: [tts]
+    paths: ['tts/*.py','tts/*.sh','tts/*.json']
 permissions:
   contents: write
 jobs:
@@ -12,28 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - name: Install Piper (open-source text to speech)
-        run: |
-          pip install piper-tts==1.2.0
-          mkdir -p voices
-          for v in "en/en_US/lessac/high/en_US-lessac-high" "en/en_US/ryan/high/en_US-ryan-high"; do
-            n=$(basename $v)
-            curl -sSL -o voices/$n.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/main/$v.onnx"
-            curl -sSL -o voices/$n.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/main/$v.onnx.json"
-          done
-          ls -la voices
-      - name: Speak every line
-        run: |
-          python - <<'P'
-          import json, subprocess, os
-          L=json.load(open('tts/lines.json'))
-          for voice in ['en_US-lessac-high','en_US-ryan-high']:
-              d=f'tts/out/{voice}';os.makedirs(d,exist_ok=True)
-              for k,t in L:
-                  subprocess.run(['piper','-m',f'voices/{voice}.onnx','-f',f'{d}/{k}.wav','--sentence_silence','0.25'],input=t.encode(),check=True)
-          P
-          ls -R tts/out
+      - name: Make the voice audio
+        run: bash tts/job.sh
       - name: Save the audio
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tts/out && git commit -m "Voice-over audio" && git push
+          git add tts && git commit -m "Voice audio" && git push || echo "nothing new"

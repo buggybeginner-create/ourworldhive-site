@@ -1840,7 +1840,7 @@ function bindFastArmy(el){el.querySelectorAll("[data-mb2]").forEach(b=>b.onclick
   const m=el.querySelector("#mobB");if(m)m.onclick=()=>mobilise();el.querySelectorAll("[data-rush]").forEach(b=>b.onclick=()=>rushTrain(+b.dataset.rush));}
 
 /* ===== v13: Chief Ministers — auto CM for every state, the player can change any of them ===== */
-Object.assign(HI,{"CMs":"मुख्यमंत्री","Regional Heads":"क्षेत्रीय प्रमुख","Chief Ministers":"मुख्यमंत्री","Chief Minister":"मुख्यमंत्री","Regional Head":"क्षेत्रीय प्रमुख",
+Object.assign(HI,{"Choose Your Game":"अपना गेम चुनें","Nation Politics":"नेशन पॉलिटिक्स","Indian Politics":"भारतीय राजनीति","Rule a whole country on the world map.":"विश्व मानचित्र पर पूरे देश पर राज करें।","Start in a village or city and rise to Prime Minister.":"गाँव या शहर से शुरू करें और प्रधानमंत्री बनें।","Play Indian Politics":"भारतीय राजनीति खेलें","CMs":"मुख्यमंत्री","Regional Heads":"क्षेत्रीय प्रमुख","Chief Ministers":"मुख्यमंत्री","Chief Minister":"मुख्यमंत्री","Regional Head":"क्षेत्रीय प्रमुख",
 "Auto CM":"ऑटो CM","Auto":"ऑटो","Your Choice":"आपकी पसंद","Change":"बदलें","Make Auto":"ऑटो करें","Average Skill":"औसत कौशल",
 "Auto CM: the party picks and replaces weak or corrupt CMs every January. Tap Change to pick a CM yourself — your choice is never replaced automatically.":"ऑटो CM: पार्टी हर जनवरी कमज़ोर या भ्रष्ट CM बदलती है। खुद चुनने के लिए बदलें दबाएँ — आपकी पसंद अपने आप नहीं बदली जाएगी।",
 "Auto CM for all states":"सभी राज्यों में ऑटो CM","Good CMs raise literacy, income and mood and cut crime in their state. Corrupt CMs cause scandals.":"अच्छे CM अपने राज्य में साक्षरता, आय और खुशी बढ़ाते हैं और अपराध घटाते हैं। भ्रष्ट CM घोटाले करते हैं।",
@@ -3467,7 +3467,7 @@ function renderProfile(){const e=P();const el=$("#p-profile");const light=docume
    <b style="font-size:12px">${T("Game Speed")}</b><div class="chips2" id="spd">${[[1,"Normal"],[24,"1 Hr = 1 Yr"],[288,"5 Min = 1 Yr"],[1440,"1 Min = 1 Yr"]].map(s=>`<button data-sp="${s[0]}" class="${S.speed===s[0]?"on":""}">${T(s[1])}</button>`).join("")}</div>
    <div class="row wrap" style="margin-top:10px"><button class="btn sm gh" id="ff12">⏩ +12 ${T("Months")}</button><button class="btn sm ${S.botWars?"gr":"rd"}" id="botB">🤖 ${T("Bot Wars")}: ${S.botWars?"ON":"OFF"}</button></div></div>`:""}
   <div class="card"><h3><span class="h3l">🔄 ${T("New Game")}</span></h3><div class="mu" style="font-size:12px;margin-bottom:8px">${T("Start again with any country. This game will be deleted from this phone.")}</div><button class="btn rd" id="newG">${T("Start New Game")}</button></div>
-  <div class="card">${window.OWHDON?OWHDON.card():""}<div class="row wrap" style="margin-top:8px"><button class="btn sm gh" id="getLatest">🔄 ${T("Get Latest Version")}</button></div></div>
+  <div class="card">${window.OWHDON?OWHDON.card():""}<div class="row wrap" style="margin-top:8px"><button class="btn sm gh" id="getLatest">🔄 ${T("Get Latest Version")}</button><a class="btn sm gh" href="neta-path.html" style="text-decoration:none">🇮🇳 ${T("Play Indian Politics")}</a></div></div>
   <div class="copy">${COPY_TXT}</div>`;
   $("#prBack").onclick=()=>switchTab(LAST_MAIN);
   $("#svP").onclick=()=>{const l=$("#lnm").value.trim(),p=$("#pnm").value.trim();if(l)e.leader=titleCase(l);if(p)e.party=p;save();toast(T("✅ Saved"));renderProfile();};
@@ -3516,6 +3516,8 @@ function showStart(){$("#start").hidden=false;const w=WORLD||cachedWorld();const
     .sort((a,b)=>(b.pop||0)-(a.pop||0));
   $("#startIn").innerHTML=`<div style="position:relative;padding-top:34px"><div class="langs" style="top:0">${langChips("lgS")}</div><div class="crown">👑</div><div class="globe"></div></div><h1>Nation Hive</h1>
    <div class="mu tagline" style="margin-bottom:14px">${T("Real world map strategy. Choose your country, pick ministers from graduates, pass budgets, fight crime, trade, make allies, win elections and wars.")}</div>
+   <h2 class="sec"><span>${T("Choose Your Game")}</span></h2>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px"><div class="mode on"><b>🌍 ${T("Nation Politics")}</b><small>${T("Rule a whole country on the world map.")}</small></div><a class="mode" href="neta-path.html" style="text-decoration:none;color:inherit;display:block"><b>🇮🇳 ${T("Indian Politics")}</b><small>${T("Start in a village or city and rise to Prime Minister.")}</small></a></div>
    <h2 class="sec"><span>${T("Game Mode")}</span></h2>
    <div class="mode ${MODE==="fresh"?"on":""}" data-mode="fresh"><b>🌱 ${T("Fresh Start · 1947")}</b><small>${T("A young nation: low literacy, few schools, doctors and factories, empty cabinet. The whole world starts in 1947. Build everything yourself.")}</small></div>
    <div class="mode ${MODE==="real"?"on":""}" data-mode="real"><b>🔥 ${T("Real World · 2027 (Challenging)")}</b><small>${T("Take over a real country today with all its problems: debt, crime, unemployment, rivals and wars.")}</small></div>
@@ -3528,7 +3530,7 @@ function showStart(){$("#start").hidden=false;const w=WORLD||cachedWorld();const
    <div class="mu" style="font-size:12px;margin-top:10px;line-height:1.5">${T("⏱️ 1 real day = 1 game year. The world keeps running while you are away.<br>🤖 Other countries are run by computer leaders. Stage 2 adds real players and clans.")}</div>
    <div class="copy">${COPY_TXT}</div>`;
   bindLang("lgS",()=>{START_TOUCHED=true;showStart();});
-  document.querySelectorAll(".mode").forEach(d=>d.onclick=()=>{MODE=d.dataset.mode;document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("on",x===d));});
+  document.querySelectorAll(".mode[data-mode]").forEach(d=>d.onclick=()=>{MODE=d.dataset.mode;document.querySelectorAll(".mode[data-mode]").forEach(x=>x.classList.toggle("on",x===d));});
   ["#sLeader","#sParty","#sFind"].forEach(s=>$(s).addEventListener("input",()=>START_TOUCHED=true));
   const items=[...document.querySelectorAll(".ci")];
   const goTxt=()=>{const d=document.querySelector(".ci.on");if(d)$("#sGo").textContent=T("Become Leader Of {c}",{c:d.querySelector("b").textContent});};goTxt();

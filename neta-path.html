@@ -91,6 +91,7 @@ label.l{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px;font
 .prj{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:7px}
 .prj .row b{font-size:14px}.prj small{display:block;color:var(--muted);font-size:12.5px}
 .gp{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;font-size:13.5px;margin:4px 0}
+#owhsi{display:none!important}
 </style>
 </head>
 <body>
@@ -251,10 +252,10 @@ function ticketNeed(k){const o=OFF[k];return {st:o.tk[0]+S.cases*10,pp:o.tk[1]};
 
 /* ---------- month ---------- */
 function nextMonth(){if(S.over)return;
-  S.rep={};S.dn={};S.earnM=0;S.month++;monthStruggle();try{rvTick();}catch(e){}if(S.month%12===0){S.age++;newYear();}
+  S.rep={};S.dn={};S.earnM=0;S.month++;monthStruggle();try{rvTick();}catch(e){}try{jobMonth();}catch(e){}if(S.month%12===0){S.age++;newYear();}
   const o=off();
   /* salary & living costs */
-  S.funds+=o.sal-(3500+o.sal*0.35);
+  S.funds+=o.sal-o.sal*0.35;try{billMonth();}catch(e){}
   /* drift */
   for(const g in S.g)S.g[g]+= (48-S.g[g])*0.035;
   S.recog=clamp(S.recog-0.9-S.recog*0.008,0,100);if(S.party!=="IND")S.stand=clamp(S.stand-0.7,0,100);
@@ -325,7 +326,7 @@ function doAction(k){const a=ACTS.find(x=>x.k===k)||CAMP.find(x=>x.k===k);if(!a)
   S.rep=S.rep||{};const n=S.rep[k]||0;S.rep[k]=n+1;S.funds-=cost;if(a.cf)S.camp.spend+=cost;
   qPush({t:"a",k,n});}
 function applyAct(k,n){const a=ACTS.find(x=>x.k===k)||CAMP.find(x=>x.k===k);if(!a)return;if(a.cf&&!S.camp)return;S.dn=S.dn||{};S.dn[k]=(S.dn[k]||0)+1;
-  if(struggleHit(a,0))return;
+  S.trv=(S.trv||0)+(a.cf?400:120)*mS();if(struggleHit(a,0))return;
   REPF=Math.pow(0.65,n);try{a.run();}finally{REPF=1;}goalCheck();
   if(a.cf&&S.camp.boost>16)S.camp.boost=16;
   log("✅ "+a.en,"✅ "+a.hi,"g");toast("✅ "+L(a.en,a.hi));}
@@ -518,10 +519,10 @@ function renderHome(){const el=$("#p-home");const o=off();const ne=nextElec();
 let _skipOK=0;function confirmSkip(){if(_skipOK>S.month)return true;_skipOK=S.month+1;toast(L("You have unused energy — tap again to skip","ऊर्जा बची है — छोड़ने के लिए फिर दबाएँ"));return false;}
 function renderWork(){const el=$("#p-work");const sh=shares();
   let h=`<h2 class="sec"><span>🚶 ${L("This Month's Work","इस महीने का काम")}</span><span class="pill y">🔁 ${Object.values(S.rep||{}).reduce((a,b)=>a+b,0)} ${L("done","किए")}</span></h2>
-  ${tasksCard()}${goalsCard()}${partyCard()}
+  ${tasksCard()}${billCard()}${goalsCard()}${partyCard()}
   <div class="card"><b style="font-size:13.5px">🎯 ${L("Focus Group","किस वर्ग पर ध्यान")}</b><div class="chips2" style="margin-top:6px">${GROUPS.filter(g=>sh[g[0]]>=5).map(g=>`<button data-fg="${g[0]}" class="${FOCUS===g[0]?"on":""}">${g[1]} ${L(g[2],g[3])} · ${Math.round(S.g[g[0]])}</button>`).join("")}</div></div>
-  <div class="card">${ACTS.map(a=>{const cost=a.c*mS();return `<div class="item"><div class="ic">${a.ic}</div><div class="tx"><b>${L(a.en,a.hi)}</b><small>${L(a.den,a.dhi)}</small><small>⏱️ ${TDUR[a.k]||10} ${L("min","मिनट")} · ${cost?"💸 "+inr(cost):L("Free","मुफ़्त")}${S.rep&&S.rep[a.k]?" · "+S.rep[a.k]+"× "+L("this month (less effect)","इस महीने (कम असर)"):""}</small></div><button class="btn sm" data-ac="${a.k}" ${S.over?"disabled":""}>${L("Do","करें")}</button></div>`;}).join("")}</div>${earnCard()}`;
-  el.innerHTML=h;el.querySelectorAll("[data-earn]").forEach(b=>b.onclick=()=>doEarn(b.dataset.earn));{const ap=el.querySelector("#apB");if(ap)ap.onclick=()=>partySheet();const rb=el.querySelector("#rushB");if(rb)rb.onclick=()=>rushNow();}el.querySelectorAll("[data-fg]").forEach(b=>b.onclick=()=>{FOCUS=b.dataset.fg;renderWork();});el.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>doAction(b.dataset.ac));}
+  <div class="card">${ACTS.map(a=>{const cost=a.c*mS();return `<div class="item"><div class="ic">${a.ic}</div><div class="tx"><b>${L(a.en,a.hi)}</b><small>${L(a.den,a.dhi)}</small><small>⏱️ ${TDUR[a.k]||10} ${L("min","मिनट")} · ${cost?"💸 "+inr(cost):L("Free","मुफ़्त")}${S.rep&&S.rep[a.k]?" · "+S.rep[a.k]+"× "+L("this month (less effect)","इस महीने (कम असर)"):""}</small></div><button class="btn sm" data-ac="${a.k}" ${S.over?"disabled":""}>${L("Do","करें")}</button></div>`;}).join("")}</div>${earnCard()}${gigCard()}`;
+  el.innerHTML=h;el.querySelectorAll("[data-earn]").forEach(b=>b.onclick=()=>doEarn(b.dataset.earn));el.querySelectorAll("[data-gig]").forEach(b=>b.onclick=()=>startGig(b.dataset.gig));el.querySelectorAll("[data-pj]").forEach(b=>b.onclick=()=>applyJob(b.dataset.pj));{const q=el.querySelector("#jqB");if(q)q.onclick=quitJob;}{const ap=el.querySelector("#apB");if(ap)ap.onclick=()=>partySheet();const rb=el.querySelector("#rushB");if(rb)rb.onclick=()=>rushNow();}el.querySelectorAll("[data-fg]").forEach(b=>b.onclick=()=>{FOCUS=b.dataset.fg;renderWork();});el.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>doAction(b.dataset.ac));}
 function renderOffice(){const el=$("#p-office");const o=off();
   if(!o.bud){el.innerHTML=`<h2 class="sec"><span>🏗️ ${L("Office","दफ़्तर")}</span></h2><div class="card"><div style="font-size:40px;text-align:center">🙋</div><div class="help">${L("You do not hold an office with a budget yet. Win an election (🗳️ tab) to get public funds for roads, water, schools and more. Until then, raise people's issues with protests and Janta Darbar in 🚶 Work.","अभी आपके पास बजट वाला पद नहीं है। सड़क, पानी, स्कूल आदि के लिए सरकारी फंड पाने को चुनाव जीतें (🗳️ टैब)। तब तक 🚶 काम में धरना और जनता दरबार से लोगों के मुद्दे उठाएँ।")}</div>
     ${S.demands.length?"":""}</div>`;return;}
@@ -628,18 +629,18 @@ function setTheme(t){document.documentElement.classList.toggle("light",t==="ligh
 /* ===== Struggle update: earn & spend, join a party the hard way, monthly goals ===== */
 const EARN={farm:["🌾","Work On Your Farm","अपने खेत में काम",9e3],law:["⚖️","Take Court Cases","कोर्ट के केस लें",28e3],biz:["🏪","Run Your Shop","अपनी दुकान चलाएँ",32e3],ngo:["🤲","NGO Project Work","NGO प्रोजेक्ट",13e3],stu:["📖","Give Tuition Classes","ट्यूशन पढ़ाएँ",7e3]};
 const EARN2=[{k:"speech",ic:"🎤",en:"Paid Speeches & Consulting",hi:"पेड भाषण व सलाह",need:30,base:2e4,per:500,int:0},
- {k:"thek",ic:"🏗️",en:"Small Contracts (Thekedari)",hi:"छोटे ठेके (ठेकेदारी)",need:15,base:6e4,per:800,int:-3}];
+ {k:"thek",ic:"🏗️",en:"Small Contracts (Thekedari)",hi:"छोटे ठेके (ठेकेदारी)",need:15,base:3e4,per:500,int:-3}];
 function earnAmt(base){return base*(1+S.recog/100)*(1+(S.age-25)*0.01);}
 function doEarn(k){if(S.over)return;if(!qRoom())return;S.rep=S.rep||{};const n=S.rep["e_"+k]||0;S.rep["e_"+k]=n+1;qPush({t:"e",k,n});}
-function applyEarn(k,n){const f=Math.pow(0.7,n);S.dn=S.dn||{};S.dn['e_'+k]=(S.dn['e_'+k]||0)+1;
+function applyEarn(k,n,x){if(k==="shift"||k==="intv")return jobDone(k,x);if(GIG.find(z=>z.k===k))return gigDone(k,n);const f=Math.pow(0.7,n);S.dn=S.dn||{};S.dn['e_'+k]=(S.dn['e_'+k]||0)+1;
   if(Math.random()<0.1){const x=Math.random()<0.5?["The client did not pay this time.","इस बार ग्राहक ने पैसे नहीं दिए।"]:["Bad luck: the work fell through.","बुरी क़िस्मत: काम नहीं बना।"];log("⚠️ "+x[0],"⚠️ "+x[1],"b");toast("⚠️ "+L(x[0],x[1]));save();renderAll();return;}
   let a=0;if(k==="job"){const E=EARN[S.bg]||EARN.ngo;a=earnAmt(E[3])*f;}else{const E=EARN2.find(x=>x.k===k);a=earnAmt(E.base+S.recog*E.per)*f;if(E.int){bump("integ",E.int);S.dirty++;}}
   S.funds+=a;S.earnM=(S.earnM||0)+a;bump("recog",-0.4);goalCheck();save();renderAll();toast("💵 +"+inr(a));}
 function earnCard(){const E=EARN[S.bg]||EARN.ngo;const r=k=>S.rep&&S.rep["e_"+k]?` · ${S.rep["e_"+k]}×`:"";
-  return `<div class="card"><h3>💼 ${L("Earn Money","पैसा कमाएँ")} <span class="pill g">+${inr(S.earnM||0)} ${L("this month","इस महीने")}</span></h3>
+  return `<div class="card">${jobCard()}<h3 style="margin-top:12px">💵 ${L("Paid Per Task","हर काम पर भुगतान")} <span class="pill g">+${inr(S.earnM||0)} ${L("this month","इस महीने")}</span></h3>
    <div class="mu" style="font-size:12px;margin-bottom:6px">${L("Politics needs money. Earn from your profession; the same work again in one month earns less, and time away costs a little fame.","राजनीति में पैसा चाहिए। अपने पेशे से कमाएँ; एक महीने में एक ही काम दोबारा करने पर कम कमाई, और दूर रहने से थोड़ी पहचान घटती है।")}</div>
-   <div class="item"><div class="ic">${E[0]}</div><div class="tx"><b>${L(E[1],E[2])}${r("job")}</b><small>~${inr(earnAmt(E[3])*Math.pow(0.7,(S.rep&&S.rep.e_job)||0))}</small></div><button class="btn sm gr" data-earn="job">${L("Do","करें")}</button></div>
-   ${EARN2.map(x=>S.recog>=x.need?`<div class="item"><div class="ic">${x.ic}</div><div class="tx"><b>${L(x.en,x.hi)}${r(x.k)}</b><small>~${inr(earnAmt(x.base+S.recog*x.per)*Math.pow(0.7,(S.rep&&S.rep["e_"+x.k])||0))}${x.int?" · "+L("integrity","ईमानदारी")+" "+x.int:""}</small></div><button class="btn sm ${x.int?"rd":"gr"}" data-earn="${x.k}">${L("Do","करें")}</button></div>`:`<div class="item" style="opacity:.55"><div class="ic">🔒</div><div class="tx"><b>${L(x.en,x.hi)}</b><small>${fill(L("Needs fame {n}","पहचान {n} चाहिए"),{n:x.need})}</small></div></div>`).join("")}</div>`;}
+   <div class="item"><div class="ic">${E[0]}</div><div class="tx"><b>${L(E[1],E[2])}${r("job")}</b><small>~${inr(earnAmt(E[3])*Math.pow(0.7,(S.rep&&S.rep.e_job)||0))} · ⏱️ 10 ${L("min","मिनट")}</small></div><button class="btn sm gr" data-earn="job">${L("Do","करें")}</button></div>
+   ${EARN2.map(x=>S.recog>=x.need?`<div class="item"><div class="ic">${x.ic}</div><div class="tx"><b>${L(x.en,x.hi)}${r(x.k)}</b><small>~${inr(earnAmt(x.base+S.recog*x.per)*Math.pow(0.7,(S.rep&&S.rep["e_"+x.k])||0))}${x.int?" · "+L("integrity","ईमानदारी")+" "+x.int:""} · ⏱️ ${TDUR["e_"+x.k]} ${L("min","मिनट")}</small></div><button class="btn sm ${x.int?"rd":"gr"}" data-earn="${x.k}">${L("Do","करें")}</button></div>`:`<div class="item" style="opacity:.55"><div class="ic">🔒</div><div class="tx"><b>${L(x.en,x.hi)}</b><small>${fill(L("Needs fame {n}","पहचान {n} चाहिए"),{n:x.need})}</small></div></div>`).join("")}</div>`;}
 /* --- joining a party --- */
 function joinChance(p,don){let c=0.05+S.recog/110+(S.integ-50)/300+((S.won||[]).length?0.15:0)+(S.mood&&S.mood[p]>50?0.05:0)+(don?0.2:0);if(S.party!=="IND")c-=0.1;return clamp(c,0.03,0.9);}
 function partySheet(){S.apr=S.apr||{};const don=1e5*mS();
@@ -669,14 +670,14 @@ EVENTS.push({k:"poffer",w:5,if:()=>S.party==="IND"&&S.recog>=28,ic:"📞",t:["A 
 
 
 /* ---- timed tasks: every job takes real minutes (queue of 3) ---- */
-const TDUR={door:5,darbar:10,rally:20,party:10,social:5,help:10,protest:15,fund:5,biz:10,study:5,roadshow:15,booth:10,star:15,e_job:10,e_speech:15,e_thek:20};
+const TDUR={door:5,darbar:10,rally:20,party:10,social:5,help:10,protest:15,fund:5,biz:10,study:5,roadshow:15,booth:10,star:15,e_job:10,e_speech:15,e_thek:20,e_shift:15,e_intv:10,e_broker:35,e_cab:30,e_mandi:25,e_haat:20,e_event:40};
 function tDur(t,k){return (TDUR[t==="e"?"e_"+k:k]||10)*60000;}
 function qRoom(){S.tq=S.tq||[];if(S.tq.length>=3){toast(L("⏳ 3 tasks already running — wait or finish one now","⏳ 3 काम पहले से चल रहे — रुकें या एक अभी पूरा करें"));return false;}return true;}
 function qPush(x){S.tq=S.tq||[];const st=S.tq.length?S.tq[S.tq.length-1].end:Date.now();x.end=st+tDur(x.t,x.k);S.tq.push(x);save();renderAll();toast("⏳ "+L("Started","शुरू")+" · "+fmtT(x.end-Date.now()));}
-function qName(x){if(x.t==="e"){if(x.k==="job"){const E=EARN[S.bg]||EARN.ngo;return E[0]+" "+L(E[1],E[2]);}const E=EARN2.find(z=>z.k===x.k);return E.ic+" "+L(E.en,E.hi);}const a=ACTS.find(z=>z.k===x.k)||CAMP.find(z=>z.k===x.k);return a?a.ic+" "+L(a.en,a.hi):x.k;}
+function qName(x){if(x.t==="e"){const G=GIG.find(z=>z.k===x.k);if(G)return G.ic+" "+L(G.en,G.hi);if(x.k==="shift"||x.k==="intv"){const J=PTJ.find(z=>z.k===(x.j||(S.job&&S.job.k)))||PTJ[0];return (x.k==="shift"?"🕘 "+L("Shift","शिफ़्ट")+": ":"📝 "+L("Interview","इंटरव्यू")+": ")+J.ic+" "+L(J.en,J.hi);}if(x.k==="job"){const E=EARN[S.bg]||EARN.ngo;return E[0]+" "+L(E[1],E[2]);}const E=EARN2.find(z=>z.k===x.k);return E.ic+" "+L(E.en,E.hi);}const a=ACTS.find(z=>z.k===x.k)||CAMP.find(z=>z.k===x.k);return a?a.ic+" "+L(a.en,a.hi):x.k;}
 function fmtT(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return m+":"+String(s).padStart(2,"0");}
 function rushCost(x){return Math.ceil(Math.max(0,x.end-Date.now())/60000)*1500*mS();}
-function qDone(){let done=0;while(S&&S.tq&&S.tq.length&&S.tq[0].end<=Date.now()){const x=S.tq.shift();if(x.t==="e")applyEarn(x.k,x.n);else applyAct(x.k,x.n);done++;}if(done){save();renderAll();}}
+function qDone(){let done=0;while(S&&S.tq&&S.tq.length&&S.tq[0].end<=Date.now()){const x=S.tq.shift();if(x.t==="e")applyEarn(x.k,x.n,x);else applyAct(x.k,x.n);done++;}if(done){save();renderAll();}}
 function rushNow(){const x=S.tq&&S.tq[0];if(!x)return;const c=rushCost(x);if(S.funds<c)return toast(L("💸 Not enough money","💸 पैसे कम हैं"));S.funds-=c;const gain=x.end-Date.now();S.tq.forEach(y=>y.end-=gain);qDone();}
 function tasksCard(){const q=S.tq||[];if(!q.length)return `<div class="card"><h3>⏳ ${L("Running Tasks","चल रहे काम")} <span class="pill">0/3</span></h3><small class="mu">${L("Pick work below. Each job takes real minutes (5–20). You can line up 3.","नीचे से काम चुनें। हर काम असली 5–20 मिनट लेता है। 3 काम लाइन में लगा सकते हैं।")}</small></div>`;
   return `<div class="card" style="border-color:var(--gold)"><h3>⏳ ${L("Running Tasks","चल रहे काम")} <span class="pill y">${q.length}/3</span></h3>${q.map((x,i)=>`<div class="item"><div class="tx"><b>${qName(x)}</b><small>${i?L("Waiting in line","लाइन में"):L("In progress","चल रहा है")} · <span class="cd" data-end="${x.end}">${fmtT(x.end-Date.now())}</span></small>${i?"":`<div class="qbar"><i class="cdb" data-end="${x.end}" data-dur="${tDur(x.t,x.k)}" style="width:0%"></i></div>`}</div>${i?"":`<button class="btn sm gr" id="rushB">⚡ ${inr(rushCost(x))}</button>`}</div>`).join("")}</div>`;}
@@ -705,7 +706,7 @@ function renderProf(){const el=$("#p-prof");const light=document.documentElement
   <div class="card"><div class="row" style="gap:12px;align-items:center"><div style="font-size:44px">${o.ic}</div><div style="flex:1;min-width:0"><b style="font-size:18px">${esc(S.name)}</b><br><small class="mu">${oName(S.off)} · ${S.party==="IND"?L("Independent","निर्दलीय"):pn(S.party)}</small><br><small class="mu">📍 ${esc(S.place)}, ${stName()} · ${L("Age","आयु")} ${S.age}</small></div></div>
   ${sl(L("Background","पृष्ठभूमि"),E[0]+" "+L(E[1],E[2]))}${sl(L("Popularity","लोकप्रियता"),Math.round(pop())+"%")}${sl(L("Fame","पहचान"),Math.round(S.recog))}${S.party!=="IND"?sl(L("Party Standing","पार्टी में पकड़"),Math.round(S.stand)):""}${sl(L("Integrity","ईमानदारी"),Math.round(S.integ))}${sl(L("Money","पैसा"),inr(S.funds))}${sl(L("Elections Won / Lost","चुनाव जीते / हारे"),S.won.length+" / "+S.lost.length)}
   <button class="btn sm gh" id="shB" style="margin-top:10px">📤 ${L("Share Neta Path","नेता पथ शेयर करें")}</button></div>
-  ${rankCard()}${updCard()}
+  ${acctCard()}${rankCard()}${updCard()}
   <div class="card"><h3>⚙️ ${L("Settings","सेटिंग्स")}</h3>
    <div class="chips2" id="lg"><button data-lg="en" class="${LANG==="en"?"on":""}">English</button><button data-lg="hi" class="${LANG==="hi"?"on":""}">हिन्दी</button></div>
    <div class="row wrap" style="margin-top:10px"><button class="btn sm gh" id="thB">${light?"🌙 "+L("Dark Theme","डार्क थीम"):"☀️ "+L("Light Theme","लाइट थीम")}</button><button class="btn sm gh" id="glB">🔄 ${L("Get Latest Version","नया वर्ज़न लें")}</button><button class="btn sm gh" id="ctB">✉️ ${L("Contact Us / Feature Request","संपर्क / नया फ़ीचर माँगें")}</button></div>
@@ -713,6 +714,7 @@ function renderProf(){const el=$("#p-prof");const light=document.documentElement
    <button class="btn sm rd" id="ngB" style="margin-top:12px">🗑️ ${L("Start A New Career","नया करियर शुरू करें")}</button></div>
   <small class="mu" style="display:block;text-align:center;margin:10px 0 4px">© 2026 DukeKrrish · ourworldhive.com · ${L("All rights reserved","सर्वाधिकार सुरक्षित")}</small>`;
   el.innerHTML=h;
+  {const b=$("#acB");if(b)b.onclick=()=>{if(window.OWH_WHO&&OWH_WHO.isIn()){OWH_WHO.signOut().then(()=>renderProf());}else if(window.OWH_WHO)OWH_WHO.signIn().then(()=>renderProf());};}
   $("#shB").onclick=()=>{const u=location.origin+location.pathname,t=L("I am rank #","मैं रैंक #")+myRank()+" "+L("in Neta Path — from village to Prime Minister! Play:","नेता पथ में — गाँव से प्रधानमंत्री तक! खेलें:");if(navigator.share)navigator.share({title:"Neta Path",text:t,url:u}).catch(()=>{});else{try{navigator.clipboard.writeText(t+" "+u);toast("📋 "+L("Link copied","लिंक कॉपी हुआ"));}catch(e){}}};
   el.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{LANG=b.dataset.lg;try{localStorage.setItem(LANG_KEY,LANG);}catch(e){}renderAll();});
   $("#thB").onclick=()=>{setTheme(light?"dark":"light");renderProf();};
@@ -721,6 +723,74 @@ function renderProf(){const el=$("#p-prof");const light=document.documentElement
   $("#howB").onclick=howSheet;
   $("#ngB").onclick=()=>{sheet(`<h3>🗑️ ${L("Start A New Career?","नया करियर शुरू करें?")}</h3><div class="sub">${L("Your current career will be deleted from this phone.","आपका मौजूदा करियर इस फ़ोन से मिट जाएगा।")}</div><button class="btn w rd" id="ngY">${L("Yes, Start Again","हाँ, फिर से शुरू")}</button><button class="btn w gh" id="ngN">${L("Cancel","रद्द करें")}</button>`);
     $("#ngY").onclick=()=>{try{localStorage.removeItem(SAVE_KEY);}catch(e){}S=null;closeSheet();showStart();};$("#ngN").onclick=closeSheet;};}
+
+
+/* ===== Monthly jobs (salary), party allowance, supporters' chanda ===== */
+const PTJ=[{k:"del",ic:"🛵",en:"Delivery Rider (Part-Time)",hi:"डिलीवरी राइडर (पार्ट-टाइम)",sal:9000,sh:4},
+ {k:"shop",ic:"🏬",en:"Shop Assistant",hi:"दुकान सहायक",sal:8000,sh:3},
+ {k:"data",ic:"💻",en:"Data Entry Operator",hi:"डेटा एंट्री ऑपरेटर",sal:11000,sh:4},
+ {k:"teach",ic:"🏫",en:"Guest Teacher",hi:"अतिथि शिक्षक",sal:14000,sh:4,bg:["stu","ngo","law"]},
+ {k:"agent",ic:"📑",en:"Insurance Agent (Commission)",hi:"बीमा एजेंट (कमीशन)",sal:6000,sh:3,com:150}];
+function jobPay(J){return (J.sal+(J.com?S.recog*J.com:0))*mS();}
+function applyJob(k){if(S.job)return toast(L("You already have a job","आपके पास पहले से नौकरी है"));if(!qRoom())return;if((S.tq||[]).some(x=>x.k==="intv"))return toast(L("An interview is already lined up","एक इंटरव्यू पहले से लगा है"));qPush({t:"e",k:"intv",n:0,j:k});}
+function quitJob(){if(!S.job)return;const J=PTJ.find(z=>z.k===S.job.k);S.job=null;S.tq=(S.tq||[]).filter(x=>x.k!=="shift");log("🚪 You left the job: "+J.en,"🚪 आपने नौकरी छोड़ी: "+J.hi,"i");save();renderAll();}
+function jobDone(k,x){if(k==="intv"){const J=PTJ.find(z=>z.k===x.j);if(!J)return;const ch=0.6+(J.bg&&J.bg.includes(S.bg)?0.2:0)+(S.recog>30?0.1:0);
+   if(rnd()<ch){S.job={k:J.k,sh:0,miss:0};log("🎉 Hired: "+J.en+" · "+inr(jobPay(J))+"/month","🎉 नौकरी मिली: "+J.hi+" · "+inr(jobPay(J))+"/महीना","g");toast("🎉 "+L("Hired!","नौकरी मिली!"));}
+   else{log("❌ Interview failed: "+J.en+". Try again next month.","❌ इंटरव्यू में असफल: "+J.hi+"। अगले महीने फिर कोशिश करें।","b");toast("❌ "+L("Not selected","चयन नहीं हुआ"));}save();renderAll();return;}
+  if(!S.job)return;S.job.sh++;toast("🕘 "+L("Shift done","शिफ़्ट पूरी")+" "+S.job.sh);goalCheck();save();renderAll();}
+function supportAmt(){if(S.party!=="IND")return S.stand>=20?Math.round((1500+S.stand*120)*mS()):0;const p=pop();return p>=15?Math.round(p*60*mS()):0;}
+function jobMonth(){/* runs at month change */
+  if(S.job){const J=PTJ.find(z=>z.k===S.job.k);const r=Math.min(1,S.job.sh/J.sh);const pay=Math.round(jobPay(J)*r);
+    if(pay>0){S.funds+=pay;log("💼 Salary from "+J.en+": "+inr(pay)+(r<1?" (only "+S.job.sh+"/"+J.sh+" shifts)":""),"💼 "+J.hi+" से वेतन: "+inr(pay)+(r<1?" (सिर्फ़ "+S.job.sh+"/"+J.sh+" शिफ़्ट)":""),r<1?"y":"g");}
+    if(S.job.sh<J.sh/2){S.job.miss++;if(S.job.miss>=2){log("🔥 Fired from "+J.en+" for missing shifts","🔥 शिफ़्ट न करने पर "+J.hi+" से निकाले गए","b");S.job=null;}else log("⚠️ Boss warning: do your shifts or lose the job","⚠️ मालिक की चेतावनी: शिफ़्ट करें वरना नौकरी जाएगी","y");}else S.job.miss=0;
+    if(S.job){S.job.sh=0;if(off().rank>=3&&rnd()<0.5){log("🏛️ As "+oName(S.off)+" you can no longer keep a private job. You left it.","🏛️ "+oName(S.off)+" बनने पर निजी नौकरी नहीं रख सकते। नौकरी छोड़ी।","i");S.job=null;}}}
+  const a=supportAmt();if(a>0){S.funds+=a;if(S.party!=="IND")log("🤝 Party allowance (kharcha): "+inr(a),"🤝 पार्टी भत्ता (खर्चा): "+inr(a),"g");else log("🙏 Supporters' chanda: "+inr(a),"🙏 समर्थकों का चंदा: "+inr(a),"g");}}
+function jobCard(){let h=`<h3>🗓️ ${L("Monthly Job (Salary)","मासिक नौकरी (वेतन)")}</h3>`;
+  if(S.job){const J=PTJ.find(z=>z.k===S.job.k);const run=(S.tq||[]).filter(x=>x.k==="shift").length;
+    h+=`<div class="item"><div class="ic">${J.ic}</div><div class="tx"><b>${L(J.en,J.hi)}</b><small>${inr(jobPay(J))}/${L("month","महीना")} · ${L("Shifts","शिफ़्ट")} ${S.job.sh}/${J.sh}${run?" (+"+run+")":""}${S.job.miss?` · <span class="dn">⚠️ ${L("warned","चेतावनी")}</span>`:""}</small><div class="qbar"><i style="width:${Math.min(100,S.job.sh/J.sh*100)}%"></i></div></div><button class="btn sm gr" data-earn="shift">🕘 15m</button></div>
+    <small class="mu">${L("Salary comes on the 1st, cut if shifts are short. Half the shifts missed twice = fired.","वेतन 1 तारीख़ को आता है; शिफ़्ट कम हों तो कटता है। दो बार आधी शिफ़्ट छूटी = नौकरी गई।")}</small>
+    <div class="row" style="margin-top:6px"><button class="btn sm gh" id="jqB">🚪 ${L("Quit Job","नौकरी छोड़ें")}</button></div>`;}
+  else if(off().rank>=3)h+=`<small class="mu">${L("Your post does not allow a private job.","आपके पद पर निजी नौकरी नहीं कर सकते।")}</small>`;
+  else h+=`<small class="mu">${L("Apply for a part-time job: 10 min interview, then do shifts (15 min each) for a monthly salary.","पार्ट-टाइम नौकरी के लिए आवेदन: 10 मिनट इंटरव्यू, फिर हर महीने शिफ़्ट (15 मिनट) करके वेतन।")}</small>`+PTJ.map(J=>`<div class="item"><div class="ic">${J.ic}</div><div class="tx"><b>${L(J.en,J.hi)}</b><small>${inr(jobPay(J))}/${L("month","महीना")} · ${J.sh} ${L("shifts","शिफ़्ट")}${J.bg&&J.bg.includes(S.bg)?" · ⭐ "+L("suits you","आपके लायक"):""}</small></div><button class="btn sm" data-pj="${J.k}">📝 ${L("Apply","आवेदन")}</button></div>`).join("");
+  const a=supportAmt();
+  h+=`<div class="sl" style="margin-top:8px"><span class="mu">${S.party!=="IND"?"🤝 "+L("Party allowance / month","पार्टी भत्ता / महीना"):"🙏 "+L("Supporters' chanda / month","समर्थकों का चंदा / महीना")}</span><b>${a?inr(a):S.party!=="IND"?L("Needs standing 20","पकड़ 20 चाहिए"):L("Needs popularity 15%","लोकप्रियता 15% चाहिए")}</b></div>`;
+  return h;}
+
+
+/* ===== Work in the nearby city (broker, cab, mandi, haat, events) + monthly bills ===== */
+const GIG=[{k:"broker",ic:"🏢",en:"Apartment Broker (City)",hi:"फ़्लैट दलाल (शहर)",pay:"deal",tr:900,ht:1,lo:25e3,hi2:60e3,ok:0.35,need:0,d:["Commission only when a flat is sold or rented","फ़्लैट बिके या किराये पर जाए तभी कमीशन"]},
+ {k:"cab",ic:"🚕",en:"Drive A Cab In The City",hi:"शहर में टैक्सी चलाएँ",pay:"task",tr:350,ht:0,lo:2200,hi2:3200,ok:0.92,need:0,d:["Fares paid after each trip; fuel is yours","हर ट्रिप के बाद किराया; ईंधन आपका"]},
+ {k:"mandi",ic:"🌾",en:"Mandi Commission Agent",hi:"मंडी कमीशन एजेंट",pay:"deal",tr:300,ht:0,lo:5e3,hi2:14e3,ok:0.6,need:10,d:["2–3% on crops you get sold","बिकवाई फ़सल पर 2–3%"]},
+ {k:"haat",ic:"🛍️",en:"Weekly Haat Stall",hi:"साप्ताहिक हाट दुकान",pay:"week",tr:200,ht:0,lo:2500,hi2:4500,ok:0.9,need:0,max:4,d:["Once a week, up to 4 per month","हफ़्ते में एक बार, महीने में 4 तक"]},
+ {k:"event",ic:"🎪",en:"Wedding & Event Management",hi:"शादी व इवेंट मैनेजमेंट",pay:"deal",tr:700,ht:1,lo:18e3,hi2:40e3,ok:0.5,need:20,d:["Paid when the client books; stay one night in the city","बुकिंग पर भुगतान; शहर में एक रात रुकना"]}];
+const PAYT={task:["Per Task","हर काम पर"],deal:["On Deal","सौदे पर"],week:["Weekly","साप्ताहिक"]};
+function hotelRate(){return Math.round((1200+off().rank*400)*Math.min(mS(),3));}
+function startGig(k){const G=GIG.find(z=>z.k===k);if(!G||S.over)return;if(S.recog<G.need)return toast(fill(L("Needs fame {n}","पहचान {n} चाहिए"),{n:G.need}));
+  S.rep=S.rep||{};const n=S.rep["e_"+k]||0;if(G.max&&n>=G.max)return toast(L("Done for all 4 weeks this month","इस महीने के चारों हफ़्ते हो गए"));
+  const cost=G.tr+(G.ht?hotelRate():0);if(S.funds<cost)return toast(L("💸 Not enough money for travel","💸 यात्रा के लिए पैसे कम हैं"));if(!qRoom())return;
+  S.funds-=cost;S.trv=(S.trv||0)+G.tr;if(G.ht){S.htl=(S.htl||0)+hotelRate();}S.rep["e_"+k]=n+1;qPush({t:"e",k,n});}
+function gigDone(k,n){const G=GIG.find(z=>z.k===k);S.dn=S.dn||{};S.dn["e_"+k]=(S.dn["e_"+k]||0)+1;bump("recog",-0.5);
+  const f=G.pay==="week"?1:Math.pow(0.8,n);
+  if(rnd()>G.ok){const why={broker:["The buyer backed out. No deal, no commission.","ख़रीदार पीछे हट गया। सौदा नहीं, कमीशन नहीं।"],mandi:["Traders cut prices; farmers did not sell.","व्यापारियों ने दाम गिराए; किसानों ने नहीं बेचा।"],event:["The client chose another planner.","ग्राहक ने दूसरा प्लानर चुना।"]}[k]||["Slow day, no earnings.","धीमा दिन, कोई कमाई नहीं।"];
+    log("😞 "+G.en+": "+why[0],"😞 "+G.hi+": "+why[1],"b");toast("😞 "+L(why[0],why[1]));save();renderAll();return;}
+  const a=Math.round((G.lo+rnd()*(G.hi2-G.lo))*(1+S.recog/200)*f);S.funds+=a;S.earnM=(S.earnM||0)+a;
+  log("💵 "+G.en+": +"+inr(a),"💵 "+G.hi+": +"+inr(a),"g");toast("💵 +"+inr(a));goalCheck();save();renderAll();}
+function gigCard(){const r=k=>S.rep&&S.rep["e_"+k]?` · ${S.rep["e_"+k]}×`:"";
+  return `<div class="card"><h3>🏙️ ${L("Work In The Nearby City","पास के शहर में काम")}</h3><small class="mu">${L("You pay travel (and a hotel night for some) before you go. Deals can fail — then you earn nothing.","जाने से पहले किराया (और कुछ में होटल) आप देते हैं। सौदा फ़ेल हो सकता है — तब कमाई नहीं।")}</small>
+  ${GIG.map(G=>{const lock=S.recog<G.need;const cost=G.tr+(G.ht?hotelRate():0);return `<div class="item" style="${lock?"opacity:.55":""}"><div class="ic">${lock?"🔒":G.ic}</div><div class="tx"><b>${L(G.en,G.hi)}${r(G.k)}</b><small><span class="pill ${G.pay==="deal"?"y":"g"}">${L(PAYT[G.pay][0],PAYT[G.pay][1])}</span> ${inr(G.lo)}–${inr(G.hi2)}${G.ok<0.9?" · "+Math.round(G.ok*100)+"% "+L("chance","संभावना"):""}</small><small>${L(G.d[0],G.d[1])}</small><small>⏱️ ${TDUR["e_"+G.k]} ${L("min","मिनट")} · 🚌 ${inr(G.tr)}${G.ht?" + 🏨 "+inr(hotelRate()):""}${lock?" · "+fill(L("Needs fame {n}","पहचान {n} चाहिए"),{n:G.need}):""}</small></div>${lock?"":`<button class="btn sm gr" data-gig="${G.k}">🚌 ${inr(cost)}</button>`}</div>`;}).join("")}</div>`;}
+function billsNow(){const o=off(),f=1+o.rank*0.25;const b=[["📱",L("Mobile & Internet","मोबाइल व इंटरनेट"),Math.round((399+o.rank*150))],["🍛",L("Food & Groceries","खाना व राशन"),Math.round(4500*f)],["🏠",S.track==="c"?L("Room Rent","कमरे का किराया"):L("Home & Electricity","घर व बिजली"),Math.round((S.track==="c"?6500:2500)*f)],["🚌",L("Travel & Fuel","यात्रा व ईंधन"),Math.round(S.trv||0)],["🏨",L("Hotel Bills","होटल बिल"),Math.round(S.htl||0)],["🎁",L("Social Duties (weddings, gifts)","सामाजिक ख़र्च (शादी, उपहार)"),Math.round((800+S.recog*25)*f)]];
+  if(S.funds<0)b.push(["🏦",L("Moneylender Interest 3%","साहूकार का ब्याज 3%"),Math.round(-S.funds*0.03)]);return b;}
+function billMonth(){/* travel & hotel were paid on the spot; charge the rest now */const b=billsNow();let t=0;b.forEach(x=>{if(x[0]!=="🚌"&&x[0]!=="🏨")t+=x[2];});
+  S.funds-=t;log("🧾 Monthly bills: "+inr(t)+" (food, mobile, home, social)"+(S.trv||S.htl?" · travel & hotel "+inr((S.trv||0)+(S.htl||0)):""),"🧾 महीने के बिल: "+inr(t)+" (खाना, मोबाइल, घर, सामाजिक)"+(S.trv||S.htl?" · यात्रा व होटल "+inr((S.trv||0)+(S.htl||0)):""),"y");
+  if(S.funds<-2e5*mS()){bump("recog",-2);log("😟 Heavy debt: moneylenders chase you, people talk","😟 भारी कर्ज़: साहूकार पीछे पड़े, लोग बातें करते हैं","b");}
+  S.trv=0;S.htl=0;}
+function billCard(){const b=billsNow();const tot=b.reduce((a,x)=>a+x[2],0);
+  return `<div class="card"><h3>🧾 ${L("Monthly Bills","महीने के बिल")} <span class="pill r">−${inr(tot)}</span></h3>${b.map(x=>sl(x[0]+" "+x[1],inr(x[2]))).join("")}<small class="mu">${L("Travel and hotel are paid when you go; the rest is cut on the 1st. Debt grows 3% a month.","यात्रा व होटल जाते समय; बाक़ी 1 तारीख़ को कटता है। कर्ज़ पर हर महीने 3% ब्याज।")}</small></div>`;}
+
+
+function acctCard(){const W=window.OWH_WHO;if(W&&!window.__npAuth&&navigator.onLine){window.__npAuth=1;W.ready().then(a=>a.onAuthStateChanged(()=>{if(CUR==="prof")renderProf();})).catch(()=>{});}const u=W&&W.user();const inn=u&&!u.isAnonymous;
+  return `<div class="card"><h3>🔐 ${L("Account","खाता")} <span class="pill ${inn?"g":"y"}">${inn?L("Signed In","साइन इन"):L("Guest","अतिथि")}</span></h3>${inn?`<small class="mu">${esc(u.displayName||u.email||"")}</small>`:`<small class="mu">${L("Your career is saved on this phone. Sign in with Google to use one ourworldhive account in all games.","आपका करियर इस फ़ोन में सेव है। सभी गेम में एक ही ourworldhive खाते के लिए Google से साइन इन करें।")}</small>`}
+   <div class="row" style="margin-top:8px"><button class="btn sm ${inn?"gh":""}" id="acB">${inn?"🚪 "+L("Sign Out","साइन आउट"):"🔑 "+L("Sign In With Google","Google से साइन इन")}</button></div></div>`;}
 
 /* ---------- boot ---------- */
 async function initAuth(){if(!window.OWH_FIREBASE)return;try{const b="https://www.gstatic.com/firebasejs/10.12.2/";const ld=src=>new Promise((r,j)=>{const s=document.createElement("script");s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s);});

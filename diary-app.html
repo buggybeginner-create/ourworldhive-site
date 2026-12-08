@@ -786,6 +786,18 @@ body{background:var(--desk)}
 #hlBar button{border:0;min-width:36px;height:36px;border-radius:50%;font-size:14px;font-weight:700;background:transparent}
 #hlBar button[data-hl]:not([data-hl="x"]){box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
 #hlBar button[data-hl="x"]{border-radius:18px;padding:0 10px;white-space:nowrap;background:var(--btn);font-size:13px}
+.secblk{--sa:var(--accent);background:color-mix(in srgb,var(--sa) 13%,var(--paper))!important;border:1.5px solid color-mix(in srgb,var(--sa) 45%,transparent);border-left:6px solid var(--sa);cursor:pointer;position:relative}
+.secblk textarea.sx{color:var(--sa)!important;cursor:text}
+:root[data-theme="dark"] .secblk textarea.sx,:root[data-theme="dark"] .secblk .stg{color:color-mix(in srgb,var(--sa) 55%,#fff)!important}
+.secblk .stg{flex:none;border:0;background:transparent;color:var(--sa);font-size:18px;width:30px;height:34px;margin-left:-6px;transition:transform .2s}
+.secblk.col .stg{transform:rotate(-90deg)}
+.secblk .scnt{flex:none;font:600 12px var(--sans);color:var(--muted);white-space:nowrap}
+.secblk .scolb{font-size:15px}
+.sechid{display:none!important}
+.scp{position:absolute;right:6px;top:calc(100% + 4px);z-index:20;display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-radius:14px;background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--line);max-width:260px;cursor:default}
+.scp button{width:32px;height:32px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.scp button.on{border-color:var(--ink)}
+.scp .sdef{width:auto;padding:0 10px;border-radius:16px;background:var(--btn);color:var(--ink);font:600 12px var(--sans);box-shadow:none;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -966,7 +978,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-08.6';
+const APP_VER = '2026-12-08.7';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1052,6 +1064,7 @@ const FONTS = {
   mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace'
 };
 const HLC = { y: 'rgba(255,214,10,.45)', g: 'rgba(52,199,89,.35)', p: 'rgba(255,105,180,.35)', b: 'rgba(64,156,255,.35)', o: 'rgba(255,149,0,.4)' };
+const SECC = { blue: '#4b4fd8', green: '#16a34a', teal: '#0d9488', orange: '#ea580c', red: '#dc2626', pink: '#db2777', purple: '#9333ea', brown: '#a16207', grey: '#64748b' };
 const TCOLS = ['auto', 'blue', 'red', 'green', 'orange', 'purple'];
 function fmtFields(b, o) {
   if (FONTS[b.fs]) o.fs = b.fs;
@@ -1059,6 +1072,7 @@ function fmtFields(b, o) {
   if (b.fb) o.fb = true; if (b.fi) o.fi = true;
   if (TCOLS.includes(b.fc) && b.fc !== 'auto') o.fc = b.fc;
   if (typeof b.lk === 'string' && b.lk.trim()) o.lk = b.lk.trim().slice(0, 500);
+  if (SECC[b.sc]) o.sc = b.sc; if (b.col === true && b.type === 'section') o.col = true;
   if (Array.isArray(b.hm)) { const L = String(b.text || '').length, hm = b.hm.filter(m => Array.isArray(m) && HLC[m[2]] && m[0] >= 0 && m[1] > m[0] && m[0] < L).slice(0, 60).map(m => [m[0] | 0, Math.min(L, m[1] | 0), m[2]]).filter(m => m[1] > m[0]); if (hm.length) o.hm = hm; }
   return o;
 }
@@ -1524,7 +1538,8 @@ function makeBlockEl(b) {
       '<button type="button" class="tdel" data-act="del">🗑️ Delete</button></div>';
   } else if (b.type === 'section') {
     el.className = 'blk secblk';
-    el.innerHTML = '<textarea class="sx" rows="1" data-x="1" aria-label="Section heading" placeholder="Section heading, e.g. Electrical"></textarea>' +
+    el.innerHTML = '<button class="stg" type="button" data-act="sectog" aria-label="Hide or show the tasks of this section" title="Hide / Show">▾</button><textarea class="sx" rows="1" data-x="1" aria-label="Section heading" placeholder="Section heading, e.g. Electrical"></textarea><span class="scnt" aria-live="polite"></span>' +
+      '<button class="ic scolb" type="button" data-act="seccol" aria-label="Section colour" title="Colour">🎨</button>' +
       '<button class="ic" type="button" data-act="del" aria-label="Remove section heading" title="Remove heading">✕</button>';
   } else {
     el.className = 'blk textblk';
@@ -1537,6 +1552,7 @@ function syncBlockEl(el, b) {
   if (ta.value !== b.text) ta.value = b.text;
   applyFmt(el, b);
   if (b.type === 'text') el.classList.toggle('has', !!(b.text || '').trim());
+  if (b.type === 'section') { if (SECC[b.sc]) el.style.setProperty('--sa', SECC[b.sc]); else el.style.removeProperty('--sa'); el.classList.toggle('col', !!b.col); }
   if (b.type !== 'task') return;
   const done = !!b.done, today = isoOf(new Date());
   el.classList.toggle('done', done);
@@ -1625,7 +1641,7 @@ function renderBlocks(animate = true) {
   });
   autosizeAll();
   if (selId && !live.has(selId)) selId = null;
-  updDayProg();
+  updDayProg(); secApply();
 
   if (doAnim) {
     elMap.forEach((el, id) => {
@@ -2551,6 +2567,7 @@ $('#fmLink').onclick = () => {
 els.sheet.addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) {
+    const sb = e.target.closest('.secblk'); if (sb && !(e.target instanceof HTMLTextAreaElement) && !e.target.closest('.scp')) { secToggle(sb.dataset.id); return; }
     const trow = e.target.closest('.task') || (downTask && downTask.isConnected && els.sheet.contains(downTask) ? downTask : null);
     if (!trow) return;
     if (e.target.closest('.pbar')) return;   // the progress bar
@@ -2577,6 +2594,8 @@ els.sheet.addEventListener('click', e => {
   else if (a === 'remind') openRemind(cur.id, id);
   else if (a === 'label') openLabel(id);
   else if (a === 'repeat') openRepeat(id);
+  else if (a === 'sectog') secToggle(id);
+  else if (a === 'seccol') secColour(id);
 });
 els.sheet.addEventListener('input', e => {
   const ta = e.target;
@@ -3055,6 +3074,37 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 /* keep the day row (Previous day, Today, Next day…) frozen just under the toolbar */
 (function () { const t = document.getElementById('top'); if (!t) return; const set = () => document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); set(); if (window.ResizeObserver) new ResizeObserver(set).observe(t); window.addEventListener('resize', set); })();
+
+/* =====================================================================
+   Sections: own colour, and tap to hide / show the tasks under them
+   ===================================================================== */
+function secApply() {
+  if (!cur) return; const lastId = cur.blocks[cur.blocks.length - 1].id;
+  let sec = null, n = 0;
+  const flush = () => { if (!sec) return; const el = elMap.get(sec.id); if (el) { const c = el.querySelector('.scnt'); if (c) c.textContent = sec.col && n ? n + ' hidden' : ''; } };
+  cur.blocks.forEach(b => {
+    const el = elMap.get(b.id);
+    if (b.type === 'section') { flush(); sec = b; n = 0; if (el) el.classList.toggle('col', !!b.col); return; }
+    if (!el) return;
+    const hide = !!(sec && sec.col) && b.id !== lastId && el.parentNode === els.blocks;
+    el.classList.toggle('sechid', hide); if (hide && (b.type === 'task' || (b.text || '').trim())) n++;
+  });
+  flush();
+}
+function secToggle(id) {
+  const b = getBlock(id); if (!b || b.type !== 'section') return;
+  begin(); if (b.col) delete b.col; else b.col = true; commit(); secApply();
+  const el = elMap.get(id); if (el) el.querySelector('.stg').setAttribute('aria-expanded', String(!b.col));
+}
+function secColour(id) {
+  const el = elMap.get(id), b = getBlock(id); if (!el || !b) return;
+  const old = el.querySelector('.scp'); document.querySelectorAll('.scp').forEach(x => x.remove()); if (old) return;
+  const p = document.createElement('div'); p.className = 'scp'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Section colour');
+  p.innerHTML = Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`;
+  p.addEventListener('click', e => { e.stopPropagation(); const x = e.target.closest('[data-sc]'); if (!x) return; begin(); if (x.dataset.sc) b.sc = x.dataset.sc; else delete b.sc; commit(); syncBlockEl(el, b); p.remove(); });
+  el.appendChild(p);
+  setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!p.contains(e.target)) { p.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
+}
 /* =====================================================================
    Quick highlight: select text in any line or task, tap a colour.
    Marks are kept per block as hm:[[start,end,colour]] and drawn behind

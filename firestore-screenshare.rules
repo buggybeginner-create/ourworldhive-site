@@ -1,0 +1,48 @@
+// SCREEN SHARE RULES (for screenshare.html)
+// Add this whole block inside firestore.rules, just before the last closing brace of
+//   match /databases/{database}/documents{ ... }
+// then click Publish in Firebase console > Firestore Database > Rules.
+// It uses signedIn() which firestore.rules already defines.
+
+// Join codes. Anyone signed in can look up a code they know. Nobody can list them.
+match /ss_codes/{code}{
+  allow get:if signedIn();
+  allow create:if signedIn()&&code.size()==8&&request.resource.data.keys().hasOnly(['gid','owner'])&&request.resource.data.owner==request.auth.uid;
+  allow delete:if signedIn()&&resource.data.owner==request.auth.uid;
+}
+
+// Private groups. Only members can read a group. People join by adding themselves with a valid code.
+match /ss_groups/{gid}{
+  function ssMember(){return signedIn()&&request.auth.uid in get(/databases/$(database)/documents/ss_groups/$(gid)).data.members;}
+  function ssHost(sid){return get(/databases/$(database)/documents/ss_groups/$(gid)/shares/$(sid)).data.host==request.auth.uid;}
+  allow get,list:if signedIn()&&request.auth.uid in resource.data.members;
+  allow create:if signedIn()&&request.resource.data.keys().hasOnly(['name','owner','members','names','code','created'])&&request.resource.data.owner==request.auth.uid&&request.resource.data.members==[request.auth.uid]&&request.resource.data.name is string&&request.resource.data.name.size()>=1&&request.resource.data.name.size()<=40;
+  allow update:if signedIn()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members','names'])&&(
+    (!(request.auth.uid in resource.data.members)&&request.resource.data.members.size()==resource.data.members.size()+1&&request.resource.data.members.size()<=50&&request.resource.data.members[0:resource.data.members.size()]==resource.data.members&&request.auth.uid in request.resource.data.members)
+    ||(request.auth.uid in resource.data.members&&request.resource.data.members==resource.data.members)
+    ||(request.auth.uid in resource.data.members&&request.auth.uid!=resource.data.owner&&request.resource.data.members.size()==resource.data.members.size()-1&&!(request.auth.uid in request.resource.data.members)));
+  allow delete:if signedIn()&&resource.data.owner==request.auth.uid;
+
+  // One document per live screen share.
+  match /shares/{sid}{
+    allow read:if ssMember();
+    allow create:if ssMember()&&request.resource.data.host==request.auth.uid&&request.resource.data.keys().hasOnly(['host','hostName','title','active','created','hb']);
+    allow update:if ssMember()&&resource.data.host==request.auth.uid&&request.resource.data.host==request.auth.uid;
+    allow delete:if ssMember()&&resource.data.host==request.auth.uid;
+
+    // One document per watcher. Only that watcher and the presenter can read it.
+    match /peers/{vid}{
+      allow read:if ssMember()&&(request.auth.uid==vid||ssHost(sid));
+      allow create:if ssMember()&&request.auth.uid==vid&&request.resource.data.keys().hasOnly(['name','n','joined']);
+      allow update:if ssMember()&&((request.auth.uid==vid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer']))||(ssHost(sid)&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offer'])));
+      allow delete:if ssMember()&&(request.auth.uid==vid||ssHost(sid));
+
+      // Network connection messages between the watcher and the presenter.
+      match /ice/{iid}{
+        allow read:if ssMember()&&(request.auth.uid==vid||ssHost(sid));
+        allow create:if ssMember()&&(request.auth.uid==vid||ssHost(sid))&&request.resource.data.keys().hasOnly(['from','n','c']);
+        allow delete:if ssMember()&&(request.auth.uid==vid||ssHost(sid));
+      }
+    }
+  }
+}

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Screen Share | Ourworldhive</title>
+<style>
+:root{--card:#10163a;--line:rgba(255,255,255,.16);--tx:#eaf1ff;--mu:#93a4cc;--go:#ffc857}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--tx);background:linear-gradient(#070b1f,#1a2150) fixed;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.top a.brand{color:var(--go);font-weight:800;text-decoration:none}
+a{color:var(--go)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:18px}
+.mu{color:var(--mu);font-size:14px}
+.err{color:#ff8a8a;font-size:14px;min-height:18px;margin:6px 0}
+input{width:100%;min-height:44px;margin:4px 0;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0a0f2c;color:var(--tx);font:inherit}
+button,a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--tx);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.gold{border:0!important;background:linear-gradient(135deg,#ffc857,#ff9f5a)!important;color:#1a1030!important}
+.red{border:0!important;background:#c62828!important;color:#fff!important}
+.wide{width:100%;margin-top:8px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:150px;margin:0}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.vid{width:100%;max-height:70vh;background:#000;border-radius:12px;display:block}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><p class="mu">Loading...</p></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+/* Ourworldhive Screen Share: sign in, make a group, share a screen or window, send the link, group members watch.
+   Video goes straight between browsers (WebRTC). Firestore only carries the connection messages.
+   Needs the rules in firestore-screenshare.rules added to Firestore. Change SS_VER on every edit of this file. */
+(function(){
+var SS_VER='2026-12-09.1';
+/* To help people on strict networks, add a TURN server here, for example:
+   {urls:'turn:turn.example.com:3478',username:'user',credential:'pass'} */
+var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+var app=document.getElementById('app');
+if(!window.OWH_FIREBASE||!window.firebase){app.innerHTML='<div class="wrap"><p>Could not load. Please refresh.</p></div>';return}
+firebase.initializeApp(window.OWH_FIREBASE);
+var auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
+var Q=new URLSearchParams(location.search),LG=Q.get('g'),LS=Q.get('s'),me=null,cleanup=[];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function uname(){var u=auth.currentUser;return u?(u.displayName||(u.email||'Member').split('@')[0]):'Member'}
+function clean(){var l=cleanup;cleanup=[];l.forEach(function(f){try{f()}catch(e){}})}
+function linkFor(g,s){return location.origin+location.pathname+'?g='+encodeURIComponent(g)+'&s='+encodeURIComponent(s)}
+function copy(t,btn){var done=function(){if(btn){var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o},1500)}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt('Copy this:',t)});else prompt('Copy this:',t)}
+function mkCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',b=new Uint8Array(8);crypto.getRandomValues(b);for(var i=0;i<8;i++)s+=a[b[i]%32];return s}
+function rnd(){return Math.random().toString(36).slice(2,10)}
+function em(e){var c=e&&e.code||'';
+  if(/invalid-credential|wrong-password|user-not-found/.test(c))return'Wrong email or password.';
+  if(c==='auth/email-already-in-use')return'This email already has an account. Use Sign in.';
+  if(c==='auth/weak-password')return'Password needs at least 6 characters.';
+  if(c==='auth/invalid-email')return'That email does not look right.';
+  if(c==='auth/popup-closed-by-user')return'';
+  return(e&&e.message)||'Something went wrong.'}
+function render(inner){
+  app.innerHTML='<div class="wrap"><div class="top"><a class="brand" href="/">Ourworldhive</a><span class="mu">'+(me?esc(uname())+' &middot; <a href="#" id="so">Sign out</a>':'')+'</span></div>'+inner+'</div>';
+  var so=$('so');if(so)so.onclick=function(e){e.preventDefault();clean();auth.signOut()}}
+function route(){if(!me)return showAuth();if(LG&&LS)watch(LG,LS);else home()}
+
+/* ---------- sign in ---------- */
+function showAuth(){
+  clean();
+  render('<div class="card"><h2>Sign in to share or watch</h2><p class="mu">Use your Ourworldhive account. New here? Fill in your name and tap Create account.</p>'
+   +'<input id="an" placeholder="Your name (new accounts only)" autocomplete="name"><input id="ae" type="email" placeholder="Email" autocomplete="email"><input id="ap" type="password" placeholder="Password" autocomplete="current-password">'
+   +'<div id="aerr" class="err"></div><div class="row"><button class="gold" id="ain">Sign in</button><button id="aup">Create account</button></div>'
+   +'<button class="wide" id="agg">Continue with Google</button><p><a href="#" id="afp">Forgot password?</a></p></div>');
+  var err=function(t){$('aerr').textContent=t||''};
+  $('ain').onclick=function(){err();auth.signInWithEmailAndPassword($('ae').value.trim(),$('ap').value).catch(function(e){err(em(e))})};
+  $('aup').onclick=function(){err();var n=$('an').value.trim();if(!n)return err('Please type your name first.');
+    auth.createUserWithEmailAndPassword($('ae').value.trim(),$('ap').value).then(function(c){return c.user.updateProfile({displayName:n})}).then(route).catch(function(e){err(em(e))})};
+  $('agg').onclick=function(){err();auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){err(em(e))})};
+  $('afp').onclick=function(e){e.preventDefault();var m=$('ae').value.trim();if(!m)return err('Type your email above first.');auth.sendPasswordResetEmail(m).then(function(){err('Password reset email sent.')}).catch(function(x){err(em(x))})};
+}
+
+/* ---------- groups ---------- */
+async function createGroup(name){
+  for(var t=0;t<5;t++){
+    var code=mkCode(),gref=db.collection('ss_groups').doc(),b=db.batch(),names={};names[me.uid]=uname();
+    b.set(gref,{name:name,owner:me.uid,members:[me.uid],names:names,code:code,created:Date.now()});
+    b.set(db.collection('ss_codes').doc(code),{gid:gref.id,owner:me.uid});
+    try{await b.commit();return gref.id}catch(e){if(t===4)throw e}
+  }
+}
+async function joinGroup(code){
+  code=String(code||'').trim().toUpperCase();
+  if(code.length!==8)throw new Error('Codes have 8 letters and numbers.');
+  var c=await db.collection('ss_codes').doc(code).get();
+  if(!c.exists)throw new Error('That code was not found.');
+  var gid=c.data().gid,up={members:FV.arrayUnion(me.uid)};up['names.'+me.uid]=uname();
+  await db.collection('ss_groups').doc(gid).update(up);
+  return gid;
+}
+function home(){
+  clean();
+  render('<div class="card"><h2>Your groups</h2><div id="gl" class="mu">Loading...</div></div>'
+   +'<div class="card"><h2>Create a group</h2><div class="row"><input id="gn" maxlength="40" placeholder="Group name"><button class="gold" id="gc">Create</button></div><div id="cerr" class="err"></div></div>'
+   +'<div class="card"><h2>Join a group</h2><div class="row"><input id="jc" maxlength="8" placeholder="Join code" style="text-transform:uppercase"><button id="jg">Join</button></div><div id="jerr" class="err"></div></div>');
+  cleanup.push(db.collection('ss_groups').where('members','array-contains',me.uid).onSnapshot(function(s){
+    var L=s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return(b.created||0)-(a.created||0)});
+    $('gl').innerHTML=L.length?L.map(function(g){return'<div class="item"><div><b>'+esc(g.name)+'</b><div class="mu">'+(g.members||[]).length+' member'+((g.members||[]).length===1?'':'s')+'</div></div><button data-g="'+esc(g.id)+'">Open</button></div>'}).join(''):'No groups yet. Create one below, or join with a code.';
+    $('gl').querySelectorAll('button[data-g]').forEach(function(b){b.onclick=function(){group(b.getAttribute('data-g'))}});
+  },function(e){$('gl').textContent='Could not load groups: '+e.message}));
+  $('gc').onclick=function(){var n=$('gn').value.trim();if(!n)return;$('cerr').textContent='';$('gc').disabled=true;
+    createGroup(n).then(group).catch(function(e){$('gc').disabled=false;$('cerr').textContent=e.message})};
+  $('jg').onclick=function(){$('jerr').textContent='';joinGroup($('jc').value).then(group).catch(function(e){$('jerr').textContent=e.message})};
+}
+function group(gid){
+  clean();
+  var canShare=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia),gdata=null,shares=[],sref=db.collection('ss_groups').doc(gid).collection('shares');
+  render('<p><a href="#" id="bk">&larr; All groups</a></p>'
+   +'<div class="card"><h2 id="gt">Group</h2><div id="gm" class="mu"></div><div id="gcode" style="margin-top:8px"></div></div>'
+   +'<div class="card"><h2>Live now</h2><div id="live" class="mu">Nobody is sharing right now.</div></div>'
+   +'<div class="card"><h2>Share your screen</h2>'+(canShare
+     ?'<input id="st" maxlength="60" placeholder="What are you sharing? (optional)"><div id="serr" class="err"></div><button class="gold" id="sb">Start sharing</button><p class="mu">You can pick your whole screen, one window (for example a Windows app) or a browser tab.</p>'
+     :'<p class="mu">Starting a screen share needs a desktop browser (Chrome, Edge or Firefox on a computer). You can still watch from any device.</p>')+'</div>'
+   +'<div class="card" id="gd"></div>');
+  $('bk').onclick=function(e){e.preventDefault();home()};
+  cleanup.push(db.collection('ss_groups').doc(gid).onSnapshot(function(s){
+    if(!s.exists){home();return}
+    gdata=s.data();$('gt').textContent=gdata.name;
+    var ns=Object.keys(gdata.names||{}).map(function(k){return gdata.names[k]});
+    $('gm').textContent=ns.length+' member'+(ns.length===1?'':'s')+': '+ns.join(', ');
+    $('gcode').innerHTML='Join code: <b style="letter-spacing:2px">'+esc(gdata.code)+'</b> <button id="cc">Copy</button>';
+    $('cc').onclick=function(){copy(gdata.code,$('cc'))};
+    var own=gdata.owner===me.uid;
+    $('gd').innerHTML=own?'<button class="red" id="dg">Delete group</button>':'<button id="lg">Leave group</button>';
+    if(own)$('dg').onclick=function(){if(!confirm('Delete this group for everyone?'))return;var b=db.batch();b.delete(db.collection('ss_groups').doc(gid));b.delete(db.collection('ss_codes').doc(gdata.code));b.commit().then(home)};
+    else $('lg').onclick=function(){if(!confirm('Leave this group?'))return;var up={members:FV.arrayRemove(me.uid)};up['names.'+me.uid]=FV.delete();db.collection('ss_groups').doc(gid).update(up).then(home)};
+  },function(e){$('gt').textContent='Could not open this group';$('gm').textContent=e.message}));
+  function paintLive(){
+    var now=Date.now(),L=[];
+    shares.forEach(function(x){var age=now-(x.hb||x.created||0);if(age<60000)L.push(x);else if(x.host===me.uid&&age>120000)sref.doc(x.id).delete().catch(function(){})});
+    $('live').innerHTML=L.length?L.map(function(x){var lk=linkFor(gid,x.id);
+      return'<div class="item"><div><b>'+esc(x.hostName||'Member')+'</b><div class="mu">'+esc(x.title||'Sharing their screen')+'</div></div><div class="row"><a class="btn gold" href="'+esc(lk)+'">Watch</a><button data-l="'+esc(lk)+'">Copy link</button></div></div>'}).join(''):'Nobody is sharing right now.';
+    $('live').querySelectorAll('button[data-l]').forEach(function(b){b.onclick=function(){copy(b.getAttribute('data-l'),b)}});
+  }
+  cleanup.push(sref.where('active','==',true).onSnapshot(function(s){shares=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});paintLive()},function(){}));
+  var iv=setInterval(paintLive,10000);cleanup.push(function(){clearInterval(iv)});
+  if(canShare)$('sb').onclick=function(){if(gdata)present(gid,gdata.name,$('st').value.trim())};
+}
+
+/* ---------- presenter ---------- */
+function ice(o,c){var x;try{x=JSON.parse(c)}catch(e){return}if(o.pc.remoteDescription)o.pc.addIceCandidate(x).catch(function(){});else o.q.push(x)}
+function flush(o){o.q.splice(0).forEach(function(x){o.pc.addIceCandidate(x).catch(function(){})})}
+async function present(gid,gname,title){
+  var stream;
+  try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30}},audio:true})}
+  catch(e){var se=$('serr');if(se)se.textContent=e&&e.name==='NotAllowedError'?'Sharing was cancelled.':'Could not start: '+(e&&e.message||e);return}
+  var vt=stream.getVideoTracks()[0];if(vt&&'contentHint' in vt)vt.contentHint='detail';
+  var ref=db.collection('ss_groups').doc(gid).collection('shares').doc(),now=Date.now();
+  try{await ref.set({host:me.uid,hostName:uname(),title:title,active:true,created:now,hb:now})}
+  catch(e){stream.getTracks().forEach(function(t){t.stop()});var s2=$('serr');if(s2)s2.textContent='Could not start: '+e.message;return}
+  clean();
+  var link=linkFor(gid,ref.id),peers={},stopped=false;
+  render('<div class="card"><h2>You are sharing</h2><video id="pv" class="vid" autoplay muted playsinline></video>'
+   +'<p class="mu">Send this link to your group. Only signed-in members of &ldquo;'+esc(gname)+'&rdquo; can watch. Keep this tab open while you share.</p>'
+   +'<div class="row"><input id="pl" readonly value="'+esc(link)+'"><button class="gold" id="pc">Copy link</button></div>'
+   +'<div id="pn" class="mu" style="margin:10px 0">0 watching</div><button class="red" id="ps">Stop sharing</button></div>');
+  $('pv').srcObject=stream;$('pc').onclick=function(){copy(link,$('pc'))};$('pl').onclick=function(){this.select()};
+  function count(){var n=0;for(var k in peers)if(peers[k].pc.connectionState==='connected')n++;var el=$('pn');if(el)el.textContent=n+' watching'}
+  function drop(id){var o=peers[id];if(!o)return;delete peers[id];o.subs.forEach(function(f){try{f()}catch(e){}});try{o.pc.close()}catch(e){}
+    ref.collection('peers').doc(id).collection('ice').where('n','==',o.n).get().then(function(s){s.forEach(function(d){d.ref.delete().catch(function(){})})}).catch(function(){});count()}
+  function connect(id,d){
+    drop(id);
+    var pc=new RTCPeerConnection(ICE),o={pc:pc,q:[],n:d.n,subs:[],ans:false};peers[id]=o;
+    var pr=ref.collection('peers').doc(id),ic=pr.collection('ice');
+    stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+    pc.onicecandidate=function(e){if(e.candidate)ic.add({from:'host',n:o.n,c:JSON.stringify(e.candidate.toJSON())}).catch(function(){})};
+    pc.onconnectionstatechange=function(){if(pc.connectionState==='failed'||pc.connectionState==='closed')drop(id);else count()};
+    o.subs.push(pr.onSnapshot(function(s){var x=s.data();if(x&&x.answer&&x.n===o.n&&!o.ans){o.ans=true;
+      pc.setRemoteDescription(JSON.parse(x.answer)).then(function(){flush(o)}).catch(function(){})}}));
+    o.subs.push(ic.where('from','==','viewer').onSnapshot(function(s){s.docChanges().forEach(function(ch){if(ch.type==='added'){var x=ch.doc.data();if(x.n===o.n)ice(o,x.c)}})}));
+    pc.createOffer().then(function(of){return pc.setLocalDescription(of)}).then(function(){return pr.update({offer:JSON.stringify(pc.localDescription)})}).catch(function(){});
+  }
+  var unP=ref.collection('peers').onSnapshot(function(s){s.docChanges().forEach(function(ch){
+    var id=ch.doc.id,d=ch.doc.data();
+    if(ch.type==='added')connect(id,d);
+    else if(ch.type==='modified'){if(!peers[id]||peers[id].n!==d.n)connect(id,d)}
+    else if(ch.type==='removed')drop(id)})},function(){});
+  var hb=setInterval(function(){ref.update({hb:Date.now()}).catch(function(){})},15000);
+  function stop(go){
+    if(stopped)return;stopped=true;clearInterval(hb);unP();
+    stream.getTracks().forEach(function(t){t.onended=null;t.stop()});
+    Object.keys(peers).forEach(drop);
+    ref.update({active:false}).catch(function(){}).then(function(){return ref.collection('peers').get()}).then(function(s){s.forEach(function(d){d.ref.delete().catch(function(){})})}).catch(function(){}).then(function(){return ref.delete()}).catch(function(){});
+    if(go!==false)group(gid);
+  }
+  cleanup.push(function(){stop(false)});
+  $('ps').onclick=function(){stop()};
+  if(vt)vt.onended=function(){stop()};
+}
+
+/* ---------- viewer ---------- */
+function noAccess(gid,sid){
+  clean();
+  render('<div class="card"><h2>Group members only</h2><p class="mu">This link is for a private group and you are not a member yet. Ask the group owner for the join code, then enter it here.</p>'
+   +'<div class="row"><input id="jc" maxlength="8" placeholder="Join code" style="text-transform:uppercase"><button class="gold" id="jg">Join and watch</button></div><div id="jerr" class="err"></div>'
+   +'<p><a href="'+esc(location.pathname)+'">My groups</a></p></div>');
+  $('jg').onclick=function(){$('jerr').textContent='';joinGroup($('jc').value).then(function(g){if(g===gid)watch(gid,sid);else $('jerr').textContent='That code is for a different group. You joined it, but this link is for another group.'}).catch(function(e){$('jerr').textContent=e.message})};
+}
+async function watch(gid,sid){
+  clean();
+  render('<div class="card"><h2 id="wt">Opening share...</h2><div id="ws" class="mu">Checking your access...</div>'
+   +'<video id="wv" class="vid" autoplay muted playsinline controls style="margin-top:10px;display:none"></video>'
+   +'<p class="mu" id="wh" style="display:none">Tap the speaker icon on the video for sound.</p>'
+   +'<div class="row" style="margin-top:10px"><button id="wb">Back to group</button></div></div>');
+  var gref=db.collection('ss_groups').doc(gid),sref=gref.collection('shares').doc(sid),gs,ss;
+  var back=function(){history.replaceState(null,'',location.pathname);LG=LS=null;group(gid)};
+  $('wb').onclick=back;
+  function ended(msg){clean();render('<div class="card"><h2>'+esc(msg)+'</h2><div class="row" style="margin-top:10px"><button class="gold" id="wb2">Back to group</button></div></div>');$('wb2').onclick=back}
+  try{gs=await gref.get()}catch(e){return noAccess(gid,sid)}
+  if(!gs.exists||(gs.data().members||[]).indexOf(me.uid)<0)return noAccess(gid,sid);
+  try{ss=await sref.get()}catch(e){return ended('Could not open this share.')}
+  if(!ss.exists||!ss.data().active||Date.now()-(ss.data().hb||ss.data().created||0)>60000)return ended('This share is no longer live.');
+  var d=ss.data();$('wt').textContent=(d.hostName||'Someone')+' is sharing'+(d.title?': '+d.title:'');$('ws').textContent='Connecting...';
+  var pc=new RTCPeerConnection(ICE),o={pc:pc,q:[]},n=rnd(),pr=sref.collection('peers').doc(me.uid),ic=pr.collection('ice'),got=false,live=false;
+  cleanup.push(function(){try{pc.close()}catch(e){}pr.delete().catch(function(){})});
+  pc.ontrack=function(e){var v=$('wv');if(!v)return;if(v.srcObject!==e.streams[0])v.srcObject=e.streams[0];v.style.display='block';$('wh').style.display='block';var p=v.play();if(p&&p.catch)p.catch(function(){})};
+  pc.onicecandidate=function(e){if(e.candidate)ic.add({from:'viewer',n:n,c:JSON.stringify(e.candidate.toJSON())}).catch(function(){})};
+  pc.onconnectionstatechange=function(){var st=pc.connectionState,w=$('ws');if(!w)return;
+    if(st==='connected'){live=true;w.textContent='Live'}
+    else if(st==='disconnected')w.textContent='Connection interrupted. Trying to reconnect...';
+    else if(st==='failed')w.innerHTML='Could not connect. Your network may block direct video. <a href="">Try again</a>'};
+  try{await pr.delete()}catch(e){}
+  try{await pr.set({name:uname(),n:n,joined:Date.now()})}catch(e){return ended('Could not join this share.')}
+  cleanup.push(pr.onSnapshot(function(s){var x=s.data();if(x&&x.offer&&x.n===n&&!got){got=true;
+    pc.setRemoteDescription(JSON.parse(x.offer)).then(function(){flush(o);return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a)}).then(function(){return pr.update({answer:JSON.stringify(pc.localDescription)})}).catch(function(){var w=$('ws');if(w)w.textContent='Could not connect.'})}}));
+  cleanup.push(ic.where('from','==','host').onSnapshot(function(s){s.docChanges().forEach(function(ch){if(ch.type==='added'){var x=ch.doc.data();if(x.n===n)ice(o,x.c)}})}));
+  cleanup.push(sref.onSnapshot(function(s){if(!s.exists||!s.data().active)ended('The presenter stopped sharing.')}));
+  var tm=setTimeout(function(){var w=$('ws');if(w&&!live&&got===false)w.textContent="Waiting for the presenter's browser... make sure they are still sharing."},20000);
+  cleanup.push(function(){clearTimeout(tm)});
+}
+
+auth.onAuthStateChanged(function(u){me=u;clean();route()});
+})();
+</script>
+</body>
+</html>

@@ -812,6 +812,14 @@ body{background:var(--desk)}
 .scp .sfill .sp3 button.on{border-color:var(--accent);background:var(--accent-soft)}
 .scp .sfill input[type=range]{width:100%;accent-color:var(--accent)}
 .scp{max-width:290px}
+#tRows .tir{border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--paper);margin:8px 0}
+#tRows .tir .tob{min-height:36px;padding:0 12px;font-size:13px;flex:1 1 auto;justify-content:flex-start}
+#tRows .tir .tob.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+@media (max-width:600px){#tRows .tir{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-left:0!important}#tRows .tir.tsub{border-left:4px solid var(--accent)}
+ #tRows .tir .tit,#tRows .tir .tik,#tRows .tir .tob,#tRows .tir .topt2{grid-column:1/-1}#tRows .tir .tik{width:100%}#tRows .tir .tiv,#tRows .tir .tiw{grid-column:span 3}#tRows .tir>.ic{grid-column:span 2}
+ #tRows .tir .tob{justify-content:center}#tRows .tir>.ic{justify-self:center}
+ #tRows .tir .tiv,#tRows .tir .tiw,#tRows .tir .tit,#tRows .tir .tik{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
+ .tdef .trow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tdef .trow2 .qin{min-width:0;width:100%}.tdef .trow2 .btn{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -992,7 +1000,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-13.1';
+const APP_VER = '2026-12-13.2';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -3494,9 +3502,9 @@ function openTemplateEditor(id, prefill) {
       <input class="qin sm tit" type="text" maxlength="300" placeholder="${it.k === 's' ? 'Section heading' : it.k === 'x' ? 'Text line' : 'Task'}" value="${esc(it.text)}" aria-label="Text">
       ${it.k === 't' ? `<select class="tiv" aria-label="Main task or sub-task"><option value="0"${!it.lv ? ' selected' : ''}>📌 Main Task</option><option value="1"${it.lv === 1 ? ' selected' : ''}>↳ Sub-Task</option><option value="2"${it.lv === 2 ? ' selected' : ''}>↳↳ Sub-Sub-Task</option></select>` : ''}
       ${it.k === 't' ? `<input class="qin sm tiw" type="text" maxlength="40" placeholder="Assignee" value="${esc(it.who || '')}" aria-label="Assignee">` : ''}
-      ${it.k === 't' ? `<button class="ic${tplOptTxt(it) ? ' on' : ''}" type="button" data-ir="opt" aria-label="Alarm and repeat" title="Alarm and repeat">⏰</button>` : ''}<button class="ic" type="button" data-ir="up" aria-label="Move up">↑</button><button class="ic" type="button" data-ir="down" aria-label="Move down">↓</button><button class="ic" type="button" data-ir="rm" aria-label="Remove line">✕</button>${it.k === 't' && it.open ? `<div class="topt2">
+      ${it.k === 't' ? `<button class="btn tob${tplOptTxt(it) ? ' on' : ''}" type="button" data-ir="opt" aria-expanded="${it.open ? 'true' : 'false'}">${tplOptTxt(it) ? esc(tplOptTxt(it)) : '⏰ Alarm · 🔁 Repeat'} ${it.open ? '▴' : '▾'}</button>` : ''}<button class="ic" type="button" data-ir="up" aria-label="Move up">↑</button><button class="ic" type="button" data-ir="down" aria-label="Move down">↓</button><button class="ic" type="button" data-ir="rm" aria-label="Remove line">✕</button>${it.k === 't' && it.open ? `<div class="topt2">
         <label>Reminder time <input class="qin sm tirt" type="time" value="${esc(it.rt || '')}"></label>
-        <label>Alert <select class="qin sm tira"><option value="">Same as default</option><option value="n"${it.ra === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra === 'a' ? ' selected' : ''}>⏰ Alarm</option></select></label>
+        <label>Alert <select class="qin sm tira"><option value="">Default</option><option value="n"${it.ra === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra === 'a' ? ' selected' : ''}>⏰ Alarm</option></select></label>
         <label>Repeat <select class="qin sm tirp"><option value="">No repeat</option>${TPL_REP.map(v => `<option value="${v}"${it.rp && it.rp.type === v ? ' selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select></label>
         ${it.rp ? `<label>Every <input class="qin sm tire" type="number" min="1" max="99" inputmode="numeric" value="${it.rp.every || 1}"> ${({ daily: 'day(s)', weekly: 'week(s)', monthly: 'month(s)', yearly: 'year(s)' })[it.rp.type]}</label>` : ''}
         <p class="hint">Weekly repeats on the same weekday as the day you add the template.</p></div>` : ''}</div>`).join('');

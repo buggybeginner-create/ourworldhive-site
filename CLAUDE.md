@@ -17,3 +17,4 @@
 - **CalcPad (calcpad.html):** change `var CP_VER='…'` on EVERY edit (e.g. `2026-12-07.6`) and the "Version …" text in More, same "Update Available" pill.
 - **What's New notes (all apps):** every Update pill/card shows the newest lines for its page from `updates.json`
   (`{"page.html":[{"d":"YYYY-MM-DD","t":"few words"},…]}`, newest first, keep 3–5 per page). Add a line there with EVERY app update.
+- **Plant Screens (screenshare.html):** change `var PS_VER='…'` on EVERY edit; update card comes from owh-pwa.js + updates.json. Firestore block "PLANT SCREENS" (ps_users, ps_plants) is in firestore.rules.

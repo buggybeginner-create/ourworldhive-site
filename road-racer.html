@@ -234,7 +234,7 @@ function drawSkyScene(x,W,H,k,t,cam,hy,spd){
    kept on the phone, so a track opens offline after the first time.
    Copyright DUKEKRRISH. All rights reserved.
    ===================================================================== */
-const RR_VER='2026-12-13.1';
+const RR_VER='2026-12-13.2';
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -882,9 +882,9 @@ function rallyDress(R){const T=R.T;R.hw=3.8;R.sk=.55;R.rally=1;const hw=R.hw,N=R
 {const _sky=drawSkyScene;drawSkyScene=function(x,W,H,k){if(k==='rally')arguments[3]='sunny';return _sky.apply(this,arguments)}}
 {const _rs=roadSeg;roadSeg=function(e,R,W,i,hw,G){if(!R.rally)return _rs.apply(this,arguments);
  const j=Math.min(R.N-1,i+2);if(j===i)return;const x=(R.X[i]+R.X[j])/2,z=(R.Z[i]+R.Z[j])/2,y=(R.Y[i]+R.Y[j])/2,dx=R.X[j]-R.X[i],dz=R.Z[j]-R.Z[i],len=Math.hypot(dx,dz),yw=Math.atan2(-dx,-dz),pt=Math.atan2(R.Y[j]-R.Y[i],len),rx=-dz/len,rz=dx/len,o={ry:yw,rx:pt},A=slopeA(R,i*STEP);
- e.box(x,y-.05,z,hw*2,.08,len*1.08,W.road,{ry:yw,rx:pt,s:.02,k:1});
- if(SAVE.q!=='low')[-1.45,1.45].forEach(u=>e.box(x+rx*u,y+.004,z+rz*u,.75,.02,len*1.05,'#b89466',o));
- [-1,1].forEach(sd=>{e.box(x+rx*sd*(hw+.45),y-.08,z+rz*sd*(hw+.45),1.1,.14,len*1.1,'#a89463',{ry:yw,rx:pt,k:1});
+ const wet=G&&G.wet;e.box(x,y-.05,z,hw*2,.08,len*1.08,W.road,{ry:yw,rx:pt,s:wet?.75:.02,k:1});
+ if(SAVE.q!=='low')[-1.45,1.45].forEach(u=>e.box(x+rx*u,y+.004,z+rz*u,.75,.02,len*1.05,wet?'#5f4630':'#b89466',{ry:yw,rx:pt,s:wet?1.1:0}));
+ [-1,1].forEach(sd=>{e.box(x+rx*sd*(hw+.45),y-.08,z+rz*sd*(hw+.45),1.1,.14,len*1.1,G&&G.wet?'#6b5a3c':'#a89463',{ry:yw,rx:pt,k:1});
   const ang=sideAng(A,sd),st=hw+.9,c=st+17*Math.cos(ang);e.box(x+rx*sd*c,y+17*Math.sin(ang)-.08,z+rz*sd*c,34.4,.16,len*1.14,W.grass,{ry:yw,rx:pt,rz:sd*ang,k:2})})}}
 {const _pr=prop;prop=function(e,W,q,T){if(!T||!T.rally)return _pr.apply(this,arguments);const lo=SAVE.q==='low';LP.reg(e);
  if(q.t==='lp'){if(lo&&(q.tuft||q.c>.62))return;if(!lo&&q.sh)e.shadow(q.x+.8*q.s,q.z+.5*q.s,q.sh*q.s,q.sh*q.s,q.y+.06,.2);e.draw(q.m,q.x,q.y,q.z,q.s,q.s,q.s,[1,1,1],{ry:q.yaw})}
@@ -893,10 +893,6 @@ function rallyDress(R){const T=R.T;R.hw=3.8;R.sk=.55;R.rally=1;const hw=R.hw,N=R
   [-1,1].forEach(sd=>{const px=q.x+rx*sd*w,pz=q.z+rz*sd*w;e.box(px,q.y+2.3,pz,.3,4.6,.3,'#f4f4f4');for(let b=0;b<3;b++)e.box(px,q.y+.7+b*1.4,pz,.34,.5,.34,col);e.box(px+rx*sd*.0,q.y+4.75,pz,.08,.5,.6,col,{ry:q.yaw+Math.sin((G?G.t:0)*6+sd)*.3})});
   e.box(q.x,q.y+4.35,q.z,w*2+.3,.75,.14,col,{ry:q.yaw,e:nx?.35:.1});e.box(q.x,q.y+4.35,q.z,w*1.2,.32,.16,'#ffffff',{ry:q.yaw,e:.1})}
  else return _pr.apply(this,arguments)}}
-/* ---- dust from the dirt road ---- */
-{const _sm=smoke;smoke=function(G,e,px,py,pz,yaw){if(G.T.rally){const me=G.me,lo=SAVE.q==='low';G.fx.forEach(f=>{if(f.c==='#d6d6d6')f.c='#cbb289'});
-  if(!lo&&me.v>11&&G.t>0&&G.fx.length<70&&Math.random()<Math.min(.9,me.v/30)){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sd=Math.random()<.5?-1:1;G.fx.push({x:px-fx*2.1+fz*sd*.8,y:py+.25,z:pz-fz*2.1-fx*sd*.8,vx:(Math.random()-.5)*1.4-fx*me.v*.1,vy:.35+Math.random()*.5,vz:(Math.random()-.5)*1.4-fz*me.v*.1,l:.75,c:'#cdb68e',w:.75+Math.min(.6,me.v/50)})}}
- return _sm.apply(this,arguments)}}
 /* ---- race: no rivals, no traffic, gates ---- */
 {const _r=race;race=function(ti,R){_r.apply(this,arguments);const G=RACE;const ch=$('hPos')&&$('hPos').previousElementSibling;
  if(G&&G.T.rally){G.rivals=[];G.traffic=[];G.poi=[];G.me.x=0;G.gates=R.gates;G.gi=0;G.miss=0;G.pen=0;if(ch)ch.textContent='GATE'}else if(ch)ch.textContent='POS'}}
@@ -910,6 +906,165 @@ function rallyDress(R){const T=R.T;R.hw=3.8;R.sk=.55;R.rally=1;const hw=R.hw,N=R
 {const _sr=showResult;showResult=function(G,st,pos,prevB){_sr.apply(this,arguments);if(!G.T.rally)return;const n=G.gates.length;
  $('resPos').textContent='🏁 STAGE CLEAR';$('resInfo').innerHTML='Time <b>'+fmtT(G.me.fin)+'</b>'+(prevB&&G.me.fin<prevB?' · New Best!':prevB?' · Best '+fmtT(prevB):'')+'<br>Gates '+(n-G.miss)+'/'+n+(G.pen?' · Penalty +'+G.pen+' S':'')+(G.dTot?' · Drift Points <b>'+G.dTot+'</b>':'')+' · Crashes '+G.me.hits;
  $('resList').innerHTML='';$('resUnlock').textContent=G.miss?'Missed '+G.miss+' Gate'+(G.miss>1?'s':'')+' (+5 S Each). Drive Through Every Gate For A Clean Run.':'Clean Run! All '+n+' Gates ✔';$('next').hidden=true}}
+/* ===== RALLY PLUS: weather (Sunny / Rain), rough terrain (mud, puddles, potholes, washboard), more trees, rally car, wheel dust, 3D rain ===== */
+const RALLY_DRY=WXS.rally;
+const RALLY_WET={name:'Rain',icon:'🌧️',fog:'#8c97a3',fn:42,ff:165,grass:'#5d8a3c',grass2:'#547f37',ground:'#466b31',road:'#7b5d40',rs:.03,rock:'#6f726c',pine:['#2f4a2c','#3a5634'],leaf:['#3f6532','#4a733a'],grip:.74};
+if(SAVE.rwx!=='rain')SAVE.rwx='sunny';
+function rallyWx(){WXS.rally=SAVE.rwx==='rain'?RALLY_WET:RALLY_DRY}rallyWx();
+/* weather choice under the rally stage in the menu */
+{const _rm=renderMenu;renderMenu=function(){rallyWx();_rm.apply(this,arguments);const L=$('trackList');if(!L)return;const ti=TRACKS.findIndex(T=>T.rally),t=L.querySelector('.trk[data-i="'+ti+'"]');if(!t)return;const box=t.closest('.tracks');if(!box)return;
+ box.insertAdjacentHTML('afterend','<div class="rwx"><b>RALLY WEATHER</b><div class="segs" id="rwxOpt"></div><span>Rain: wet mud, puddles, less grip</span></div>');
+ $('rwxOpt').innerHTML=[['sunny','☀️ Sunny'],['rain','🌧️ Rain']].map(o=>'<button class="sg'+(SAVE.rwx===o[0]?' on':'')+'" data-v="'+o[0]+'">'+o[1]+'</button>').join('');
+ $('rwxOpt').querySelectorAll('.sg').forEach(b=>b.onclick=()=>{SAVE.rwx=b.dataset.v;persist();renderMenu()})}}
+{const st=document.createElement('style');st.textContent='.rwx{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 14px}.rwx b{font-size:11px;letter-spacing:1px;color:#9fb3cc}.rwx span{font-size:12px;opacity:.7}';document.head.appendChild(st)}
+
+/* ---- rain sound (soft noise) and thunder ---- */
+const RAIN_SND={g:null,on(v){try{const a=SND.ac;if(!a)return;if(!this.g){if(!v)return;const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;f.Q.value=.5;const g=a.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(a.destination);s.start();this.g=g}this.g.gain.setTargetAtTime(v&&SAVE.snd?.055:0,a.currentTime,.3)}catch(e){}},
+ thunder(){if(!SAVE.snd||!SND.ac)return;try{const a=SND.ac,n=a.sampleRate*2.2,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);let v=0;for(let i=0;i<n;i++){v=v*.97+(Math.random()*2-1)*.03;d[i]=v*6*Math.pow(1-i/n,1.6)*(i<n*.05?i/(n*.05):1)}const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.value=260;g.gain.value=.9;s.buffer=b;s.connect(f);f.connect(g);g.connect(a.destination);s.start()}catch(e){}}};
+{const _ss=SND.set;SND.set=function(r,on){_ss.apply(this,arguments);RAIN_SND.on(!!(on&&RACE&&RACE.wet&&!RACE.paused&&!RACE.done))}}
+
+/* ---- more low-poly shapes: leafy trees, earth mounds, fallen logs, ferns (own seeded generator) ---- */
+const RP=(function(){
+ const rnd=(a,b)=>{let h=Math.imul(a*7919+b*104729+29,2654435761)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return(h>>>0)/4294967296};
+ const hx=c=>{const n=parseInt(c.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]};
+ const M=()=>({P:[],N:[],I:[],C:[]});
+ function tri(m,a,b,c,col,ctr,f){let ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const mx=(a[0]+b[0]+c[0])/3-ctr[0],my=(a[1]+b[1]+c[1])/3-ctr[1],mz=(a[2]+b[2]+c[2])/3-ctr[2];if(nx*mx+ny*my+nz*mz<0){const t=b;b=c;c=t;nx=-nx;ny=-ny;nz=-nz}
+  const l=Math.hypot(nx,ny,nz)||1,k=m.P.length/3,cc=hx(col).map(v=>Math.max(0,Math.min(255,Math.round(v*(f||1)))));[a,b,c].forEach(p=>{m.P.push(p[0],p[1],p[2]);m.N.push(nx/l,ny/l,nz/l);m.C.push(cc[0],cc[1],cc[2])});m.I.push(k,k+1,k+2)}
+ function ico(){const t=(1+Math.sqrt(5))/2,V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(v=>{const l=Math.hypot(...v);return v.map(c=>c/l)});
+  return{V,F:[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]}}
+ function blob(m,cx,cy,cz,r,cols,sd,sq){const g=ico(),V=g.V.map((v,i)=>{const k=r*(.8+rnd(sd,i)*.4);return[cx+v[0]*k,cy+v[1]*k*(sq||1),cz+v[2]*k]});g.F.forEach((f,i)=>tri(m,V[f[0]],V[f[1]],V[f[2]],cols[i%cols.length],[cx,cy,cz],.82+rnd(sd,i+40)*.3))}
+ function trunk(m,h,r,col,lean){const n=6,ctr=[0,h/2,0];for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,p=[Math.cos(a)*r,0,Math.sin(a)*r],q=[Math.cos(b)*r,0,Math.sin(b)*r],p2=[Math.cos(a)*r*.6+lean,h,Math.sin(a)*r*.6],q2=[Math.cos(b)*r*.6+lean,h,Math.sin(b)*r*.6];tri(m,p,q,q2,col,ctr,.85+i%2*.2);tri(m,p,q2,p2,col,ctr,.85+i%2*.2)}}
+ // leafy tree: trunk and 3-5 leaf clumps (like a generated tree: random height, lean, clump count)
+ function leafy(sd){const m=M(),h=3.2+rnd(sd,1)*2.2,ln=(rnd(sd,2)-.5)*.5,cols=[['#4f7d36','#5c8c3f','#466f31'],['#6d8f3a','#7d9c44','#5f7f33'],['#3e6b3a','#4a7a42','#36603a']][sd%3];
+  trunk(m,h,.22,'#6a4b33',ln);const n=3+Math.floor(rnd(sd,3)*3);blob(m,ln,h+.9,0,1.7,cols,sd*7,.85);
+  for(let k=0;k<n;k++){const a=k/n*6.2832+rnd(sd,k+10),r=.9+rnd(sd,k+20)*.5;blob(m,ln+Math.cos(a)*1.1,h+.2+rnd(sd,k+30)*1.3,Math.sin(a)*1.1,r,cols,sd*13+k,.8)}return m}
+ function mound(sd,wet){const m=M(),g=ico(),V=g.V.map((v,i)=>{const r=.85+rnd(sd,i)*.3;return[v[0]*r*1.6,Math.max(-.05,v[1]*r*.55),v[2]*r]});
+  g.F.forEach((f,i)=>{const a=V[f[0]],b=V[f[1]],c=V[f[2]],cy=(a[1]+b[1]+c[1])/3;if(cy<-.02)return;tri(m,a,b,c,cy>.32?(rnd(sd,i)<.55?'#6f9a45':'#7aa24c'):(wet?'#5b412b':'#8a6a45'),[0,-.1,0],.82+rnd(sd,i+9)*.28)});return m}
+ function log(sd){const m=M(),n=7,L=3.6,r=.28,ctr=[0,r,0];for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,p=[-L/2,r+Math.cos(a)*r,Math.sin(a)*r],q=[-L/2,r+Math.cos(b)*r,Math.sin(b)*r],p2=[L/2,r+Math.cos(a)*r*.9,Math.sin(a)*r*.9],q2=[L/2,r+Math.cos(b)*r*.9,Math.sin(b)*r*.9];
+  tri(m,p,q,q2,'#5d4330',ctr,.8+i%2*.25);tri(m,p,q2,p2,'#5d4330',ctr,.8+i%2*.25);tri(m,[-L/2,r,0],q,p,'#b08a5e',[0,r,0]);tri(m,[L/2,r,0],p2,q2,'#b08a5e',[0,r,0])}return m}
+ function fern(sd){const m=M();for(let k=0;k<7;k++){const a=k/7*6.2832+rnd(sd,k),l=.7+rnd(sd,k+5)*.5,ca=Math.cos(a),sa=Math.sin(a),col=k%2?'#4c8a3a':'#5a9b44';
+  tri(m,[ca*.05-sa*.08,.05,sa*.05+ca*.08],[ca*.05+sa*.08,.05,sa*.05-ca*.08],[ca*l,.35+rnd(sd,k+9)*.25,sa*l],col,[0,-1,0])}return m}
+ let done=null;return{reg(e){if(done===e)return;done=e;for(let k=0;k<3;k++){e.mesh('rp_tree'+k,leafy(k+1));e.mesh('rp_mound'+k,mound(k+3,0));e.mesh('rp_mwet'+k,mound(k+3,1))}e.mesh('rp_log',log(2));e.mesh('rp_fern',fern(5))}}})();
+
+/* ---- dress: road patches (mud / puddle, pothole, washboard), leafy trees, mounds, logs, ferns ---- */
+{const _rd=rallyDress;rallyDress=function(R){_rd.apply(this,arguments);const hw=R.hw,N=R.N,X=R.X,Z=R.Z,Y=R.Y,DX=R.DX,DZ=R.DZ,sd=913;
+ const add=(q)=>{const k=R.gk(Math.floor(q.x/R.CELL),Math.floor(q.z/R.CELL));let c=R.grid.get(k);if(!c){c={r:[],p:[]};R.grid.set(k,c)}c.p.push(q)};
+ const near=(x,z,lim)=>{const cx=Math.floor(x/R.CELL),cz=Math.floor(z/R.CELL);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const c=R.grid.get(R.gk(cx+a,cz+b));if(!c)continue;for(const i of c.r){if(Math.hypot(X[i]-x,Z[i]-z)<lim)return true}}return false};
+ const yAt=(i,side,off)=>Y[i]-.1+sideH(sideAng(slopeA(R,i*STEP),side),off,hw);
+ // patches on the road
+ R.pat=[];let s=90;while(s<R.L-60){const u=hrand(sd,s|0,1),ty=u<.5?'mud':u<.75?'hole':'wash',w=ty==='hole'?.9+hrand(sd,s|0,2)*.5:ty==='wash'?hw*1.7:1.8+hrand(sd,s|0,2)*1.6,l=ty==='hole'?.9+hrand(sd,s|0,3)*.5:ty==='wash'?9+hrand(sd,s|0,3)*7:3+hrand(sd,s|0,3)*4,x=ty==='wash'?0:(hrand(sd,s|0,4)*2-1)*(hw-w/2-.4);
+  const q=at(R,s),k=R.pat.length,px=q.x-q.dz*x,pz=q.z+q.dx*x;R.pat.push({ty,s,x,w,l,k});add({t:'rpat',ty,w,l,k,x:px,z:pz,px,py:q.y,pz,yaw:Math.atan2(-q.dx,-q.dz),pt:Math.atan(q.g)});s+=45+hrand(sd,s|0,5)*75}
+ for(let i=5;i<N-1;i+=3)for(let side=-1;side<=1;side+=2){const rx=-DZ[i],rz=DX[i];
+  // leafy trees mixed into the pines
+  if(hrand(sd,i,side+20)<.32){const off=hw+6+hrand(sd,i,side+21)*30,al=(hrand(sd,i,side+22)-.5)*6,x=X[i]+rx*side*off+DX[i]*al,z=Z[i]+rz*side*off+DZ[i]*al;if(!near(x,z,hw+4.5))add({t:'rp',m:'rp_tree'+Math.floor(hrand(sd,i,side+23)*3),x,y:yAt(i,side,off),z,s:.85+hrand(sd,i,side+24)*.5,yaw:hrand(sd,i,side+25)*6.28,sh:3})}
+  const u=hrand(sd,i,side+30);
+  // earth mounds and fallen logs near the verge, ferns on the edge
+  if(u<.09){const off=hw+2.6+hrand(sd,i,side+31)*5,x=X[i]+rx*side*off,z=Z[i]+rz*side*off;if(!near(x,z,hw+2))add({t:'rp',m:'rp_mound'+(i%3),wetm:'rp_mwet'+(i%3),x,y:yAt(i,side,off),z,s:1+hrand(sd,i,side+32)*1.2,yaw:u*80})}
+  else if(u<.13){const off=hw+3+hrand(sd,i,side+33)*6,x=X[i]+rx*side*off,z=Z[i]+rz*side*off;if(!near(x,z,hw+2.2))add({t:'rp',m:'rp_log',x,y:yAt(i,side,off),z,s:.8+hrand(sd,i,side+34)*.5,yaw:hrand(sd,i,side+35)*6.28})}
+  else if(u<.3){const off=hw+1.4+hrand(sd,i,side+36)*3,x=X[i]+rx*side*off,z=Z[i]+rz*side*off;add({t:'rp',m:'rp_fern',x,y:yAt(i,side,off)+.05,z,s:.9+hrand(sd,i,side+37)*.7,yaw:u*90,lo:1})}}
+ return R}}
+/* ---- drawing the new pieces ---- */
+{const _pr=prop;prop=function(e,W,q,T){if(!T||!T.rally||(q.t!=='rpat'&&q.t!=='rp'))return _pr.apply(this,arguments);const lo=SAVE.q==='low',wet=RACE&&RACE.wet;RP.reg(e);
+ if(q.t==='rp'){if(lo&&q.lo)return;if(!lo&&q.sh)e.shadow(q.x+.8*q.s,q.z+.5*q.s,q.sh*q.s,q.sh*q.s,q.y+.06,.2);e.draw(wet&&q.wetm?q.wetm:q.m,q.x,q.y,q.z,q.s,q.s,q.s,[1,1,1],{ry:q.yaw});return}
+ const o={ry:q.yaw,rx:q.pt},y=q.py,f=[-Math.sin(q.yaw),-Math.cos(q.yaw)];
+ if(q.ty==='mud'){e.box(q.px,y+.005,q.pz,q.w,.03,q.l,wet?'#3e2d1f':'#6e5236',Object.assign({s:wet?.6:.03,k:1},o));
+  if(wet){e.box(q.px,y+.022,q.pz,q.w*.78,.012,q.l*.8,'#5c6878',Object.assign({s:1.6,a:.85},o));
+   if(!lo&&RACE){for(let k=0;k<3;k++){const ph=(RACE.t*1.3+k/3+q.k*.37)%1,ox=(hrand(q.k,k,(RACE.t*1.3+k/3+q.k*.37)|0)-.5)*q.w*.6,oz=(hrand(q.k,k+5,(RACE.t*1.3+k/3+q.k*.37)|0)-.5)*q.l*.6,r=.1+ph*.5;e.box(q.px+ox,y+.03,q.pz+oz,r,.006,r,'#dfe6ee',{ry:q.yaw,a:.5*(1-ph)})}}}
+  else if(!lo){e.box(q.px+f[1]*.4,y+.022,q.pz-f[0]*.4,q.w*.5,.01,q.l*.6,'#5a4128',o)}}
+ else if(q.ty==='hole'){e.box(q.px,y+.008,q.pz,q.w+.3,.025,q.l+.3,wet?'#4a3624':'#8e7150',o);e.box(q.px,y+.014,q.pz,q.w,.025,q.l,wet?'#3f4a57':'#2e2116',Object.assign({s:wet?1.4:0},o))}
+ else if(q.ty==='wash'&&!lo){const n=Math.round(q.l/1.1);for(let k=0;k<n;k++){const d=(k-(n-1)/2)*1.1;e.box(q.px+f[0]*d,y+.012,q.pz+f[1]*d,q.w,.03,.35,wet?'#5e4630':'#b08c62',o)}}}}
+
+/* ---- race setup ---- */
+{const _r=race;race=function(ti,R){const T=R.T;if(T&&T.rally)rallyWx();_r.apply(this,arguments);const G=RACE;if(!G||!G.T.rally)return;
+ G.wet=SAVE.rwx==='rain';G.dust=[];G.drops=[];G.rip=[];G.scr=[];G.flash=0;G.thT=-1;G.nextFl=14+Math.random()*16;G.bob=0;G.bv=0;G.dirt=0;G.pi=0;
+ if(G.wet){G.msg='RAIN: WET MUD, LESS GRIP';G.msgT=2}}}
+
+/* ---- driving: drift on dirt, bumps, mud, potholes, dirt on the car ---- */
+{const _st=step;step=function(G,dt){_st.apply(this,arguments);if(!G.T.rally||G.paused)return;const me=G.me,R=G.R,go=G.t>=0&&!G.done;
+ if(go){const as=Math.abs(me.st);
+  // on loose dirt the tail steps out earlier and the slide keeps its speed
+  if(!me.hb&&me.v>9&&as>.3){const k=Math.min(1,(as-.3)/.45)*Math.min(1,(me.v-9)/11)*(G.wet?.8:.66);me.da+=(Math.sign(me.st)*k-me.da)*Math.min(1,dt*1.5)}
+  if(Math.abs(me.da)>.1)me.v+=Math.abs(me.da)*(G.wet?1.1:1.5)*dt;
+  // the patch under the car
+  if(R.pat){while(G.pi<R.pat.length-1&&R.pat[G.pi].s+R.pat[G.pi].l/2<me.s-2)G.pi++;
+   for(let k=G.pi;k<Math.min(R.pat.length,G.pi+3);k++){const q=R.pat[k];if(Math.abs(q.s-me.s)>q.l/2+1.6||Math.abs(q.x-me.x)>q.w/2+.9)continue;
+    if(q.ty==='mud'){me.v=Math.max(0,me.v-me.v*dt*(G.wet?.7:.45));if(!q.hit&&me.v>6){q.hit=1;G.bv-=.6;burst(G,G.wet?'splash':'clod',me.v)}if(G.wet&&me.v>8)me.da+=(Math.random()-.5)*dt*1.2}
+    else if(q.ty==='hole'){if(!q.hit&&me.v>4){q.hit=1;G.bv-=1.2+me.v*.06;me.v*=.94;G.shake=Math.max(G.shake,.16);me.da+=(Math.random()-.5)*.12;SND.hit&&me.v>12&&SND.beep(90,.08);if(G.wet)burst(G,'splash',me.v*.6)}}
+    else if(q.ty==='wash'){G.bv+=Math.sin(me.s*5.6)*me.v*.45*dt;me.v=Math.max(0,me.v-me.v*dt*.08)}}}
+  G.dirt=Math.min(1,G.dirt+dt*me.v/(G.wet?1300:2800))}
+ // springy body: small bumps from the dirt, bigger from holes
+ const rough=NZ.n2(me.s*.35,me.x*.5)*.05*Math.min(1,me.v/14);G.bv+=(-(G.bob-rough)*90-G.bv*8)*dt;G.bob+=G.bv*dt;G.bob=Math.max(-.25,Math.min(.25,G.bob));
+ // lightning in the rain
+ if(G.wet&&go){G.nextFl-=dt;if(G.nextFl<=0){G.flash=1;G.thT=.6+Math.random()*1.2;G.nextFl=18+Math.random()*22}if(G.thT>0){G.thT-=dt;if(G.thT<=0)RAIN_SND.thunder()}}
+ if(G.flash>0)G.flash=Math.max(0,G.flash-dt*2.2)}}
+function burst(G,ty,v){const me=G.me;G.bq=(G.bq||[]);G.bq.push({ty,v,n:SAVE.q==='low'?5:12})}
+
+/* ---- rally car: livery, light pod, roof scoop, wing, mud flaps, dirt that builds up ---- */
+{const _dc=drawCarR;drawCarR=function(e,x,y,z,col,yaw,pitch,o){const G=RACE,mine=G&&G.T&&G.T.rally&&o&&o.dmg!=null;if(!mine)return _dc.apply(this,arguments);
+ y+=G.bob||0;_dc.call(this,e,x,y,z,col,yaw,pitch,o);const lo=SAVE.q==='low';
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),P=(ox,oy,oz)=>{const y2=oy*cp-oz*sp,z2=oy*sp+oz*cp;return[x+ox*cy+z2*sy,y+y2,z-ox*sy+z2*cy]},r={ry:yaw,rx:pitch};let p;
+ const B=(ox,oy,oz,w,h,d,c,ex)=>{p=P(ox,oy,oz);e.box(p[0],p[1],p[2],w,h,d,c,Object.assign({ry:yaw,rx:pitch},ex||{}))};
+ // white twin stripes over bonnet and roof
+ [-.2,.2].forEach(u=>{B(u,.965,-1.35,.16,.02,1.5,'#f4f4f4',{s:.6});B(u,1.305,.58,.16,.02,1.25,'#f4f4f4',{s:.6})});
+ // roof scoop and aerial
+ B(0,1.38,.12,.42,.12,.42,'#16181d',{s:.5});B(0,1.42,-.06,.34,.07,.03,'#05060a');
+ if(!lo)B(.34,1.55,1.05,.025,.5,.025,'#111');
+ // door roundels with a number, and a sponsor strip
+ [-1,1].forEach(sd=>{p=P(sd*.965,.74,.12);e.cyl(p[0],p[1],p[2],.56,.02,.56,'#f7f7f2',{ry:yaw,rx:pitch,rz:1.5708,s:.3});
+  p=P(sd*.975,.74,.12);e.box(p[0],p[1],p[2],.02,.3,.07,'#111',r);
+  if(!lo){p=P(sd*.975,.79,.2);e.box(p[0],p[1],p[2],.02,.07,.17,'#111',r);p=P(sd*.975,.69,.05);e.box(p[0],p[1],p[2],.02,.07,.17,'#111',r)}
+  B(sd*.962,.52,.2,.02,.12,1.9,'#ffb020',{e:.15});
+  // mud flaps behind each wheel
+  B(sd*.98,.3,-.88,.34,.38,.03,'#121315');B(sd*.98,.3,1.9,.34,.38,.03,'#121315')});
+ // light pod: four round lamps on a black bar
+ B(0,.86,-2.08,1.36,.2,.08,'#0b0c10');
+ [-.51,-.17,.17,.51].forEach(u=>{p=P(u,.86,-2.13);e.cyl(p[0],p[1],p[2],.28,.06,.28,'#fff7d6',{ry:yaw,rx:pitch+1.5708,e:1})});
+ // big rear wing on two legs
+ B(0,1.2,2.02,1.84,.05,.46,'#0c0d11',{s:.6});[-.6,.6].forEach(u=>B(u,1.08,2.02,.05,.2,.18,'#0c0d11'));[-1,1].forEach(sd=>B(sd*.93,1.22,2.02,.03,.18,.5,col));
+ // dirt: lower body, bumpers and sills get muddy as you drive
+ const d=G.dirt||0;if(d>.04){const mc=G.wet?'#5a4330':'#a8895f',a=Math.min(.6,.12+d*.5);
+  [-1,1].forEach(sd=>B(sd*.97,.44,0,.025,.26*(.6+d*.5),4.05,mc,{a}));B(0,.5,-2.21,1.5,.22,.03,mc,{a:a*.9});B(0,.55,2.22,1.5,.28,.03,mc,{a:a*.9});
+  if(d>.45&&!lo){B(0,.97,-1.6,1.3,.02,.5,mc,{a:(d-.45)*.9});B(0,.98,1.9,1.5,.02,.3,mc,{a:(d-.45)*.8})}}}}
+
+/* ---- wheel dust (dry) or mud and water spray (wet), splashes from puddles ---- */
+function rallyDust(G,e,px,py,pz,yaw){const me=G.me,lo=SAVE.q==='low',D=G.dust,dt=G.fdt,cap=lo?28:110;
+ const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=-fz,rz=fx,sl=Math.min(1,Math.abs(me.da||0)*2.2+(me.skid||0)*.6);
+ const W4=[[-1,-1.38,0],[1,-1.38,0],[-1,1.38,1],[1,1.38,1]];
+ if(G.t>0&&me.v>5){W4.forEach(w=>{if(lo&&!w[2])return;const pr=(me.v/26)*(w[2]?1:.45)*(1+sl*1.8)*dt*(lo?14:34);let n=Math.floor(pr)+(Math.random()<pr%1?1:0);
+  while(n-->0&&D.length<cap){const wx=px+rx*w[0]-fx*w[1],wz=pz+rz*w[0]-fz*w[1],out=w[0]*(.5+sl*2.2);
+   if(G.wet){if(Math.random()<.55)D.push({x:wx,y:py+.3,z:wz,vx:-fx*me.v*.35+rx*out+(Math.random()-.5),vy:1.2+Math.random()*2.4,vz:-fz*me.v*.35+rz*out+(Math.random()-.5),l:1,d:1.7,s0:.09,s1:.14,c:'#3d2b1d',a:.9,g:1});
+    else D.push({x:wx,y:py+.35,z:wz,vx:-fx*me.v*.25+rx*out*.6,vy:.5+Math.random()*.6,vz:-fz*me.v*.25+rz*out*.6,l:1,d:1.3,s0:.4,s1:1.6+sl,c:'#dde3ea',a:.22})}
+   else{const big=sl>.3&&w[2];D.push({x:wx,y:py+.3,z:wz,vx:-fx*me.v*(big?.18:.26)+rx*out+(Math.random()-.5)*1.2,vy:.4+Math.random()*.7,vz:-fz*me.v*(big?.18:.26)+rz*out+(Math.random()-.5)*1.2,l:1,d:big?.38:.7,s0:.6,s1:big?4.6:2.6+me.v/25,c:Math.random()<.5?'#d2bb92':'#c4a87d',a:big?.42:.34})}}})}
+ // bursts from puddles, mud and holes
+ if(G.bq&&G.bq.length){G.bq.forEach(b=>{for(let k=0;k<b.n&&D.length<cap+20;k++){const a=Math.random()*6.283,sp=1.5+Math.random()*3+b.v*.08;
+  if(b.ty==='splash')D.push({x:px+(Math.random()-.5)*2,y:py+.3,z:pz+(Math.random()-.5)*3,vx:Math.cos(a)*sp-fx*b.v*.2,vy:2.5+Math.random()*3,vz:Math.sin(a)*sp-fz*b.v*.2,l:1,d:1.4,s0:.14,s1:.22,c:k%3?'#dfe8f2':'#6b5743',a:.85,g:1});
+  else D.push({x:px+(Math.random()-.5)*2,y:py+.3,z:pz+(Math.random()-.5)*3,vx:Math.cos(a)*sp*.7,vy:1.5+Math.random()*2.5,vz:Math.sin(a)*sp*.7,l:1,d:1.5,s0:.12,s1:.16,c:'#5e4530',a:.95,g:1})}});G.bq=[]}
+ for(let k=D.length-1;k>=0;k--){const q=D[k];q.l-=dt*q.d;if(q.l<=0){D.splice(k,1);continue}if(q.g){q.vy-=14*dt;if(q.y<py-.6&&q.vy<0){D.splice(k,1);continue}}else{q.vx*=1-dt*1.2;q.vz*=1-dt*1.2;q.vy*=1-dt*.8}
+  q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;const t=1-q.l,s=q.s0+(q.s1-q.s0)*t;e.ball(q.x,q.y,q.z,s,s*(q.g?1:.8),s,q.c,{a:q.a*(q.g?Math.min(1,q.l*2):q.l)})}}
+
+/* ---- 3D rain around the car, ripples on the road ---- */
+function rallyRain(G,e,px,py,pz,yaw){if(!G.wet)return;const me=G.me,lo=SAVE.q==='low',n=lo?45:130,dt=G.fdt,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=-fz,rz=fx,D=G.drops,fall=24;
+ const spawn=(q,top)=>{const f=-4+Math.random()*34,sd=(Math.random()-.5)*26;q.x=px+fx*f+rx*sd;q.z=pz+fz*f+rz*sd;q.y=py+(top?12+Math.random()*3:Math.random()*14);return q};
+ while(D.length<n)D.push(spawn({},false));
+ const lean=Math.atan2(me.v*.9,fall);
+ for(const q of D){q.y-=fall*dt;const dx=q.x-px,dz=q.z-pz,f=dx*fx+dz*fz;if(q.y<py-1.5||f<-6||f>32||Math.abs(dx*rx+dz*rz)>14)spawn(q,true);
+  e.box(q.x,q.y,q.z,.025,.85,.025,'#cfd9e6',{ry:yaw,rx:-lean,a:.32,e:.4})}
+ if(!lo&&G.t>0){if(G.rip.length<16&&Math.random()<.9){const f=2+Math.random()*16,sd=(Math.random()-.5)*G.R.hw*1.8;G.rip.push({x:px+fx*f+rx*sd,z:pz+fz*f+rz*sd,y:py+.03,l:1})}
+  for(let k=G.rip.length-1;k>=0;k--){const r=G.rip[k];r.l-=dt*2.4;if(r.l<=0){G.rip.splice(k,1);continue}const s=.08+(1-r.l)*.4;e.box(r.x,r.y,r.z,s,.005,s,'#e6edf5',{a:.45*r.l})}}}
+{const _sm=smoke;smoke=function(G,e,px,py,pz,yaw){if(G.T.rally){rallyDust(G,e,px,py,pz,yaw);rallyRain(G,e,px,py,pz,yaw)}return _sm.apply(this,arguments)}}
+{const _sky=drawSkyScene;drawSkyScene=function(x,W,H,k){if(k==='rally'&&RACE&&RACE.wet)arguments[3]='rain';return _sky.apply(this,arguments)}}
+
+/* ---- rain on the screen: streaks, drops on the lens, lightning flash ---- */
+{const _h=hud;hud=function(G,lbl,w,h,px,pz){_h.apply(this,arguments);if(!G.T.rally||!G.wet)return;const x=HC.getContext('2d'),me=G.me,lo=SAVE.q==='low',dt=G.fdt;
+ x.save();x.strokeStyle='rgba(210,222,238,.28)';x.lineWidth=1;x.beginPath();const sl=3+me.v*.25,n=lo?40:90;for(let i=0;i<n;i++){const rx=(hrand(17,i,1)*w+G.t*(60+i%4*30))%w,ry=(hrand(17,i,2)*h+G.t*(620+i%5*110))%h;x.moveTo(rx,ry);x.lineTo(rx-sl*.3-me.st*6,ry+14+sl)}x.stroke();
+ // drops that land on the lens and slide down
+ const S=G.scr;if(S.length<(lo?6:14)&&Math.random()<dt*(4+me.v*.08))S.push({x:Math.random()*w,y:Math.random()*h*.7,r:3+Math.random()*7,l:1,v:4+Math.random()*10});
+ for(let k=S.length-1;k>=0;k--){const q=S[k];q.l-=dt*(.45+me.v*.012);q.y+=q.v*dt+me.v*.4*dt;q.x-=me.st*30*dt;if(q.l<=0){S.splice(k,1);continue}
+  const g=x.createRadialGradient(q.x-q.r*.3,q.y-q.r*.35,q.r*.1,q.x,q.y,q.r);g.addColorStop(0,'rgba(255,255,255,'+(.55*q.l)+')');g.addColorStop(.6,'rgba(200,215,232,'+(.18*q.l)+')');g.addColorStop(1,'rgba(120,135,155,'+(.32*q.l)+')');
+  x.fillStyle=g;x.beginPath();x.ellipse(q.x,q.y,q.r*.85,q.r,0,0,6.283);x.fill()}
+ if(G.flash>0){x.fillStyle='rgba(235,240,255,'+(G.flash*.55)+')';x.fillRect(0,0,w,h)}
+ x.restore()}}
 if(document.getElementById('menu')&&!document.getElementById('menu').hidden)renderMenu();
 </script>
 </body></html>

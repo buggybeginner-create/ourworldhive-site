@@ -14,6 +14,8 @@
 - **Expense Tracker (expense-tracker.html):** change `var EX_VER='…'` on EVERY edit (e.g. `2026-11-22.2`), same "Update Available" pill.
   Its Android wrapper (android-expense/) is built by .github/workflows/expense-apk.yml when files there change.
 - **Road Racer (road-racer.html):** change `const RR_VER='…'` on EVERY edit (e.g. `2026-12-06.5`), same "Update Available" pill.
+- **Rally 3D (rally.html + rally-core.js):** change `const RL_VER='…'` on EVERY edit, and the `?v=` on the rally-core.js import to the same value, same "Update Available" pill.
+  rally-core.js holds the stage builder and the car physics (no graphics); test it in node before touching the page.
 - **CalcPad (calcpad.html):** change `var CP_VER='…'` on EVERY edit (e.g. `2026-12-07.6`) and the "Version …" text in More, same "Update Available" pill.
 - **What's New notes (all apps):** every Update pill/card shows the newest lines for its page from `updates.json`
   (`{"page.html":[{"d":"YYYY-MM-DD","t":"few words"},…]}`, newest first, keep 3–5 per page). Add a line there with EVERY app update.

@@ -13,9 +13,11 @@ const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-
 
 /* ---------- the stage ---------- */
 export const STAGES=[
- {id:'pine',name:'Pine Ridge',sub:'Fast Forest Gravel',seed:11,len:2600,hills:38,curv:1},
- {id:'umiam',name:'Umiam Hills',sub:'Rolling Hills, Long Jumps',seed:29,len:3000,hills:60,curv:.85},
- {id:'sohra',name:'Sohra Switchbacks',sub:'Tight Turns On A Steep Valley',seed:47,len:2800,hills:85,curv:1.3}];
+ {id:'pine',name:'Pine Ridge',sub:'Fast Forest Gravel',seed:11,len:2600,hills:38,curv:1,forest:.62,mix:[6,1,3,.6,1,.3,.25]},
+ {id:'umiam',name:'Umiam Hills',sub:'Lake Views, Long Jumps',seed:29,len:3000,hills:60,curv:.85,forest:.5,lake:1,mix:[2,4,1,2.2,1.4,.8,.2]},
+ {id:'sohra',name:'Sohra Switchbacks',sub:'Tight Turns, Grassy Cliffs',seed:47,len:2800,hills:85,curv:1.3,forest:.3,mix:[1.5,2,.5,1.2,1.6,1.6,.5]}];
+// tree kinds: 0 pine, 1 broadleaf, 2 tall Khasi pine, 3 bamboo clump, 4 rhododendron, 5 tree fern, 6 dead tree (7 = bush, no collision)
+export const TREE_R=[.42,.45,.36,.85,.4,.28,.32,0];
 
 export function buildStage(S){
  const N=makeNoise(S.seed),R=rng(S.seed*7+3),STEP=2,HW=4.2;
@@ -52,7 +54,7 @@ export function buildStage(S){
    const j=Math.min(n-1,i+1);let sx=X[j]-X[i],sz=Z[j]-Z[i],l2=sx*sx+sz*sz||1,t=Math.max(0,Math.min(1,((px-X[i])*sx+(pz-Z[i])*sz)/l2)),dx=px-(X[i]+sx*t),dz=pz-(Z[i]+sz*t),d=Math.hypot(dx,dz);
    if(d<D[k]){D[k]=d;RY[k]=Y[i]+(Y[j]-Y[i])*t;RI[k]=i}}}}
  for(let zz=0;zz<GH;zz++)for(let xx=0;xx<GW;xx++){const k=zz*GW+xx,px=x0+xx*C,pz=z0+zz*C,hb=base(px,pz),d=D[k];
-  if(d>=RAD){H[k]=hb;continue}const ry=RY[k],dh=hb-ry,wid=Math.min(46,Math.max(7,Math.abs(dh)*1.5)),w=sstep(HW+1.2,HW+1.2+wid,d);
+  if(d>=RAD){H[k]=hb;continue}const ry=RY[k],dh=hb-ry,wid=Math.min(46,Math.max(dh>0?4:7,Math.abs(dh)*(dh>0?.75:1.5))),w=sstep(HW+1.2,HW+1.2+wid,d);
   // a shallow ditch beside the road
   const ditch=d>HW+.8&&d<HW+4.4?-.2*Math.sin((d-HW-.8)/3.6*Math.PI):0;
   H[k]=ry+dh*w+ditch*(1-w)}
@@ -66,15 +68,19 @@ export function buildStage(S){
  // road distance along it
  const L=(n-1)*STEP;
  // scenery: trees, rocks (positions only; drawing is done by the page)
+ const mix=S.mix||[1,.3],mixT=mix.reduce((a,b)=>a+b,0);
+ // a lake in the low ground (always below the road)
+ let WL=null;if(S.lake){let mnY=1e9;for(let i=0;i<n;i++)mnY=Math.min(mnY,Y[i]);const hs=Array.from(H).sort((a,b)=>a-b);WL=Math.min(mnY-3,hs[Math.floor(hs.length*.2)])}
  const trees=[],rocks=[],tcell=new Map(),tk=(x,z)=>Math.floor(x/8)*100003+Math.floor(z/8);
  const addT=(o)=>{const k=tk(o.x,o.z);if(!tcell.has(k))tcell.set(k,[]);tcell.get(k).push(o)};
  for(let zz=1;zz<GH-1;zz+=3)for(let xx=1;xx<GW-1;xx+=3){const px=x0+xx*C+(R()-.5)*5,pz=z0+zz*C+(R()-.5)*5,d=dAt(px,pz);if(d<HW+4.5)continue;
-  const forest=N.fbm(px/160+31,pz/160,3),near=d<40?1:.55,nn=nAt(px,pz);if(nn[1]<.8)continue;
-  if(R()<(forest>-.05?.62:.1)*near){const t={x:px,z:pz,y:hAt(px,pz),s:.8+R()*.75,k:R()<.78?0:1,r:R()*6.28,c:R()};trees.push(t);if(d<60)addT(t)}
+  const forest=N.fbm(px/160+31,pz/160,3),near=d<40?1:.55,nn=nAt(px,pz),hy=hAt(px,pz);if(nn[1]<.8||(WL!=null&&hy<WL+.8))continue;
+  if(R()<(forest>-.05?(S.forest||.62):.1)*near){let u=R()*mixT,k=0;while(k<mix.length-1&&u>mix[k]){u-=mix[k];k++}const t={x:px,z:pz,y:hy,s:.8+R()*.75,k,r:R()*6.28,c:R()};trees.push(t);if(d<60)addT(t)}
+  else if(d<26&&R()<.16){trees.push({x:px,z:pz,y:hy,s:.6+R()*.8,k:7,r:R()*6.28,c:R()})}
   else if(d<16&&R()<.05){const o={x:px,z:pz,y:hAt(px,pz),s:.5+R()*1.1,r:R()*6.28,rock:1};rocks.push(o);if(o.s>.8)addT(o)}}
  // checkpoints
  const cps=[];for(let k=1;k<=8;k++)cps.push(L*k/9);
- return{base,S,n,STEP,HW,X,Y,Z,DX,DZ,L,x0,z0,C,GW,GH,H,D,hAt,nAt,dAt,trees,rocks,tcell,tk,cps,noise:N}}
+ return{WL,base,S,n,STEP,HW,X,Y,Z,DX,DZ,L,x0,z0,C,GW,GH,H,D,hAt,nAt,dAt,trees,rocks,tcell,tk,cps,noise:N}}
 
 /* nearest road index near a guess (walk along the road) */
 export function track(st,x,z,i0){let b=i0|0,bd=1e9;const a=Math.max(0,b-40),e=Math.min(st.n-1,b+60);for(let i=a;i<=e;i++){const d=(st.X[i]-x)**2+(st.Z[i]-z)**2;if(d<bd){bd=d;b=i}}return b}
@@ -92,7 +98,7 @@ export function makeCar(st,i0){
   // wheels: x left +, z forward +; y relative to the centre of mass
   wh:[[.79,-.12,1.27,1],[-.79,-.12,1.27,1],[.8,-.12,-1.25,0],[-.8,-.12,-1.25,0]],rest:.36,rad:.34,k:30000,cb:2300,cr:3400,
   comp:[0,0,0,0],touch:[0,0,0,0],slip:[0,0,0,0],spin:[0,0,0,0],wy:[0,0,0,0],steer:0,
-  thr:0,brk:0,hb:0,inS:0,gear:1,rpm:900,shift:0,surf:[0,0,0,0],hits:0,hit:0,dmg:0,air:0,ii:i0||10,rev:0};
+  thr:0,brk:0,hb:0,inS:0,gear:1,rpm:900,shift:0,surf:[0,0,0,0],hits:0,hit:0,dmg:0,dz:[0,0,0,0],ev:[],air:0,ii:i0||10,rev:0};
  placeOnRoad(c,st,i0||10);return c}
 export function placeOnRoad(c,st,i){i=Math.max(2,Math.min(st.n-3,i|0));const x=st.X[i],z=st.Z[i],yaw=Math.atan2(st.DX[i],st.DZ[i]);
  c.p=[x,st.hAt(x,z)+.7,z];c.q=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];c.v=[0,0,0];c.w=[0,0,0];c.comp=[0,0,0,0];c.ii=i;c.air=0}
@@ -101,18 +107,21 @@ const GR=[0,9.5,16.5,24,32,41,52]; // top speed of each gear (m/s), for the soun
 export function stepCar(c,st,dt,inp){
  const m=c.m,up=rot(c.q,[0,1,0]),fw=rot(c.q,[0,0,1]),rt=rot(c.q,[-1,0,0]),sp=Math.hypot(c.v[0],c.v[1],c.v[2]),vf=dot(c.v,fw);
  // driver input: smooth steering, less lock at speed, a little automatic counter-steer in a slide
- const maxS=.2+.38/(1+Math.max(0,vf)/11);c.inS+=(inp.steer-c.inS)*Math.min(1,dt*(Math.abs(inp.steer)>Math.abs(c.inS)?5.5:8));
- const vr=dot(c.v,rt),beta=sp>6?Math.atan2(vr,Math.abs(vf)+.1):0;let steer=c.inS*maxS;const ovr=(c.slip[2]+c.slip[3])-(c.slip[0]+c.slip[1]);if(sp>6&&Math.abs(beta)>.06&&ovr>1.5)steer+=Math.min(1,(ovr-1.5)/4)*Math.max(-.2,Math.min(.2,beta*.45*(inp.assist??1)));c.steer=steer;
+ // steering gets slower and gentler as speed rises, like a real rack
+ const avf=Math.max(0,vf),maxS=.15+.42/(1+avf/9.5),sr=(Math.abs(inp.steer)>Math.abs(c.inS)?5.2:7.5)/(1+avf/28);c.inS+=(inp.steer-c.inS)*Math.min(1,dt*sr);
+ const vr=dot(c.v,rt),beta=sp>6?Math.atan2(vr,Math.abs(vf)+.1):0;let steer=c.inS*maxS+(c.dz[2]-c.dz[3])*.0009;const ovr=(c.slip[2]+c.slip[3])-(c.slip[0]+c.slip[1]);if(sp>6&&Math.abs(beta)>.06&&ovr>1.5)steer+=Math.min(1,(ovr-1.5)/4)*Math.max(-.2,Math.min(.2,beta*.45*(inp.assist??1)));c.steer=steer;
  // throttle is automatic; brake; reverse when stopped with brake held
  if(inp.brake&&vf<1.2&&(inp.gas??1)>0){c.rev=Math.min(1,c.rev+dt*1.5)}else if(!inp.brake)c.rev=0;
- const rev=c.rev>.6;c.thr=rev?(vf<-6?0:-.6):inp.brake?0:inp.gas??1;c.brk=inp.brake&&!rev?1:0;c.hb=inp.hb?1:0;
+ // automatic throttle lifts a little when you steer hard at speed (pedal mode: you control it)
+ const lift=inp.pedal?1:1-.55*Math.min(1,Math.abs(c.inS))*Math.min(1,Math.max(0,(vf-8)/14));
+ const rev=c.rev>.6;c.thr=rev?(vf<-6?0:-.6):inp.brake?0:(inp.gas??1)*lift;c.brk=inp.brake&&!rev?1:0;c.hb=inp.hb?1:0;
  // gearbox (only sound and dial; force comes from a power curve)
  const av=Math.abs(vf);if(c.shift>0)c.shift-=dt;
  if(c.gear<6&&av>GR[c.gear]*.97){c.gear++;c.shift=.16}else if(c.gear>1&&av<GR[c.gear-1]*.62){c.gear--;c.shift=.1}
  const lo=GR[c.gear-1]*.62,hi=GR[c.gear];c.rpm=Math.max(950,Math.min(7600,(c.gear===1?1500:2900)+(av-lo*(c.gear>1))/(hi-lo*(c.gear>1))*4700*(c.gear===1?1.25:1)));
  // automatic throttle with traction control: eases off when the rear tyres slide too much
  const rs=(c.slip[2]+c.slip[3])/2,tc=c.thr>0?Math.max(.25,1-Math.max(0,rs-(inp.hb?99:2.2))/4.5):1;c.tc=tc;
- const P=150000*(inp.power??1),Fdrive=c.shift>0?0:Math.min(6800,P/Math.max(4,av))*c.thr*tc;
+ const eng=1-Math.max(0,c.dmg-45)/110,P=118000*(inp.power??1)*eng,Fdrive=c.shift>0?0:Math.min(5400,P/Math.max(4,av))*c.thr*tc;
  const F=[0,-9.81*m,0],T=[0,0,0];
  const addF=(f,at)=>{F[0]+=f[0];F[1]+=f[1];F[2]+=f[2];const r=[at[0]-c.p[0],at[1]-c.p[1],at[2]-c.p[2]],t=cross(r,f);T[0]+=t[0];T[1]+=t[1];T[2]+=t[2]};
  const wet=inp.wet?.82:1;let inAir=1;
@@ -124,12 +133,12 @@ export function stepCar(c,st,dt,inp){
   const len=t-c.rad;let comp=c.rest-len;c.wy[i]=-Math.min(c.rest,Math.max(-.02,len));
   if(comp<=0||t<-.5){c.comp[i]=0;continue}
   inAir=0;const cv=(comp-c.comp[i])/dt;c.comp[i]=comp;c.touch[i]=1;
-  let Fs=c.k*comp+(cv>0?c.cb:c.cr)*cv;if(comp>.24)Fs+=(comp-.24)*260000;if(Fs<0)Fs=0;
+  let Fs=c.k*comp+Math.max(-7000,Math.min(9000,(cv>0?c.cb:c.cr)*cv));if(comp>.24)Fs+=(comp-.24)*70000;Fs=Math.max(0,Math.min(16000,Fs));
   const cp=[hp[0]+dir[0]*t,hp[1]+dir[1]*t,hp[2]+dir[2]*t],n=st.nAt(cp[0],cp[2]);
   // wheel direction on the ground
   const a=front?steer:0,f0=[fw[0]*Math.cos(a)+rt[0]*Math.sin(a),fw[1]*Math.cos(a)+rt[1]*Math.sin(a),fw[2]*Math.cos(a)+rt[2]*Math.sin(a)],fn=dot(f0,n),wf=nrm([f0[0]-n[0]*fn,f0[1]-n[1]*fn,f0[2]-n[2]*fn]),ws=cross(wf,n);
   const r=[cp[0]-c.p[0],cp[1]-c.p[1],cp[2]-c.p[2]],wr=cross(c.w,r),vc=[c.v[0]+wr[0],c.v[1]+wr[1],c.v[2]+wr[2]],vl=dot(vc,wf),vs=dot(vc,ws);
-  const road=st.dAt(cp[0],cp[2])<st.HW+.4;c.surf[i]=road?1:0;const mu=(road?1.12:.86)*wet*(front?1:.94),Fz=Math.min(Fs,11000),cap=mu*Fz;
+  const road=st.dAt(cp[0],cp[2])<st.HW+.4;c.surf[i]=road?1:0;const steep=n[1]<.78?Math.max(.18,(n[1]-.5)/.28):1,mu=(road?1.12:.84)*wet*(front?1:.94)*steep,Fz=Math.min(Fs,11000),cap=mu*Fz;
   // forward force: engine (35 % front, 65 % rear), brakes, handbrake locks the rear
   let Fx=Fdrive*(front?.45:.55);
   if(c.brk){const bf=(front?8200:5200);Fx-=Math.sign(vl)*Math.min(bf,Math.abs(vl)*m*.25/dt)}
@@ -147,29 +156,40 @@ export function stepCar(c,st,dt,inp){
  // anti-roll bars
  for(const pr of [[0,1,9000],[2,3,6500]]){const[aI,bI,kr]=pr;if(!c.touch[aI]||!c.touch[bI])continue;const d=(c.comp[aI]-c.comp[bI])*kr;
   const pa=rot(c.q,c.wh[aI].slice(0,3)),pb=rot(c.q,c.wh[bI].slice(0,3));addF([up[0]*d,up[1]*d,up[2]*d],[c.p[0]+pa[0],c.p[1]+pa[1],c.p[2]+pa[2]]);addF([-up[0]*d,-up[1]*d,-up[2]*d],[c.p[0]+pb[0],c.p[1]+pb[1],c.p[2]+pb[2]])}
+ // leaving the ground off the road (banks, slopes): no big take-off, the car just skims over
+ const offRoad=st.dAt(c.p[0],c.p[2])>st.HW+1.5;if(inAir&&c.air===0&&c.v[1]>(offRoad?2.2:6))c.v[1]=offRoad?2.2:6;
  c.air=inAir?c.air+dt:0;
+ // rough grass and bushes slow the car down off the road
+ const gn=st.nAt(c.p[0],c.p[2]);
+ if(offRoad&&!inAir){const k=(.16+(1-gn[1])*1.4)*m;F[0]-=c.v[0]*k;F[2]-=c.v[2]*k;F[1]-=Math.max(0,c.v[1])*k}
  // in the air the car levels itself a little (like a driver using throttle and brake), so landings are cleaner
  {const lv=c.air>.08?2600:(c.touch.reduce((a,b)=>a+b,0)<=2?900:0);if(lv){const ax=cross(up,[0,1,0]);T[0]+=ax[0]*lv-c.w[0]*lv*.35;T[2]+=ax[2]*lv-c.w[2]*lv*.35}}
  // air drag and rolling
- const drag=.44*sp;F[0]-=c.v[0]*drag;F[1]-=c.v[1]*drag;F[2]-=c.v[2]*drag;
+ const drag=.5*sp;F[0]-=c.v[0]*drag;F[1]-=c.v[1]*drag;F[2]-=c.v[2]*drag;
  // body against the ground: 8 corners of the body never go under the terrain
  c.hit=0;
  for(const cx of[-.88,.88])for(const cy of[-.4,.62])for(const cz of[-2.05,2.05]){const rl=rot(c.q,[cx,cy,cz]),pc=[c.p[0]+rl[0],c.p[1]+rl[1],c.p[2]+rl[2]],g=st.hAt(pc[0],pc[2]);if(pc[1]>=g)continue;
   const n=st.nAt(pc[0],pc[2]),pen=(g-pc[1])*n[1],wr=cross(c.w,rl),vc=[c.v[0]+wr[0],c.v[1]+wr[1],c.v[2]+wr[2]],vn=dot(vc,n);
-  let fn=pen*180000-vn*14000;if(fn<0)fn=0;const vt=[vc[0]-n[0]*vn,vc[1]-n[1]*vn,vc[2]-n[2]*vn],vtl=Math.hypot(vt[0],vt[1],vt[2]),ff=Math.min(fn*.55,vtl*m*.6/dt*.125);
-  const f=[n[0]*fn-(vtl>1e-4?vt[0]/vtl*ff:0),n[1]*fn-(vtl>1e-4?vt[1]/vtl*ff:0),n[2]*fn-(vtl>1e-4?vt[2]/vtl*ff:0)];addF(f,pc);if(vn<-3)c.hit=Math.max(c.hit,-vn)}
- // integrate
- c.v[0]+=F[0]/m*dt;c.v[1]+=F[1]/m*dt;c.v[2]+=F[2]/m*dt;
+  // soft, non-bouncy contact: pushes out and soaks up the hit instead of launching the car
+  let fn=pen*55000+(vn<0?-vn*m*.22/(dt*8):0);fn=Math.min(fn,m*30);const vt=[vc[0]-n[0]*vn,vc[1]-n[1]*vn,vc[2]-n[2]*vn],vtl=Math.hypot(vt[0],vt[1],vt[2]),ff=Math.min(fn*.55,vtl*m*.6/dt*.125);
+  const f=[n[0]*fn-(vtl>1e-4?vt[0]/vtl*ff:0),n[1]*fn-(vtl>1e-4?vt[1]/vtl*ff:0),n[2]*fn-(vtl>1e-4?vt[2]/vtl*ff:0)];addF(f,pc);if(vn<-3){if(-vn>c.hit){c.hit=-vn;c.hp=[cx,cy,cz]}}}
+ // integrate (the ground can never throw the car up faster than about 3 g: no flying off banks)
+ const vy0=c.v[1];c.v[0]+=F[0]/m*dt;c.v[1]+=F[1]/m*dt;c.v[2]+=F[2]/m*dt;if(c.v[1]>vy0+30*dt&&c.v[1]>1.5)c.v[1]=Math.max(vy0+30*dt,1.5);
+ // a car cannot charge up a steep grass bank: it bogs down instead of flying off the top
+ if(offRoad&&!inAir&&gn[1]<.85&&c.v[1]>4)c.v[1]=4;
  const wl=irot(c.q,c.w),tl=irot(c.q,T),Iw=[c.I[0]*wl[0],c.I[1]*wl[1],c.I[2]*wl[2]],gy=cross(wl,Iw),al=[(tl[0]-gy[0])/c.I[0],(tl[1]-gy[1])/c.I[1],(tl[2]-gy[2])/c.I[2]],aw=rot(c.q,al);
  c.w[0]+=aw[0]*dt;c.w[1]+=aw[1]*dt;c.w[2]+=aw[2]*dt;const ad=1-dt*(inAir?.15:.4);c.w[0]*=ad;c.w[1]*=ad;c.w[2]*=ad;
  c.p[0]+=c.v[0]*dt;c.p[1]+=c.v[1]*dt;c.p[2]+=c.v[2]*dt;
  const dq=qmul([c.w[0]*dt*.5,c.w[1]*dt*.5,c.w[2]*dt*.5,0],c.q);c.q=[c.q[0]+dq[0],c.q[1]+dq[1],c.q[2]+dq[2],c.q[3]+dq[3]];const ql=Math.hypot(...c.q);c.q=c.q.map(v=>v/ql);
  // trees and big rocks: round trunks
  const k0=st.tk(c.p[0],c.p[2]);
- for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=st.tcell.get(k0+a*100003+b);if(!L)continue;for(const o of L){const tr=o.rock?o.s*.9:.42*o.s;
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=st.tcell.get(k0+a*100003+b);if(!L)continue;for(const o of L){const tr=o.rock?o.s*.9:TREE_R[o.k]*o.s;if(!tr)continue;
   for(const oz of[-1.45,0,1.45]){const cx=c.p[0]+fw[0]*oz,cz=c.p[2]+fw[2]*oz,dx=cx-o.x,dz=cz-o.z,d=Math.hypot(dx,dz),mn=tr+.92;if(d>=mn||d<1e-3)continue;
-   const nx=dx/d,nz=dz/d,pen=mn-d,vn=c.v[0]*nx+c.v[2]*nz;c.p[0]+=nx*pen;c.p[2]+=nz*pen;if(vn<0){c.v[0]-=nx*vn*1.35;c.v[2]-=nz*vn*1.35;c.v[0]*=.8;c.v[2]*=.8;c.w[1]+=oz*vn*.12*(nx*fw[2]-nz*fw[0]);if(-vn>3){c.hit=Math.max(c.hit,-vn*1.5)}}}}}
- if(c.hit>4){c.hits++;c.dmg=Math.min(100,c.dmg+c.hit*.6)}
+   const nx=dx/d,nz=dz/d,pen=mn-d,vn=c.v[0]*nx+c.v[2]*nz;c.p[0]+=nx*pen;c.p[2]+=nz*pen;if(vn<0){c.v[0]-=nx*vn*1.35;c.v[2]-=nz*vn*1.35;c.v[0]*=.8;c.v[2]*=.8;c.w[1]+=oz*vn*.12*(nx*fw[2]-nz*fw[0]);if(-vn*1.5>c.hit&&-vn>3){c.hit=-vn*1.5;const lp=irot(c.q,[-nx,0,-nz]);c.hp=[Math.max(-.9,Math.min(.9,lp[0]*.9)),.1,Math.max(-2.1,Math.min(2.1,oz+lp[2]*1.2))]}}}}}
+ // damage: where the car was hit (front, rear, left, right) and how hard
+ if(c.hit>4){c.hits++;const k=(c.hit-3.5)*1.7,hp=c.hp||[0,0,2];c.dmg=Math.min(100,c.dmg+k*.42);
+  const zi=Math.abs(hp[2])>1.3?(hp[2]>0?0:1):(hp[0]>0?2:3);c.dz[zi]=Math.min(100,c.dz[zi]+k);c.ev.push({p:hp.slice(),k:c.hit})}
+ c.hp=null;
  c.ii=track(st,c.p[0],c.p[2],c.ii);
  return c}
 

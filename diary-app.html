@@ -812,6 +812,8 @@ body{background:var(--desk)}
 .tauc{margin:6px 0 2px;font:600 13px var(--sans);color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tauc.on{color:var(--accent)}.tauc .btn{min-height:30px;padding:2px 10px;font-size:12px}
 .scp .ssv{flex-basis:100%;width:auto;height:auto;box-shadow:none;margin-top:6px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line,#ccc);background:var(--paper);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .sechid{display:none!important}
+.tshb{display:none}.textblk.tphb .cvt{display:none!important}.textblk.tphb{display:flex;align-items:center;gap:8px}.textblk.tphb textarea{flex:1;min-width:0}
+.textblk.tphb .tshb:not([hidden]){display:inline-flex;align-items:center;order:2;flex:none;height:32px;padding:0 12px;border:0;border-radius:16px;background:#25d366;color:#fff;font:700 13px var(--sans);cursor:pointer;box-shadow:0 2px 6px rgba(37,211,102,.35)}
 #dueBox{margin:0 0 10px;padding:6px 0 8px;border-bottom:2px dashed var(--line)}
 #dueBox .dbh{font:700 13px var(--sans);color:var(--accent);letter-spacing:.02em;margin:2px 0 6px}
 #dueBox .dsec{--sa:var(--accent);font:700 15px var(--sans);text-transform:uppercase;letter-spacing:.03em;color:var(--sa);background:color-mix(in srgb,var(--sa) 13%,var(--paper));border:1.5px solid color-mix(in srgb,var(--sa) 45%,transparent);border-left:6px solid var(--sa);border-radius:12px;padding:6px 12px;margin:8px 0 4px}
@@ -1032,7 +1034,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-14.8';
+const APP_VER = '2026-12-14.9';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1267,8 +1269,40 @@ function addOcc(p, r, d) {
 }
 /* repeats made before the template / section / main task was remembered: find it from the page the repeat
    started on, then move today's and later copies (not done) under that heading, section and main task */
+function secAt(a, i) { for (let k = i - 1; k >= 0; k--) { const x = a[k]; if (x.type === 'section') return x; if (x.type === 'task' && x.ns && !x.lv) return null; } return null; }
+/* undo the copy made on the day a template was added (14 Dec 2026 version): repeats moved under a "📌 main task" line although
+   the real main task is on the same page in a section of the same name -> put them back as its sub-tasks, drop the empty copy */
+function ctxRepair(p) {
+  const a = p.blocks; if (!a.some(x => x.tpp)) return false; let ch = false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]; if (!(x.type === 'text' && x.tpp)) continue;
+    const name = x.text.replace(/^📌 /, '').trim(), sx = secAt(a, i), st = sx ? sx.text.trim() : '';
+    const real = a.find((y, k) => y.type === 'task' && !y.lv && y.text.trim() === name && ((secAt(a, k) || {}).text || '').trim() === st && secAt(a, k) !== sx);
+    if (!real) continue;
+    let j = i + 1; const mv = []; while (j < a.length && a[j].type === 'task' && a[j].rid && !a[j].lv) { mv.push(a[j]); j++; }
+    a.splice(i, 1 + mv.length);
+    const pi = a.indexOf(real); let k = pi + 1; while (k < a.length && a[k].type === 'task' && (a[k].lv || 0) > 0) k++;
+    mv.forEach(m => { m.lv = 1; }); a.splice(k, 0, ...mv); ch = true; i = -1;
+  }
+  /* a "📋" heading with only empty sections under it is a left-over copy: move the heading to the real section instead */
+  for (let h = 0; h < a.length; h++) {
+    if (!(a[h].type === 'text' && a[h].tph)) continue;
+    let e = h + 1; while (e < a.length && !(a[e].type === 'text' && a[e].tph)) e++;
+    const reg = a.slice(h + 1, e), body = reg.filter(y => !(y.type === 'section' || (y.type === 'text' && !y.text.trim())));
+    if (body.length || !reg.some(y => y.type === 'section')) continue;
+    const hd = a[h], fs = reg.find(y => y.type === 'section'), drop = new Set([hd.id].concat(reg.filter(y => y.type === 'section').map(y => y.id)));
+    for (let k = a.length - 1; k >= 0; k--) if (drop.has(a[k].id)) a.splice(k, 1);
+    const tgt = a.findIndex(y => y.type === 'section' && y.text.trim() === fs.text.trim());
+    if (tgt >= 0 && !(tgt > 0 && a[tgt - 1].tph)) a.splice(tgt, 0, hd);
+    if (!a.length || a[a.length - 1].type !== 'text' || a[a.length - 1].text.trim()) a.push({ id: uid(), type: 'text', text: '' });
+    ch = true; h = -1;
+  }
+  if (ch) fixLv(a);
+  return ch;
+}
 function ctxBackfill() {
   const today = todayISO(); let rch = false; const touched = new Set();
+  pages.forEach(p => { if (ctxRepair(p)) touched.add(p); });
   rules.forEach(r => {
     if (r.ctx || !r.active) return;
     let src = null; pages.forEach(p => { const b = p.blocks.find(x => x.rid === r.id); if (b && (!src || p.date < src.p.date)) src = { p, b }; });
@@ -1286,10 +1320,11 @@ function ctxBackfill() {
     if (p.date < today) return;
     p.blocks.filter(b => b.type === 'task' && b.rid && !b.done && b.occ === p.date).forEach(b => {
       const r = rules.get(b.rid); if (!r || !r.ctx) return;
-      const i = p.blocks.indexOf(b); let head = null, sec = null;
-      for (let k = i - 1; k >= 0; k--) { const x = p.blocks[k]; if (!sec && x.type === 'section') sec = x; if (x.type === 'text' && x.tph) { head = x; break; } }
-      const okHead = r.ctx.tid ? head && head.tph === r.ctx.tid : true, okSec = !r.ctx.sec || (sec && sec.text.trim() === r.ctx.sec);
-      if (okHead && okSec) return;
+      const i = p.blocks.indexOf(b), sec = secAt(p.blocks, i);
+      let par = b.lv ? subMaps(p.blocks).parentOf.get(b.id) : null;
+      if (!par) { let k = i - 1; while (k >= 0 && p.blocks[k].type === 'task' && p.blocks[k].rid && !p.blocks[k].lv) k--; if (k >= 0 && p.blocks[k].type === 'text' && p.blocks[k].tpp) par = p.blocks[k]; }
+      const okSec = !r.ctx.sec || (sec && sec.text.trim() === r.ctx.sec), okPar = !r.ctx.par || (par && par.text.replace(/^📌 /, '').trim() === r.ctx.par);
+      if (okSec && okPar) return;
       p.blocks.splice(i, 1); delete b.lv; ctxPlace(p.blocks, r.ctx, b); fixLv(p.blocks); touched.add(p);
     });
   });
@@ -1665,7 +1700,7 @@ function makeBlockEl(b) {
       '<button class="ic" type="button" data-act="del" aria-label="Remove section heading" title="Remove heading">✕</button>';
   } else {
     el.className = 'blk textblk';
-    el.innerHTML = '<button class="cvt" type="button" data-act="totask" aria-label="Make this line a task" title="Make this a task"></button><textarea class="tx" rows="1" data-x="1" aria-label="Diary text"></textarea><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button>';
+    el.innerHTML = '<button class="cvt" type="button" data-act="totask" aria-label="Make this line a task" title="Make this a task"></button><button class="tshb" type="button" data-act="tplshare" hidden aria-label="Share these template tasks on WhatsApp" title="Share on WhatsApp">🟢 Share</button><textarea class="tx" rows="1" data-x="1" aria-label="Diary text"></textarea><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button>';
   }
   return el;
 }
@@ -1673,7 +1708,7 @@ function syncBlockEl(el, b) {
   const ta = el.querySelector('textarea');
   if (ta.value !== b.text) ta.value = b.text;
   applyFmt(el, b);
-  if (b.type === 'text') el.classList.toggle('has', !!(b.text || '').trim());
+  if (b.type === 'text') { el.classList.toggle('has', !!(b.text || '').trim()); const sh = el.querySelector('.tshb'); if (sh) sh.hidden = !b.tph; el.classList.toggle('tphb', !!b.tph); }
   if (b.type === 'section') { if (SECC[b.sc]) el.style.setProperty('--sa', SECC[b.sc]); else el.style.removeProperty('--sa'); el.classList.toggle('col', !!b.col);
     if (b.sp) el.style.setProperty('--sp', b.sp + '%'); else el.style.removeProperty('--sp'); el.classList.toggle('solid', (b.sp || 0) >= 55); }
   if (b.type !== 'task') return;
@@ -2725,6 +2760,7 @@ els.sheet.addEventListener('click', e => {
   else if (a === 'sectog') secToggle(id);
   else if (a === 'seccol') secColour(id);
   else if (a === 'nosec') secOut(id);
+  else if (a === 'tplshare') tplShare(id);
   else if (a === 'kfold') { const bb = getBlock(id); if (bb && progOf.has(id)) { begin(); if (bb.fold) delete bb.fold; else bb.fold = true; commit(); syncBlockEl(row, bb); secApply(); } }
 });
 els.sheet.addEventListener('input', e => {
@@ -3253,6 +3289,19 @@ function secOut(id) {
   if (!b.ns && !sec) { toast('This task is not under a section.'); return; }
   begin(); if (b.ns) delete b.ns; else b.ns = true; commit(); renderBlocks(false);
   toast(b.ns ? `Moved out of "${(sec.text || 'section').trim().slice(0, 30)}". Tasks below it are outside too.` : 'Back in the section above.');
+}
+/* share the tasks of one template on this page (its heading down to the next template heading) on WhatsApp */
+function tplShare(id) {
+  const a = cur.blocks, h = a.findIndex(x => x.id === id); if (h < 0) return;
+  const L = ['*' + a[h].text.trim() + '*', '📅 ' + dayShort(cur.date)];
+  for (let k = h + 1; k < a.length; k++) { const x = a[k]; if (x.type === 'text' && x.tph) break; const t = (x.text || '').trim(); if (!t) continue;
+    if (x.type === 'section') L.push('', '*' + t.toUpperCase() + '*');
+    else if (x.type === 'text') L.push(x.tpp ? '*' + t + '*' : t);
+    else L.push('   '.repeat(x.lv || 0) + (x.done ? '✅ ' : '☐ ') + t + (x.who ? ' 👤 ' + x.who.trim() : '') + (x.pc && !x.done ? ' (' + x.pc + '%)' : '')); }
+  L.push('', '— My Diary');
+  const msg = L.join('\n');
+  if (msg.length > 3000) { copyText(msg, 'Long list copied. Open WhatsApp and paste it.'); return; }
+  openOut('https://wa.me/?text=' + encodeURIComponent(msg));
 }
 /* the section a task is under (null if none or after an Out Of Section task) */
 function secBlockOf(id) {

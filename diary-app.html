@@ -801,6 +801,16 @@ body{background:var(--desk)}
 .task.sub .topts [data-act="nosec"]{display:none}
 .scp .ssv{flex-basis:100%;width:auto;height:auto;box-shadow:none;margin-top:6px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line,#ccc);background:var(--paper);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .sechid{display:none!important}
+#dueBox{margin:0 0 10px;padding:6px 0 8px;border-bottom:2px dashed var(--line)}
+#dueBox .dbh{font:700 13px var(--sans);color:var(--accent);letter-spacing:.02em;margin:2px 0 6px}
+#dueBox .dsec{--sa:var(--accent);font:700 15px var(--sans);text-transform:uppercase;letter-spacing:.03em;color:var(--sa);background:color-mix(in srgb,var(--sa) 13%,var(--paper));border:1.5px solid color-mix(in srgb,var(--sa) 45%,transparent);border-left:6px solid var(--sa);border-radius:12px;padding:6px 12px;margin:8px 0 4px}
+:root[data-theme="dark"] #dueBox .dsec{color:color-mix(in srgb,var(--sa) 55%,#fff)}
+#dueBox .dpar{font:600 14px var(--sans);color:var(--muted);margin:6px 0 2px 4px;word-break:break-word}#dueBox .dpar.pd{text-decoration:line-through}
+#dueBox .drow{display:flex;align-items:flex-start;gap:8px;padding:4px 0}#dueBox .drow.sub{margin-left:26px}
+#dueBox .dcb{flex:none;width:30px;height:30px;border:0;background:transparent;font-size:24px;line-height:28px;color:var(--ink);cursor:pointer;padding:0}
+#dueBox .dtx{flex:1;min-width:0;padding-top:4px}#dueBox .dtx span{display:block;color:var(--ink);word-break:break-word}#dueBox .dtx small{color:var(--muted);font:12px var(--sans)}
+#dueBox .drow.done .dtx span{text-decoration:line-through;color:var(--muted)}
+#dueBox .ic{flex:none}
 .kfd{display:none;flex:none;align-self:flex-start;margin:4px 2px 0 4px;height:26px;min-width:26px;padding:0 6px;border:0;border-radius:13px;background:var(--btn);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);font:700 13px/26px var(--sans);white-space:nowrap;cursor:pointer}
 .task.haskids .kfd{display:inline-block}
 .kfd.on{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -926,6 +936,7 @@ body{background:var(--desk)}
       <div class="dayprog" id="dayProg" hidden aria-live="polite"><div class="dpr"><i></i><b></b></div><div class="dpt"><span class="dpl"></span><span class="dpbar"><i></i></span></div></div>
     </div>
     <div class="sbody" id="body">
+      <div id="dueBox" hidden aria-label="Tasks due on this day"></div>
       <div id="blocks"></div>
       <section id="completed" hidden>
         <h3 data-x="1">✅ Completed</h3>
@@ -1010,7 +1021,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-14.2';
+const APP_VER = '2026-12-14.3';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -3337,9 +3348,42 @@ function doneCard(list, date) {
     <div class="cact"><button class="ic" type="button" data-c="open" aria-label="Open that day's page" title="Open page">↗</button></div></div>`).join('');
   return `<div class="carrycard carrydone"><div class="carryhead"><b>✅ Completed ${lab} (${list.length})</b><button class="btn" type="button" data-c="toggledone">${carryDoneOpen ? 'Hide' : 'Show'}</button></div>${carryDoneOpen ? `<div class="carrylist">${rows}</div>` : ''}</div>`;
 }
+/* tasks from earlier pages whose due date is this day: shown in the writing area of the due day
+   (with their section heading and main task), not in "Pending from earlier"; one tick for both pages */
+function dueOn(date) {
+  const out = [];
+  pages.forEach(p => { if (p.date >= date || (cur && p.id === cur.id)) return; const pp = (cur && p.id === cur.id) ? cur : p;
+    pp.blocks.forEach(b => { if (b.type === 'task' && b.due === date && b.text.trim() && (!b.done || (b.doneAt && isoOf(new Date(b.doneAt)) >= date))) out.push({ p: pp, b }); }); });
+  return out.sort((x, y) => (x.p.date < y.p.date ? -1 : x.p.date > y.p.date ? 1 : x.p.blocks.indexOf(x.b) - y.p.blocks.indexOf(y.b)));
+}
+function renderDue() {
+  const box = $('#dueBox'); if (!box) return;
+  const list = cur ? dueOn(cur.date) : [];
+  if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+  let h = `<div class="dbh">📅 Due ${cur.date === todayISO() ? 'Today' : 'On This Day'} (${list.length})</div>`, lastSec = null, lastPar = null, lastP = null;
+  list.forEach(({ p, b }) => {
+    let sb = null; for (const x of p.blocks) { if (x.id === b.id) break; if (x.type === 'section') sb = x; else if (x.type === 'task' && x.ns && !x.lv) sb = null; }
+    const par = b.lv ? subMapsCached(p).parentOf.get(b.id) : null;
+    if (p !== lastP || sb !== lastSec) { lastP = p; lastSec = sb; lastPar = null;
+      if (sb && sb.text.trim()) h += `<div class="dsec" style="--sa:${SECC[sb.sc] || 'var(--accent)'}">${esc(sb.text.trim())}</div>`; }
+    if (par && par !== lastPar && par.text.trim()) { lastPar = par; h += `<div class="dpar${par.done ? ' pd' : ''}">📌 ${esc(par.text.trim())}</div>`; }
+    if (!par) lastPar = null;
+    h += `<div class="drow${b.done ? ' done' : ''}${par ? ' sub' : ''}" data-p="${p.id}" data-b="${b.id}"><button class="dcb" type="button" data-du="done" role="checkbox" aria-checked="${!!b.done}" aria-label="${b.done ? 'Mark as not done' : 'Mark as done'}">${b.done ? '☑' : '☐'}</button>`
+      + `<div class="dtx"><span>${esc(b.text.trim())}</span><small>Written on ${esc(dayShort(p.date))}${b.who ? ' · 👤 ' + esc(b.who) : ''}</small></div><button class="ic" type="button" data-du="open" aria-label="Open the page it was written on" title="Open that page">↗</button></div>`;
+  });
+  box.innerHTML = h; box.hidden = false;
+}
+$('#dueBox').addEventListener('click', e => {
+  const btn = e.target.closest('[data-du]'); if (!btn) return; e.stopPropagation();
+  const row = btn.closest('.drow'), pid = row.dataset.p, bid = row.dataset.b, p = pages.get(pid), b = p && p.blocks.find(x => x.id === bid); if (!b) return;
+  if (btn.dataset.du === 'open') { gotoPage(pid, bid); return; }
+  const v = !b.done; setTaskDone(pid, bid, v); renderCarry();
+  toast(v ? 'Marked completed' : 'Marked not done', 'Undo', () => { setTaskDone(pid, bid, !v); renderCarry(); });
+});
 function renderCarry() {
+  renderDue();
   if (!cur) { carry.hidden = true; return; }   // shown on every day; on a past day it lists what was still pending on that day
-  const all = pendingEarlier(cur.date);
+  const all = pendingEarlier(cur.date).filter(x => x.b.due !== cur.date);
   const isRep = x => x.b.rid && rules.get(x.b.rid);
   const one = all.filter(x => !isRep(x)), rep = all.filter(isRep);      // repeats are shown apart, once per task
   const vis = one.filter(x => !x.b.hid), hid = one.filter(x => x.b.hid);

@@ -6,7 +6,8 @@ const ROUTES=[
  {id:'mawlai',name:'Laitumkhrah To Mawlai',a:[25.5695,91.8960],b:[25.5935,91.8805]}];
 const log=[];const say=m=>{console.log(m);log.push(m)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function J(url,opt,tries=4){for(let t=0;t<tries;t++){try{const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));return await r.json()}catch(e){say('retry '+t+' '+url.slice(0,80)+' '+e.message);await sleep(4000*(t+1))}}throw new Error('failed '+url.slice(0,100))}
+const UA={'User-Agent':'ourworldhive-rally3d/1.0 (+https://ourworldhive.com)'};
+async function J(url,opt,tries=4){for(let t=0;t<tries;t++){try{opt=Object.assign({},opt||{});opt.headers=Object.assign({},UA,opt.headers||{});const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));return await r.json()}catch(e){say('retry '+t+' '+url.slice(0,80)+' '+e.message);await sleep(4000*(t+1))}}throw new Error('failed '+url.slice(0,100))}
 const out={v:1,made:new Date().toISOString(),routes:[]};
 process.on('unhandledRejection',e=>{say('ERROR '+(e&&e.stack||e));fs.mkdirSync('data',{recursive:true});fs.writeFileSync('data/rally-shillong.log',log.join('\n'));process.exit(1)});
 try{
@@ -44,7 +45,9 @@ const ar=(r)=>line.map(L=>'(around:'+r+','+L.map(p=>p[0].toFixed(5)+','+p[1].toF
 const sel=[];for(const A of ar(220)){sel.push('way["building"]'+A+';');sel.push('way["highway"~"^(primary|secondary|tertiary|unclassified|residential|service|trunk|living_street|track)$"]'+A+';')}
 for(const A of ar(400)){sel.push('way["natural"="water"]'+A+';');sel.push('way["landuse"~"^(forest|grass|meadow|recreation_ground)$"]'+A+';');sel.push('way["leisure"~"^(park|pitch|golf_course)$"]'+A+';')}
 const q='[out:json][timeout:180][maxsize:200000000];('+sel.join('')+');out geom qt;';
-let os=null;for(const host of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{os=await J(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},2);say('overpass from '+host+': '+(os.elements||[]).length+' elements '+(os.remark||''));if((os.elements||[]).length)break}catch(e){say('overpass failed '+host)}}
+// quick test that the server answers at all
+try{const t=await J('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent('[out:json];way["building"](25.570,91.880,25.575,91.888);out count;')},2);say('test count: '+JSON.stringify(t.elements&&t.elements[0]&&t.elements[0].tags))}catch(e){say('test failed '+e.message)}
+let os=null;for(const host of['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{os=await J(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},2);say('overpass from '+host+': '+(os.elements||[]).length+' elements '+(os.remark||''));if((os.elements||[]).length)break}catch(e){say('overpass failed '+host)}}
 const B=[],S=[],A=[];
 if(os)for(const el of os.elements||[]){const g=(el.geometry||[]).map(p=>[r5(p.lat),r5(p.lon)]);if(g.length<2)continue;const t=el.tags||{};
  if(t.building){const lv=parseFloat(t['building:levels'])||0,hh=parseFloat(t.height)||0;B.push({k:t.building,l:lv,h:hh,n:t.name||t.shop||t.amenity||'',r:t['roof:shape']||'',c:t['building:colour']||'',g})}

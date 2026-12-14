@@ -20,10 +20,15 @@ export const STAGES=[
 export const TREE_R=[.42,.45,.36,.85,.4,.28,.32,0];
 
 export function buildStage(S){
- const N=makeNoise(S.seed),R=rng(S.seed*7+3),STEP=2,HW=4.2;
- const base=(x,z)=>S.hills*N.fbm(x/430,z/430,4)+S.hills*.28*N.fbm(x/110+7,z/110,3)+x*.02;
+ const N=makeNoise(S.seed),R=rng(S.seed*7+3),STEP=2,HW=S.hw||4.2;
+ // the land: real heights for real places, otherwise smooth noise hills
+ const base=S.base||((x,z)=>S.hills*N.fbm(x/430,z/430,4)+S.hills*.18*N.fbm(x/110+7,z/110,3)+x*.02);
  // road centre line: smooth curvature made from a few sine waves; try seeds until it does not cross itself
  let P=null;
+ // a real road: points every 2 m along the given line
+ if(S.route){const L0=S.route,out=[L0[0].slice()];let need=STEP;for(let i=1;i<L0.length;i++){const a=L0[i-1],b=L0[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);let pos=0;while(d-pos>=need){pos+=need;const f=pos/d;out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);need=STEP}need-=d-pos}
+  // smooth sharp kinks from the map data a little
+  for(let pass=0;pass<3;pass++)for(let i=1;i<out.length-1;i++){out[i][0]=(out[i-1][0]+out[i][0]*2+out[i+1][0])/4;out[i][1]=(out[i-1][1]+out[i][1]*2+out[i+1][1])/4}P=out}
  for(let tr=0;tr<300&&!P;tr++){const cf=S.curv*Math.max(.55,1-tr/300),a=R()*6.28,b=R()*6.28,c=R()*6.28,k1=(.014+R()*.006)*cf,k2=(.009+R()*.006)*cf,k3=.005*cf,w1=80+R()*40,w2=32+R()*14,w3=15+R()*5;
   const pts=[];let x=0,z=0,hd=R()*6.28;const n=Math.round(S.len/STEP);
   for(let i=0;i<=n;i++){const s=i*STEP;pts.push([x,z]);const k=k1*Math.sin(s/w1+a)+k2*Math.sin(s/w2+b)+k3*Math.sin(s/w3+c);hd+=Math.max(-.045,Math.min(.045,k))*STEP*(s<40?0:1);x+=Math.sin(hd)*STEP;z+=Math.cos(hd)*STEP}
@@ -39,22 +44,22 @@ export function buildStage(S){
  // road height: the land under it, smoothed, and never steeper than 11 %
  for(let i=0;i<n;i++)Y[i]=base(X[i],Z[i]);
  for(let pass=0;pass<4;pass++){const q=Y.slice();const W=18;for(let i=0;i<n;i++){let s=0,c=0;for(let k=-W;k<=W;k++){const j=i+k;if(j>=0&&j<n){s+=q[j];c++}}Y[i]=s/c}}
- for(let it=0;it<3;it++){for(let i=1;i<n;i++)Y[i]=Math.max(Y[i-1]-.11*STEP,Math.min(Y[i-1]+.11*STEP,Y[i]));for(let i=n-2;i>=0;i--)Y[i]=Math.max(Y[i+1]-.11*STEP,Math.min(Y[i+1]+.11*STEP,Y[i]))}
+ for(let it=0;it<3;it++){const gr=(S.grade||.11)*STEP;for(let i=1;i<n;i++)Y[i]=Math.max(Y[i-1]-gr,Math.min(Y[i-1]+gr,Y[i]));for(let i=n-2;i>=0;i--)Y[i]=Math.max(Y[i+1]-gr,Math.min(Y[i+1]+gr,Y[i]))}
  // small crests for jumps on the hilly stages
- if(S.hills>50)for(let c=0;c<5;c++){const ci=Math.floor(n*(.15+.17*c)),hgt=.9+R()*.6;for(let k=-14;k<=14;k++){const j=ci+k;if(j>0&&j<n)Y[j]+=hgt*Math.cos(k/14*Math.PI/2)**2}}
+ if(S.hills>50&&!S.route)for(let c=0;c<5;c++){const ci=Math.floor(n*(.15+.17*c)),hgt=.9+R()*.6;for(let k=-14;k<=14;k++){const j=ci+k;if(j>0&&j<n)Y[j]+=hgt*Math.cos(k/14*Math.PI/2)**2}}
  // heightfield grid, 2 m cells, over the road area plus a wide margin
  let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;for(let i=0;i<n;i++){mnx=Math.min(mnx,X[i]);mxx=Math.max(mxx,X[i]);mnz=Math.min(mnz,Z[i]);mxz=Math.max(mxz,Z[i])}
- const M=230,C=2,x0=Math.floor((mnx-M)/64)*64,z0=Math.floor((mnz-M)/64)*64,GW=Math.ceil((mxx+M-x0)/64)*32+1,GH=Math.ceil((mxz+M-z0)/64)*32+1;
- const H=new Float32Array(GW*GH),D=new Float32Array(GW*GH).fill(999),RY=new Float32Array(GW*GH),RI=new Int32Array(GW*GH).fill(-1);
+ const M=S.route?170:230,C=2,x0=Math.floor((mnx-M)/64)*64,z0=Math.floor((mnz-M)/64)*64,GW=Math.ceil((mxx+M-x0)/64)*32+1,GH=Math.ceil((mxz+M-z0)/64)*32+1;
+ const H=new Float32Array(GW*GH),D=new Float32Array(GW*GH).fill(999);let RY=new Float32Array(GW*GH);
  // distance to the road and road height at the nearest point (stamped from every road point)
  const RAD=70,rc=Math.ceil(RAD/C);
  for(let i=0;i<n;i++){const gx=Math.round((X[i]-x0)/C),gz=Math.round((Z[i]-z0)/C);
   for(let v=-rc;v<=rc;v++){const zz=gz+v;if(zz<0||zz>=GH)continue;for(let u=-rc;u<=rc;u++){const xx=gx+u;if(xx<0||xx>=GW)continue;const k=zz*GW+xx,px=x0+xx*C,pz=z0+zz*C;
    // distance to the segment i..i+1 (smoother than to the point)
    const j=Math.min(n-1,i+1);let sx=X[j]-X[i],sz=Z[j]-Z[i],l2=sx*sx+sz*sz||1,t=Math.max(0,Math.min(1,((px-X[i])*sx+(pz-Z[i])*sz)/l2)),dx=px-(X[i]+sx*t),dz=pz-(Z[i]+sz*t),d=Math.hypot(dx,dz);
-   if(d<D[k]){D[k]=d;RY[k]=Y[i]+(Y[j]-Y[i])*t;RI[k]=i}}}}
+   if(d<D[k]){D[k]=d;RY[k]=Y[i]+(Y[j]-Y[i])*t}}}}
  for(let zz=0;zz<GH;zz++)for(let xx=0;xx<GW;xx++){const k=zz*GW+xx,px=x0+xx*C,pz=z0+zz*C,hb=base(px,pz),d=D[k];
-  if(d>=RAD){H[k]=hb;continue}const ry=RY[k],dh=hb-ry,wid=Math.min(46,Math.max(dh>0?4:7,Math.abs(dh)*(dh>0?.75:1.5))),w=sstep(HW+1.2,HW+1.2+wid,d);
+  if(d>=RAD){H[k]=hb;continue}const ry=RY[k],dh=hb-ry,wid=Math.min(46,Math.max(dh>0?5:7,Math.abs(dh)*(dh>0?1.05:1.5))),w=sstep(HW+1.2,HW+1.2+wid,d);
   // a shallow ditch beside the road
   const ditch=d>HW+.8&&d<HW+4.4?-.2*Math.sin((d-HW-.8)/3.6*Math.PI):0;
   H[k]=ry+dh*w+ditch*(1-w)}
@@ -74,13 +79,16 @@ export function buildStage(S){
  const trees=[],rocks=[],tcell=new Map(),tk=(x,z)=>Math.floor(x/8)*100003+Math.floor(z/8);
  const addT=(o)=>{const k=tk(o.x,o.z);if(!tcell.has(k))tcell.set(k,[]);tcell.get(k).push(o)};
  for(let zz=1;zz<GH-1;zz+=3)for(let xx=1;xx<GW-1;xx+=3){const px=x0+xx*C+(R()-.5)*5,pz=z0+zz*C+(R()-.5)*5,d=dAt(px,pz);if(d<HW+4.5)continue;
-  const forest=N.fbm(px/160+31,pz/160,3),near=d<40?1:.55,nn=nAt(px,pz),hy=hAt(px,pz);if(nn[1]<.8||(WL!=null&&hy<WL+.8))continue;
+  const forest=N.fbm(px/160+31,pz/160,3),near=d<40?1:.55,nn=nAt(px,pz),hy=hAt(px,pz);if(nn[1]<.8||(WL!=null&&hy<WL+.8)||(S.route&&d>900&&R()<.8)||(S.mask&&S.mask(px,pz)))continue;
   if(R()<(forest>-.05?(S.forest||.62):.1)*near){let u=R()*mixT,k=0;while(k<mix.length-1&&u>mix[k]){u-=mix[k];k++}const t={x:px,z:pz,y:hy,s:.8+R()*.75,k,r:R()*6.28,c:R()};trees.push(t);if(d<60)addT(t)}
   else if(d<26&&R()<.16){trees.push({x:px,z:pz,y:hy,s:.6+R()*.8,k:7,r:R()*6.28,c:R()})}
   else if(d<16&&R()<.05){const o={x:px,z:pz,y:hAt(px,pz),s:.5+R()*1.1,r:R()*6.28,rock:1};rocks.push(o);if(o.s>.8)addT(o)}}
  // checkpoints
  const cps=[];for(let k=1;k<=8;k++)cps.push(L*k/9);
- return{WL,base,S,n,STEP,HW,X,Y,Z,DX,DZ,L,x0,z0,C,GW,GH,H,D,hAt,nAt,dAt,trees,rocks,tcell,tk,cps,noise:N}}
+ // walls (buildings): straight segments the car can hit
+ const wcell=new Map(),wk=(x,z)=>Math.floor(x/10)*100003+Math.floor(z/10);
+ function addWall(ax,az,bx,bz){const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/5)),seen=new Set(),w=[ax,az,bx,bz];for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n,k=wk(x,z);if(seen.has(k))continue;seen.add(k);if(!wcell.has(k))wcell.set(k,[]);wcell.get(k).push(w)}}
+ return{wcell,wk,addWall,WL,base,S,n,STEP,HW,X,Y,Z,DX,DZ,L,x0,z0,C,GW,GH,H,D,hAt,nAt,dAt,trees,rocks,tcell,tk,cps,noise:N}}
 
 /* nearest road index near a guess (walk along the road) */
 export function track(st,x,z,i0){let b=i0|0,bd=1e9;const a=Math.max(0,b-40),e=Math.min(st.n-1,b+60);for(let i=a;i<=e;i++){const d=(st.X[i]-x)**2+(st.Z[i]-z)**2;if(d<bd){bd=d;b=i}}return b}
@@ -138,7 +146,7 @@ export function stepCar(c,st,dt,inp){
   // wheel direction on the ground
   const a=front?steer:0,f0=[fw[0]*Math.cos(a)+rt[0]*Math.sin(a),fw[1]*Math.cos(a)+rt[1]*Math.sin(a),fw[2]*Math.cos(a)+rt[2]*Math.sin(a)],fn=dot(f0,n),wf=nrm([f0[0]-n[0]*fn,f0[1]-n[1]*fn,f0[2]-n[2]*fn]),ws=cross(wf,n);
   const r=[cp[0]-c.p[0],cp[1]-c.p[1],cp[2]-c.p[2]],wr=cross(c.w,r),vc=[c.v[0]+wr[0],c.v[1]+wr[1],c.v[2]+wr[2]],vl=dot(vc,wf),vs=dot(vc,ws);
-  const road=st.dAt(cp[0],cp[2])<st.HW+.4;c.surf[i]=road?1:0;const steep=n[1]<.78?Math.max(.18,(n[1]-.5)/.28):1,mu=(road?1.12:.84)*wet*(front?1:.94)*steep,Fz=Math.min(Fs,11000),cap=mu*Fz;
+  const road=st.dAt(cp[0],cp[2])<st.HW+.4;c.surf[i]=road?1:0;const steep=n[1]<.78?Math.max(.18,(n[1]-.5)/.28):1,mu=(road?(st.S.mu||1.12):.84)*wet*(front?1:.94)*steep,Fz=Math.min(Fs,11000),cap=mu*Fz;
   // forward force: engine (35 % front, 65 % rear), brakes, handbrake locks the rear
   let Fx=Fdrive*(front?.45:.55);
   if(c.brk){const bf=(front?8200:5200);Fx-=Math.sign(vl)*Math.min(bf,Math.abs(vl)*m*.25/dt)}
@@ -187,6 +195,10 @@ export function stepCar(c,st,dt,inp){
   for(const oz of[-1.45,0,1.45]){const cx=c.p[0]+fw[0]*oz,cz=c.p[2]+fw[2]*oz,dx=cx-o.x,dz=cz-o.z,d=Math.hypot(dx,dz),mn=tr+.92;if(d>=mn||d<1e-3)continue;
    const nx=dx/d,nz=dz/d,pen=mn-d,vn=c.v[0]*nx+c.v[2]*nz;c.p[0]+=nx*pen;c.p[2]+=nz*pen;if(vn<0){c.v[0]-=nx*vn*1.35;c.v[2]-=nz*vn*1.35;c.v[0]*=.8;c.v[2]*=.8;c.w[1]+=oz*vn*.12*(nx*fw[2]-nz*fw[0]);if(-vn*1.5>c.hit&&-vn>3){c.hit=-vn*1.5;const lp=irot(c.q,[-nx,0,-nz]);c.hp=[Math.max(-.9,Math.min(.9,lp[0]*.9)),.1,Math.max(-2.1,Math.min(2.1,oz+lp[2]*1.2))]}}}}}
  // damage: where the car was hit (front, rear, left, right) and how hard
+ // walls of buildings
+ if(st.wcell.size){const seen=new Set();for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=st.wcell.get(st.wk(c.p[0]+a*10,c.p[2]+b*10));if(!L)continue;for(const w of L){if(seen.has(w))continue;seen.add(w);
+  for(const oz of[-1.5,0,1.5]){const cx=c.p[0]+fw[0]*oz,cz=c.p[2]+fw[2]*oz,ex=w[2]-w[0],ez=w[3]-w[1],l2=ex*ex+ez*ez||1,t=Math.max(0,Math.min(1,((cx-w[0])*ex+(cz-w[1])*ez)/l2)),px=w[0]+ex*t,pz=w[1]+ez*t,dx=cx-px,dz=cz-pz,d=Math.hypot(dx,dz);if(d>=.95||d<1e-4)continue;
+   const nx=dx/d,nz=dz/d,pen=.95-d,vn=c.v[0]*nx+c.v[2]*nz;c.p[0]+=nx*pen;c.p[2]+=nz*pen;if(vn<0){c.v[0]-=nx*vn*1.3;c.v[2]-=nz*vn*1.3;c.v[0]*=.82;c.v[2]*=.82;c.w[1]+=oz*vn*.1*(nx*fw[2]-nz*fw[0]);if(-vn>3&&-vn*1.4>c.hit){c.hit=-vn*1.4;const lp=irot(c.q,[-nx,0,-nz]);c.hp=[Math.max(-.9,Math.min(.9,lp[0]*.9)),.1,Math.max(-2.1,Math.min(2.1,oz+lp[2]*1.2))]}}}}}}
  if(c.hit>4){c.hits++;const k=(c.hit-3.5)*1.7,hp=c.hp||[0,0,2];c.dmg=Math.min(100,c.dmg+k*.42);
   const zi=Math.abs(hp[2])>1.3?(hp[2]>0?0:1):(hp[0]>0?2:3);c.dz[zi]=Math.min(100,c.dz[zi]+k);c.ev.push({p:hp.slice(),k:c.hit})}
  c.hp=null;

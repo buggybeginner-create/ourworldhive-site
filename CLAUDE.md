@@ -16,6 +16,8 @@
 - **Road Racer (road-racer.html):** change `const RR_VER='…'` on EVERY edit (e.g. `2026-12-06.5`), same "Update Available" pill.
 - **Rally 3D (rally.html + rally-core.js):** change `const RL_VER='…'` on EVERY edit, and the `?v=` on the rally-core.js import to the same value, same "Update Available" pill.
   rally-core.js holds the stage builder and the car physics (no graphics); test it in node before touching the page.
+  rally-city.js turns data/rally-shillong.json (real Shillong roads, heights, buildings, streets) into the two REAL MAP stages; keep its rally-core import `?v=` the same too.
+  To refresh that map data: push tools/shillong-data.mjs to the `data-shillong` branch; .github/workflows/shillong-data.yml downloads it there (OSRM, AWS terrain tiles, Overpass).
 - **CalcPad (calcpad.html):** change `var CP_VER='…'` on EVERY edit (e.g. `2026-12-07.6`) and the "Version …" text in More, same "Update Available" pill.
 - **What's New notes (all apps):** every Update pill/card shows the newest lines for its page from `updates.json`
   (`{"page.html":[{"d":"YYYY-MM-DD","t":"few words"},…]}`, newest first, keep 3–5 per page). Add a line there with EVERY app update.

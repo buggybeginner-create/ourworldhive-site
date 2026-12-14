@@ -15,6 +15,8 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.app.KeyguardManager;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import org.json.JSONObject;
@@ -48,6 +50,7 @@ public class AlarmActivity extends Activity {
         id = in.getStringExtra("id");
         JSONObject o = id == null ? null : RemindReceiver.find(this, id);
         String text = o == null ? "Task" : o.optString("text", "Task"), who = o == null ? "" : o.optString("who", ""), ph = o == null ? "" : o.optString("ph", "");
+        String sec = o == null ? "" : o.optString("sec", ""), par = o == null ? "" : o.optString("par", "");
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -63,12 +66,21 @@ public class AlarmActivity extends Activity {
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(18), dp(20), dp(18));
         GradientDrawable cb = new GradientDrawable(); cb.setColor(0x26FFFFFF); cb.setCornerRadius(dp(22)); card.setBackground(cb);
+        if (!sec.isEmpty()) { TextView s1 = tv("📑 " + sec.toUpperCase(), 14, 0xFFFFD27A, true); s1.setGravity(Gravity.START); s1.setLetterSpacing(0.06f); s1.setPadding(0, 0, 0, dp(6)); card.addView(s1); }
+        if (!par.isEmpty()) { TextView p1 = tv("📌 " + par, 15, 0xFFDADCFF, false); p1.setGravity(Gravity.START); p1.setPadding(0, 0, 0, dp(6)); card.addView(p1); }
         TextView t = tv(text, 22, Color.WHITE, true); t.setGravity(Gravity.START); card.addView(t);
         if (!who.isEmpty()) { TextView w = tv("👤 " + who, 16, 0xFFDADCFF, false); w.setGravity(Gravity.START); w.setPadding(0, dp(6), 0, 0); card.addView(w); }
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2); clp.topMargin = dp(36);
-        root.addView(card, clp);
+        /* the whole task is shown: a long one scrolls inside the card area */
+        ScrollView scr = new ScrollView(this); scr.setFillViewport(false); scr.addView(card, new FrameLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, 0, 1f); clp.topMargin = dp(28); clp.bottomMargin = dp(18);
+        root.addView(scr, clp);
 
-        View sp = new View(this); root.addView(sp, new LinearLayout.LayoutParams(1, 0, 1f));
+        final String share = (sec.isEmpty() ? "" : "📑 " + sec + "\n") + (par.isEmpty() ? "" : "📌 " + par + "\n") + "☐ " + text + (who.isEmpty() ? "" : "\n👤 " + who) + "\n\n— My Diary";
+        Button wa = btn("🟢 Share To WhatsApp");
+        GradientDrawable wg = new GradientDrawable(); wg.setColor(0xFF25D366); wg.setCornerRadius(dp(27)); wa.setBackground(wg);
+        wa.setOnClickListener(v -> { live = null; silence(); shareWa(share); });   /* live = null: the stop must not close this screen before the phone unlocks */
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, dp(54)); wlp.bottomMargin = dp(12);
+        root.addView(wa, wlp);
 
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
         Button sn = btn("💤 Snooze 10 min"); sn.setOnClickListener(v -> act("snooze"));
@@ -112,6 +124,27 @@ public class AlarmActivity extends Activity {
     private Button btn(String s) {
         Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextColor(Color.WHITE); b.setTextSize(15);
         GradientDrawable g = new GradientDrawable(); g.setColor(0x33FFFFFF); g.setCornerRadius(dp(27)); b.setBackground(g); return b;
+    }
+
+    /** open WhatsApp straight away with the task text (WhatsApp, then WhatsApp Business, then the share list) */
+    private void shareWa(String msg) {
+        Runnable go = () -> {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                try { startActivity(new Intent(i).setPackage(pkg)); return; } catch (Exception ignored) { }
+            }
+            try { startActivity(Intent.createChooser(i, "Share task").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+        };
+        Runnable goEnd = () -> { go.run(); finish(); };
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
+            km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() { @Override public void onDismissSucceeded() { goEnd.run(); } });
+        } else goEnd.run();
+    }
+
+    /** stop the ringing (same as slide to stop) but keep this screen until WhatsApp opens */
+    private void silence() {
+        if (id != null) sendBroadcast(new Intent(this, RemindReceiver.class).setAction("stop." + id).putExtra("id", id).putExtra("do", "stop"));
     }
 
     /** stop or snooze: the receiver silences the notification and saves what happened for the diary page */

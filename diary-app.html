@@ -662,9 +662,12 @@ body{background:var(--desk)}
 .pbar::before{height:6px;top:4px;border-radius:4px}.pbar i{height:6px;top:4px;border-radius:4px;background:linear-gradient(90deg,#8fa2ff,#4b4fd8 55%,#1fa354)}
 .pfw i{background:linear-gradient(90deg,rgba(75,79,216,.06),rgba(75,79,216,.2));border-right-color:rgba(75,79,216,.5)}
 .pfw{border-radius:10px}
-#toolbar>#bMore{position:sticky;right:6px;z-index:3;margin-left:6px;margin-right:0;background:var(--paper);box-shadow:0 1px 3px rgba(30,35,80,.2),inset 0 0 0 1px rgba(30,35,80,.08)}
+#toolbar>#bMore{position:sticky;right:6px;z-index:3;margin-left:6px;margin-right:auto;background:var(--paper);box-shadow:0 1px 3px rgba(30,35,80,.2),inset 0 0 0 1px rgba(30,35,80,.08)}
 #toolbar>#bMore::before{content:"";position:absolute;right:100%;top:-8px;bottom:-8px;width:16px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--bars))}
 #toolbar>#bMore::after{content:"";position:absolute;left:100%;top:-8px;bottom:-8px;width:20px;pointer-events:none;background:var(--bars)}
+/* the tool rows sit over the diary page: same width as the page, centred */
+@media (min-width:900px){#toolbar>#bMore::before,#toolbar>#bMore::after{display:none}}
+#toolbar,#fmtbar{max-width:1240px;margin-left:auto;margin-right:auto;box-sizing:border-box;padding-left:14px;padding-right:14px}
 :root{--bars:#f1f2fa}:root[data-theme="dark"]{--bars:#12141d}
 @media (max-width:640px){:root{--rl:-47px}
   .pct{width:28px;height:28px;top:3px}.pct::before{inset:3px}.pct::after{font-size:9px}.pct.full::after{font-size:13px}
@@ -799,6 +802,9 @@ body{background:var(--desk)}
 .secblk .scolb{font-size:15px}
 .task.nsec{border-top:2px dashed var(--muted);margin-top:14px;padding-top:8px}
 .task.sub .topts [data-act="nosec"]{display:none}
+.scp .sdal{flex-basis:100%;display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--line);font:600 12px var(--sans);color:var(--ink)}
+.scp .sdr{display:flex;gap:6px;flex-wrap:wrap}.scp .sdr input,.scp .sdr select{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 13px var(--sans);padding:0 8px;flex:1 1 90px;min-width:0}
+.scp .sdr .sdx{width:auto;height:34px;border-radius:10px;padding:0 10px;background:var(--btn);color:var(--ink);font:600 12px var(--sans);box-shadow:none;border:1px solid var(--line)}
 .scp .ssv{flex-basis:100%;width:auto;height:auto;box-shadow:none;margin-top:6px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line,#ccc);background:var(--paper);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .sechid{display:none!important}
 #dueBox{margin:0 0 10px;padding:6px 0 8px;border-bottom:2px dashed var(--line)}
@@ -1021,7 +1027,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-14.3';
+const APP_VER = '2026-12-14.5';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1118,6 +1124,7 @@ function fmtFields(b, o) {
   if (typeof b.lk === 'string' && b.lk.trim()) o.lk = b.lk.trim().slice(0, 500);
   if (SECC[b.sc]) o.sc = b.sc; if (b.col === true && b.type === 'section') o.col = true;
   if (b.type === 'section' && Number(b.sp) >= 5 && Number(b.sp) <= 100) o.sp = Math.round(Number(b.sp));
+  if (b.type === 'section' && /^\d{2}:\d{2}$/.test(b.dt || '')) { o.dt = b.dt; if (b.da === 'a') o.da = 'a'; }
   if (Array.isArray(b.hm)) { const L = String(b.text || '').length, hm = b.hm.filter(m => Array.isArray(m) && HLC[m[2]] && m[0] >= 0 && m[1] > m[0] && m[0] < L).slice(0, 60).map(m => [m[0] | 0, Math.min(L, m[1] | 0), m[2]]).filter(m => m[1] > m[0]); if (hm.length) o.hm = hm; }
   return o;
 }
@@ -1146,6 +1153,7 @@ function sanitizePage(p) {
       const lvn = parseInt(b.lv, 10); if (lvn > 0) o.lv = Math.min(2, lvn);
       if (b.ns === true && !o.lv) o.ns = true;
       if (b.fold === true) o.fold = true;
+      if (b.rdef === true) o.rdef = true;
       if (typeof b.dep === 'string' && b.dep) o.dep = b.dep.slice(0, 40);
       { const pcn = Math.round(Number(b.pc)); if (pcn > 0 && pcn < 100 && !o.done) o.pc = pcn; }
       blocks.push(fmtFields(b, o));
@@ -2502,7 +2510,9 @@ function syncNativeRem(force) {
   if (!(window.OwhNative && OwhNative.setReminders)) return;
   takeNativeEvents();
   const now = Date.now(), L = [];
-  pages.forEach(p => p.blocks.forEach(b => { if (b.type === 'task' && b.rem && !b.done && b.rem > now) L.push({ id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 120), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '' }); }));
+  pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; let sm = null;
+    pp.blocks.forEach(b => { if (b.type === 'task' && b.rem && !b.done && b.rem > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
+      L.push({ id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); } }); });
   L.sort((x, y) => x.at - y.at); const out = L.slice(0, 60), sig = JSON.stringify(out);
   if (!force && sig === natRemSig) return; natRemSig = sig;
   try { OwhNative.setReminders(sig); } catch (_) {}
@@ -2658,7 +2668,7 @@ els.sheet.addEventListener('input', e => {
   if (b.hm) hlShift(b, b.text, ta.value);
   b.text = ta.value; autosize(ta); if (b.type === 'text') row.classList.toggle('has', !!b.text.trim()); onEdit();
   if (b.hm) hlPaint(row, b);
-  if (b.type === 'task') simLater(b.id);
+  if (b.type === 'task') { simLater(b.id); if (!b.rem && !b.rdef) { clearTimeout(secDefT); secDefT = setTimeout(() => { if (secDefRem(b)) { commit(); syncNativeRem(true); } }, 900); } }
 });
 els.sheet.addEventListener('keydown', e => {
   const ta = e.target;
@@ -3177,17 +3187,40 @@ function secOut(id) {
   begin(); if (b.ns) delete b.ns; else b.ns = true; commit(); renderBlocks(false);
   toast(b.ns ? `Moved out of "${(sec.text || 'section').trim().slice(0, 30)}". Tasks below it are outside too.` : 'Back in the section above.');
 }
+/* the section a task is under (null if none or after an Out Of Section task) */
+function secBlockOf(id) {
+  let sb = null; for (const x of cur.blocks) { if (x.id === id) return sb; if (x.type === 'section') sb = x; else if (x.type === 'task' && x.ns && !x.lv) sb = null; } return null;
+}
+/* section default alarm: give a task the section's time once (rdef), if it has no reminder yet and the time is still ahead */
+function secDefRem(b, sb) {
+  if (!b || b.type !== 'task' || b.done || b.rem || b.rdef || !(b.text || '').trim()) return false;
+  sb = sb || secBlockOf(b.id); if (!sb || !sb.dt) return false;
+  const at = remMs(cur.date, sb.dt); if (!(at > Date.now())) return false;
+  b.rem = at; if (sb.da === 'a') b.ra = 'a'; else delete b.ra; b.rdef = true; const el = elMap.get(b.id); if (el) syncBlockEl(el, b);
+  return true;
+}
+function secDefApply(id) {
+  const i = cur.blocks.findIndex(x => x.id === id), sb = cur.blocks[i]; if (i < 0 || !sb.dt) return 0; let n = 0; begin();
+  for (let j = i + 1; j < cur.blocks.length; j++) { const x = cur.blocks[j]; if (x.type === 'section' || (x.type === 'task' && x.ns && !x.lv)) break; if (secDefRem(x, sb)) n++; }
+  commit(); if (n) syncNativeRem(true); return n;
+}
+let secDefT = null;
 function secColour(id) {
   const el = elMap.get(id), b = getBlock(id); if (!el || !b) return;
   const old = el.querySelector('.scp'); document.querySelectorAll('.scp').forEach(x => x.remove()); if (old) return;
   const p = document.createElement('div'); p.className = 'scp'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Section colour');
   p.innerHTML = Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
-    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><button type="button" class="ssv" data-sst="1">💾 Save Section As Template</button>`;
+    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div><button type="button" class="ssv" data-sst="1">💾 Save Section As Template</button>`;
   const setSp = (v, save) => { v = clamp(Math.round(v), 5, 100); if (save) begin(); if (v === 13) delete b.sp; else b.sp = v; if (save) commit(); syncBlockEl(el, b);
     const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; p.querySelectorAll('[data-spp]').forEach(x => x.classList.toggle('on', +x.dataset.spp === v)); const rg = p.querySelector('input[type=range]'); if (rg && +rg.value !== v) rg.value = v; };
   p.addEventListener('input', e => { if (e.target.type !== 'range') return; const v = +e.target.value; el.style.setProperty('--sp', v + '%'); el.classList.toggle('solid', v >= 55); const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; });
-  p.addEventListener('change', e => { if (e.target.type === 'range') setSp(+e.target.value, true); });
-  p.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-sst]')) { p.remove(); secSaveTpl(id); return; } const sp = e.target.closest('[data-spp]'); if (sp) { setSp(+sp.dataset.spp, true); return; }
+  p.addEventListener('change', e => { if (e.target.type === 'range') setSp(+e.target.value, true);
+    if (e.target.classList.contains('sdt') || e.target.classList.contains('sda')) { const tm = p.querySelector('.sdt').value, al = p.querySelector('.sda').value;
+      if (!/^\d{2}:\d{2}$/.test(tm)) return; begin(); b.dt = tm; if (al === 'a') b.da = 'a'; else delete b.da; commit(); const n = secDefApply(id, true);
+      toast(`Default ${al === 'a' ? 'alarm' : 'reminder'} ${fmt12(tm)} for "${(b.text || 'section').trim().slice(0, 24)}"` + (n ? ` · set on ${n} task${n === 1 ? '' : 's'}` : (remMs(cur.date, tm) <= Date.now() ? ' · that time has passed on this page' : ''))); } });
+  p.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-sst]')) { p.remove(); secSaveTpl(id); return; }
+    if (e.target.closest('[data-sdx]')) { begin(); delete b.dt; delete b.da; commit(); p.remove(); toast('Default alarm removed. Reminders already set stay.'); return; }
+    if (e.target.closest('.sdal')) return; const sp = e.target.closest('[data-spp]'); if (sp) { setSp(+sp.dataset.spp, true); return; }
     const x = e.target.closest('[data-sc]'); if (!x) return; begin(); if (x.dataset.sc) b.sc = x.dataset.sc; else delete b.sc; commit(); syncBlockEl(el, b); p.remove(); });
   el.appendChild(p);
   setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!p.contains(e.target)) { p.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);

@@ -1032,7 +1032,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-14.6';
+const APP_VER = '2026-12-14.7';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1128,6 +1128,8 @@ function fmtFields(b, o) {
   if (TCOLS.includes(b.fc) && b.fc !== 'auto') o.fc = b.fc;
   if (typeof b.lk === 'string' && b.lk.trim()) o.lk = b.lk.trim().slice(0, 500);
   if (SECC[b.sc]) o.sc = b.sc; if (b.col === true && b.type === 'section') o.col = true;
+  if (typeof b.tph === 'string' && b.tph && b.type === 'text') o.tph = b.tph.slice(0, 40);
+  if (b.tpp && b.type === 'text') o.tpp = 1;
   if (b.type === 'section' && Number(b.sp) >= 5 && Number(b.sp) <= 100) o.sp = Math.round(Number(b.sp));
   if (b.type === 'section' && /^\d{2}:\d{2}$/.test(b.dt || '')) { o.dt = b.dt; if (b.da === 'a') o.da = 'a'; }
   if (Array.isArray(b.hm)) { const L = String(b.text || '').length, hm = b.hm.filter(m => Array.isArray(m) && HLC[m[2]] && m[0] >= 0 && m[1] > m[0] && m[0] < L).slice(0, 60).map(m => [m[0] | 0, Math.min(L, m[1] | 0), m[2]]).filter(m => m[1] > m[0]); if (hm.length) o.hm = hm; }
@@ -1189,7 +1191,8 @@ function sanitizeRule(r) {
     type: ['daily', 'weekly', 'monthly', 'yearly'].includes(r.type) ? r.type : 'weekly', every: clamp(parseInt(r.every) || 1, 1, 99),
     days: (Array.isArray(r.days) ? r.days : []).map(Number).filter(n => n >= 0 && n <= 6), start: r.start, since: isDate(r.since) ? r.since : r.start,
     end: isDate(r.end) ? r.end : '', active: r.active !== false, gen: isDate(r.gen) ? r.gen : '', rtime: /^\d{2}:\d{2}$/.test(r.rtime || '') ? r.rtime : '', ra: r.ra === 'a' ? 'a' : '',
-    skip: (Array.isArray(r.skip) ? r.skip : []).filter(isDate).slice(-500), created: Number(r.created) || Date.now(), updated: Number(r.updated) || Date.now() };
+    skip: (Array.isArray(r.skip) ? r.skip : []).filter(isDate).slice(-500), created: Number(r.created) || Date.now(), updated: Number(r.updated) || Date.now(),
+    ...(r.ctx && typeof r.ctx === 'object' && typeof r.ctx.tid === 'string' ? { ctx: { tid: r.ctx.tid.slice(0, 40), tn: String(r.ctx.tn || '').slice(0, 80), sec: String(r.ctx.sec || '').slice(0, 120), ...(SECC[r.ctx.sc] ? { sc: r.ctx.sc } : {}), par: String(r.ctx.par || '').slice(0, 300) } } : {}) };
 }
 async function loadRules() {
   let arr = null;
@@ -1257,9 +1260,35 @@ function addOcc(p, r, d) {
   const t = { id: uid(), type: 'task', text: r.text, done: false, rid: r.id, occ: d, at: Date.now() };
   if (r.rtime) { t.rem = remMs(d, r.rtime); if (r.ra === 'a') t.ra = 'a'; }
   if (r.who) t.who = r.who;
+  if (r.ctx && ctxPlace(p.blocks, r.ctx, t)) return;
   const last = p.blocks[p.blocks.length - 1];
   if (last && last.type === 'text' && !last.text.trim()) p.blocks.splice(p.blocks.length - 1, 0, t);
   else { p.blocks.push(t); p.blocks.push({ id: uid(), type: 'text', text: '' }); }
+}
+/* a repeat made from a template lands under "📋 template name", its section and its main task (folded ▸, so the page stays short) */
+function ctxPlace(a, c, t) {
+  const endAt = () => { const l = a[a.length - 1]; return l && l.type === 'text' && !l.text.trim() ? a.length - 1 : a.length; };
+  const isHead = x => x.type === 'text' && x.tph;
+  let h = a.findIndex(x => isHead(x) && x.tph === c.tid);
+  if (h < 0) { h = endAt(); a.splice(h, 0, { id: uid(), type: 'text', text: '📋 ' + (c.tn || 'Template'), fb: true, fz: 22, fc: 'blue', tph: c.tid }); }
+  let hEnd = h + 1; while (hEnd < a.length && !isHead(a[hEnd]) && !(hEnd === a.length - 1 && a[hEnd].type === 'text' && !a[hEnd].text.trim())) hEnd++;
+  let s0 = h, sEnd = hEnd;
+  if (c.sec) {
+    let si = -1; for (let k = h + 1; k < hEnd; k++) if (a[k].type === 'section' && a[k].text.trim() === c.sec) { si = k; break; }
+    if (si < 0) { si = hEnd; a.splice(si, 0, Object.assign({ id: uid(), type: 'section', text: c.sec }, c.sc ? { sc: c.sc } : {})); hEnd++; }
+    s0 = si; sEnd = si + 1; while (sEnd < hEnd && a[sEnd].type !== 'section') sEnd++;
+  }
+  if (c.par) {
+    let pi = -1; for (let k = s0 + 1; k < sEnd; k++) { const x = a[k]; if (((x.type === 'task' && !x.lv) || (x.type === 'text' && x.tpp)) && x.text.replace(/^📌 /, '').trim() === c.par) { pi = k; break; } }
+    if (pi < 0) { pi = sEnd; a.splice(pi, 0, { id: uid(), type: 'text', text: '📌 ' + c.par, fb: true, tpp: 1 }); sEnd++; }
+    let k = pi + 1; while (k < sEnd && a[k].type === 'task' && (a[k].lv || 0) > 0) k++;
+    if (a[pi].type === 'task') { t.lv = 1; a[pi].fold = true; }
+    a.splice(k, 0, t); return true;
+  }
+  /* a main task: if a "📌" heading for it is waiting (its sub-task came first), the task takes that place */
+  for (let k = s0 + 1; k < sEnd; k++) { const x = a[k]; if (x.type === 'text' && x.tpp && x.text.replace(/^📌 /, '').trim() === t.text.trim()) {
+    a.splice(k, 1, t); let j = k + 1; let any = false; while (j < a.length && a[j].type === 'task' && !a[j].lv && a[j].rid) { if (j >= sEnd) break; a[j].lv = 1; any = true; j++; } if (any) t.fold = true; return true; } }
+  a.splice(sEnd, 0, t); return true;
 }
 /* create the pending entries for every repeat date that has come up (today and any days the app was not opened) */
 function catchUp() {
@@ -2522,7 +2551,7 @@ function syncNativeRem(force) {
   if (!force && sig === natRemSig) return; natRemSig = sig;
   try { OwhNative.setReminders(sig); } catch (_) {}
 }
-window.owhResume = () => { syncNativeRem(true); try { checkReminders(); tplAutoRun(); } catch (_) {} };
+window.owhResume = () => { syncNativeRem(true); try { checkReminders(); } catch (_) {} };
 setInterval(syncNativeRem, 15000); setTimeout(() => syncNativeRem(true), 4000);
 
 /* ---- drag to reorder ---- */
@@ -3530,66 +3559,9 @@ function sanitizeTemplates(arr) {
     const items = (Array.isArray(t.items) ? t.items : []).map(i => i && String(i.text || '').trim()
       ? Object.assign({ k: i.k === 's' ? 's' : i.k === 'x' ? 'x' : 't', text: String(i.text).trim().slice(0, 300), who: i.k === 'x' || i.k === 's' ? '' : String(i.who || '').trim().slice(0, 40) }, i.k !== 'x' && i.k !== 's' && parseInt(i.lv, 10) > 0 ? { lv: Math.min(2, parseInt(i.lv, 10)) } : {}, i.k !== 'x' && i.k !== 's' ? tplOpt(i) : {}, i.k === 's' ? secOpt(i) : {}) : null).filter(Boolean).slice(0, 200);
     return Object.assign({ id: t.id, name: String(t.name || 'Template').slice(0, 80), items, created: Number(t.created) || Date.now(), updated: Number(t.updated) || Date.now() },
-      /^\d{2}:\d{2}$/.test(t.dt || '') ? { dt: t.dt } : {}, t.da === 'a' ? { da: 'a' } : {}, tplAutoClean(t.auto));
+      /^\d{2}:\d{2}$/.test(t.dt || '') ? { dt: t.dt } : {}, t.da === 'a' ? { da: 'a' } : {});
   }).filter(Boolean);
 }
-function tplAutoClean(a) {
-  if (!a || typeof a !== 'object') return {};
-  const days = [...new Set((Array.isArray(a.days) ? a.days : []).map(Number).filter(d => d >= 0 && d <= 6))].sort();
-  if (!days.length) return {};
-  return { auto: Object.assign({ on: !!a.on, days }, /^\d{4}-\d{2}-\d{2}$/.test(a.since || '') ? { since: a.since } : {}) };
-}
-/* =====================================================================
-   Auto templates: on the days chosen, the template is written on that
-   day's page by itself (fresh), under its own heading, with its sections
-   and main tasks; sub-tasks start folded (▸) so the page stays short
-   ===================================================================== */
-const TDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const tplAutoTxt = a => a.days.length === 7 ? 'Every Day' : a.days.map(d => TDAYS[d]).join(', ');
-function tplAutoOn(t, date) { const a = t.auto; return !!(a && a.on && date >= (a.since || '') && a.days.includes(parseISO(date).getDay())); }
-function tplBlocks(t, date, auto) {
-  const now = Date.now(), out = auto ? [{ id: uid(), type: 'text', text: '📋 ' + t.name, fb: true, fz: 22, fc: 'blue' }] : [];
-  t.items.forEach(i => {
-    if (i.k === 's') { out.push(Object.assign({ id: uid(), type: 'section', text: i.text }, secOpt(i))); return; }
-    if (i.k === 'x') { out.push({ id: uid(), type: 'text', text: i.text }); return; }
-    const b = Object.assign({ id: uid(), type: 'task', text: i.text, done: false, at: now }, i.who ? { who: i.who } : {}, i.lv ? { lv: i.lv } : {}, i.ns && !i.lv ? { ns: true } : {});
-    const tm = i.rt || t.dt || '', ra = i.ra || t.da || 'n';
-    if (tm) { const at = remMs(date, tm); if (at > now) { b.rem = at; if (ra === 'a') b.ra = 'a'; } }
-    out.push(b);
-  });
-  if (auto) out.forEach((b, k) => { if (b.type === 'task' && !b.lv && out[k + 1] && out[k + 1].type === 'task' && (out[k + 1].lv || 0) > 0) b.fold = true; });
-  return out;
-}
-/* write every auto template due on page p into it (once per template per page); returns how many */
-function tplAutoFill(p) {
-  if (!p || p.date < todayISO()) return 0;
-  let n = 0; p.tpa = p.tpa || [];
-  templates.forEach(t => {
-    if (!tplAutoOn(t, p.date) || p.tpa.includes(t.id) || !t.items.length) return;
-    const bl = tplBlocks(t, p.date, true), a = p.blocks, last = a[a.length - 1];
-    a.splice((last && last.type === 'text' && !last.text.trim()) ? a.length - 1 : a.length, 0, ...bl);
-    if (a[a.length - 1].type !== 'text' || a[a.length - 1].text.trim()) a.push({ id: uid(), type: 'text', text: '' });
-    p.tpa.push(t.id); n++;
-  });
-  if (n) fixLv(p.blocks);
-  return n;
-}
-let tplAutoReady = false;
-/* today and tomorrow (so tomorrow morning's alarms are already set) */
-function tplAutoRun() {
-  if (!tplAutoReady || !templates.some(t => t.auto && t.auto.on)) return;
-  const t0 = todayISO(); let any = false;
-  [t0, addDays(t0, 1)].forEach(d => {
-    if (!templates.some(t => tplAutoOn(t, d))) return;
-    if (cur && cur.date === d && (pagesOn(d)[0] || cur).id === cur.id) {
-      begin(); const n = tplAutoFill(cur); if (n) { fixLevels(); ensureTrailing(); renderBlocks(true); commit(); any = true; } return;
-    }
-    let p = pagesOn(d)[0]; const isNew = !p; if (!p) p = newPage(d);
-    if (tplAutoFill(p)) { if (isNew) pages.set(p.id, p); touchOther(p); any = true; }
-  });
-  if (any) { syncNativeRem(true); try { renderCarry(); } catch (_) {} }
-}
-setInterval(tplAutoRun, 5 * 60000);
 async function loadTemplates() {
   let arr = null;
   try { arr = await Store.getMeta('templates'); } catch (_) {}
@@ -3628,7 +3600,7 @@ function renderTemplates() {
     const nt = t.items.filter(i => i.k === 't').length, nx = t.items.filter(i => i.k === 'x').length, ns = t.items.filter(i => i.k === 's').length;
     const prev = t.items.slice(0, 8).map(i => i.k === 's' ? `<li class="sec">${esc(i.text)}</li>` : i.k === 'x' ? `<li class="txt">${esc(i.text)}</li>` : `<li class="tck${i.lv ? ' sub' : ''}"${i.lv ? ` style="padding-left:${i.lv * 22}px"` : ''}>${i.lv ? '<span class="sbm">↳</span> ' : ''}${esc(i.text)}${i.who ? ` <small>· ${esc(i.who)}</small>` : ''}${i.k === 't' && tplOptTxt(i, t) ? ` <small class="topt">${esc(tplOptTxt(i, t))}</small>` : ''}</li>`).join('') + (t.items.length > 8 ? `<li><small>… and ${t.items.length - 8} more</small></li>` : '');
     return `<section class="card" data-tid="${t.id}"><h3>${esc(t.name)} <span class="cnt">${nt} checkbox task${nt === 1 ? '' : 's'}${nx ? `, ${nx} text line${nx === 1 ? '' : 's'}` : ''}${ns ? `, ${ns} section${ns === 1 ? '' : 's'}` : ''}</span></h3><ul class="tpreview">${prev}</ul>
-      ${t.auto ? `<p class="tauc${t.auto.on ? ' on' : ''}">🔁 ${t.auto.on ? 'Adds by itself' : 'Auto off'}: ${esc(tplAutoTxt(t.auto))} <button class="btn" type="button" data-tp="auto">${t.auto.on ? 'Turn Off' : 'Turn On'}</button></p>` : ''}<div class="btns" style="justify-content:flex-start"><button class="btn primary" type="button" data-tp="add">＋ Add to ${esc(dayShort(cur.date))}</button>${cur.date !== today ? '<button class="btn" type="button" data-tp="addtoday">Add to Today</button>' : ''}<button class="btn" type="button" data-tp="edit">✎ Edit</button><button class="btn" type="button" data-tp="del">🗑️ Delete</button></div></section>`;
+      <div class="btns" style="justify-content:flex-start"><button class="btn primary" type="button" data-tp="add">＋ Add to ${esc(dayShort(cur.date))}</button>${cur.date !== today ? '<button class="btn" type="button" data-tp="addtoday">Add to Today</button>' : ''}<button class="btn" type="button" data-tp="edit">✎ Edit</button><button class="btn" type="button" data-tp="del">🗑️ Delete</button></div></section>`;
   }).join('');
 }
 function openTemplates() {
@@ -3650,12 +3622,16 @@ function applyTemplate(tid, date) {
   if (!blocks.length) return;
   const today = todayISO(), d0 = cur.date, newRules = [];
   let nRem = 0, nRep = 0;
+  /* where each task sits in the template (section, main task): its repeats land in the same place on later days */
+  const ctxs = []; { let sec = null, par = ''; t.items.forEach(i => { if (i.k === 's') { sec = i; par = ''; return; } if (i.k !== 't') return; if (i.ns && !i.lv) sec = null; if (!i.lv) par = i.text;
+    ctxs.push(Object.assign({ tid: t.id, tn: t.name, sec: sec ? sec.text : '', par: i.lv ? par : '' }, sec && SECC[sec.sc] ? { sc: sec.sc } : {})); }); }
+  if (t.items.some(i => i.k === 't' && i.rp)) blocks.unshift({ id: uid(), type: 'text', text: '📋 ' + t.name, fb: true, fz: 22, fc: 'blue', tph: t.id });
   { let ti = 0; const tItems = t.items.filter(i => i.k !== 's' && i.k !== 'x');
-    blocks.forEach(b => { if (b.type !== 'task') return; const i = tItems[ti++]; if (!i) return;
+    blocks.forEach(b => { if (b.type !== 'task') return; const cx = ctxs[ti], i = tItems[ti++]; if (!i) return;
       const tm = i.rt || t.dt || '', ra = i.ra || t.da || 'n';
       if (tm) { const at = remMs(d0, tm); if (at > Date.now()) { b.rem = at; if (ra === 'a') b.ra = 'a'; nRem++; } }
       if (i.rp) { const r = { id: uid(), created: Date.now(), updated: Date.now(), skip: [], start: d0, since: d0 >= today ? d0 : today, gen: d0 >= today ? d0 : addDays(today, -1),
-          type: i.rp.type, every: i.rp.every || 1, days: i.rp.type === 'weekly' ? [parseISO(d0).getDay()] : [], end: '', active: true, text: b.text, who: b.who || '', rtime: tm, ra: ra === 'a' ? 'a' : '' };
+          type: i.rp.type, every: i.rp.every || 1, days: i.rp.type === 'weekly' ? [parseISO(d0).getDay()] : [], end: '', active: true, text: b.text, who: b.who || '', rtime: tm, ra: ra === 'a' ? 'a' : '', ctx: cx };
         rules.set(r.id, r); b.rid = r.id; b.occ = d0; newRules.push([r, b.id]); nRep++; } }); }
   cur.blocks.splice(insertAt(), 0, ...blocks); fixLevels();
   ensureTrailing(); renderBlocks(true); commit();
@@ -3674,9 +3650,6 @@ function openTemplateEditor(id, prefill, pname) {
     <div class="fld tdef"><span class="dl">Default Reminder For All Tasks (optional)</span>
       <div class="trow2"><input id="tDt" class="qin sm" type="time" aria-label="Default reminder time"><select id="tDa" class="qin sm" aria-label="Default alert type"><option value="n">🔔 Notification</option><option value="a">⏰ Alarm</option></select><button class="btn" type="button" id="tDtX">Clear</button></div>
       <p class="hint">Every task gets this reminder on the day you add the template. A task with its own ⏰ time uses that instead.</p></div>
-    <div class="fld tauto"><label class="tal"><input type="checkbox" id="tAuto"> 🔁 Add By Itself On These Days</label>
-      <div class="tdays" id="tDays">${TDAYS.map((d, i) => `<button type="button" data-dy="${i}">${d}</button>`).join('')}<button type="button" data-dy="all">Every Day</button></div>
-      <p class="hint">On these days this template is written on the day's page by itself, fresh, under its own heading with its sections and main tasks (sub-tasks folded ▸). Untick to stop.</p></div>
     <div class="fld"><span class="dl">Items. Choose for each line: checkbox task, plain text, or section heading. For a task, choose Main Task or Sub-Task</span>
       <div id="tRows"></div>
       <div class="rgrid"><button class="btn" type="button" data-ta2="t">＋ Checkbox task</button><button class="btn" type="button" data-ta2="sub">＋ Sub-Task</button><button class="btn" type="button" data-ta2="x">＋ Text line</button><button class="btn" type="button" data-ta2="s">＋ Section</button></div>
@@ -3689,13 +3662,6 @@ function openTemplateEditor(id, prefill, pname) {
   $('#tName', P).value = ex ? ex.name : (pname || '');
   $('#tDt', P).value = ex && ex.dt ? ex.dt : ''; $('#tDa', P).value = ex && ex.da === 'a' ? 'a' : 'n';
   $('#tDtX', P).onclick = () => { $('#tDt', P).value = ''; };
-  const au = { on: !!(ex && ex.auto && ex.auto.on), days: ex && ex.auto ? ex.auto.days.slice() : [] };
-  const auDraw = () => { $('#tAuto', P).checked = au.on; P.querySelectorAll('[data-dy]').forEach(x => x.classList.toggle('on', x.dataset.dy === 'all' ? au.days.length === 7 : au.days.includes(+x.dataset.dy))); $('#tDays', P).classList.toggle('off', !au.on); };
-  auDraw();
-  $('#tAuto', P).onchange = e => { au.on = e.target.checked; if (au.on && !au.days.length) au.days = [parseISO(todayISO()).getDay()]; auDraw(); };
-  $('#tDays', P).addEventListener('click', e => { const x = e.target.closest('[data-dy]'); if (!x) return; e.stopPropagation();
-    if (x.dataset.dy === 'all') au.days = au.days.length === 7 ? [] : [0, 1, 2, 3, 4, 5, 6]; else { const d = +x.dataset.dy; au.days = au.days.includes(d) ? au.days.filter(y => y !== d) : au.days.concat(d).sort(); }
-    au.on = au.days.length > 0; auDraw(); });
   const draw = focusIdx => {
     rows.innerHTML = items.map((it, i) => `<div class="tir${it.k === 't' && it.lv ? ' tsub' : ''}" data-i="${i}" style="${it.k === 't' && it.lv ? `margin-left:${it.lv * 18}px` : ''}">
       <select class="tik" aria-label="Line type"><option value="t"${it.k === 't' ? ' selected' : ''}>☐ Checkbox task</option><option value="x"${it.k === 'x' ? ' selected' : ''}>✎ Text line</option><option value="s"${it.k === 's' ? ' selected' : ''}>📑 Section</option></select>
@@ -3759,11 +3725,9 @@ function openTemplateEditor(id, prefill, pname) {
     const dt = /^\d{2}:\d{2}$/.test($('#tDt', P).value) ? $('#tDt', P).value : '', da = $('#tDa', P).value === 'a' ? 'a' : '';
     { let prev = -1; clean.forEach(i => { if (i.k === 's') { prev = -1; return; } if (i.k !== 't') return; const v = Math.max(0, Math.min(i.lv || 0, prev + 1, 2)); if (v) i.lv = v; else delete i.lv; prev = v; }); }
     if (!clean.length) { toast('Add at least one line.'); return; }
-    const auto = au.days.length ? Object.assign({ on: au.on, days: au.days.slice() }, au.on ? { since: ex && ex.auto && ex.auto.on && ex.auto.since ? ex.auto.since : todayISO() } : {}) : null;
-    if (ex) { Object.assign(ex, { name, items: clean, updated: Date.now() }); if (dt) ex.dt = dt; else delete ex.dt; if (da && dt) ex.da = da; else delete ex.da; if (auto) ex.auto = auto; else delete ex.auto; }
-    else templates.push(Object.assign({ id: uid(), name, items: clean, created: Date.now(), updated: Date.now() }, dt ? { dt } : {}, da && dt ? { da } : {}, auto ? { auto } : {}));
-    saveTemplates(); closeModal(); renderTemplates(); toast(`Template "${name}" saved` + (auto && auto.on ? ` · adds by itself on ${tplAutoTxt(auto)}` : ''));
-    if (auto && auto.on) tplAutoRun();
+    if (ex) { Object.assign(ex, { name, items: clean, updated: Date.now() }); if (dt) ex.dt = dt; else delete ex.dt; if (da && dt) ex.da = da; else delete ex.da; delete ex.auto; }
+    else templates.push(Object.assign({ id: uid(), name, items: clean, created: Date.now(), updated: Date.now() }, dt ? { dt } : {}, da && dt ? { da } : {}));
+    saveTemplates(); closeModal(); renderTemplates(); toast(`Template "${name}" saved`);
   });
   $('#tName', P).focus();
 }
@@ -3781,7 +3745,6 @@ $('#tpl').addEventListener('click', e => {
   if (k === 'add') applyTemplate(tid, cur.date);
   else if (k === 'addtoday') applyTemplate(tid, todayISO());
   else if (k === 'edit') openTemplateEditor(tid);
-  else if (k === 'auto') { const t = templates.find(x => x.id === tid); if (!t || !t.auto) return; t.auto.on = !t.auto.on; if (t.auto.on) t.auto.since = todayISO(); t.updated = Date.now(); saveTemplates(); renderTemplates(); toast(t.auto.on ? `"${t.name}" adds by itself on ${tplAutoTxt(t.auto)}` : `"${t.name}" stopped. Pages already written stay.`); if (t.auto.on) tplAutoRun(); }
   else if (k === 'del') {
     const t = templates.find(x => x.id === tid);
     confirmDlg('Delete this template?', `"${t.name}" will be removed. Tasks already added to diary pages are not affected.`, 'Delete', true).then(ok => { if (ok) { templates.splice(templates.findIndex(x => x.id === tid), 1); saveTemplates(); renderTemplates(); toast('Template deleted'); } });
@@ -4712,7 +4675,7 @@ function openDate(date, idx = 0) {
   const list = pagesOn(date);
   cur = list.length ? list[Math.min(idx, list.length - 1)] : newPage(date);
   lastFocusId = null;
-  const addedFuture = materializeFuture(cur) + (tplAutoReady && !(pagesOn(date)[0] && pagesOn(date)[0].id !== cur.id) ? tplAutoFill(cur) : 0);
+  const addedFuture = materializeFuture(cur);
   ensureTrailing();
   resetHist();
   if (addedFuture) touch();
@@ -5536,7 +5499,6 @@ async function boot(uid) {
   if (Store.kind !== 'idb') toast('Using basic storage. Export backups regularly.');
   await bkInit();
   setTimeout(checkReminders, 1500);
-  setTimeout(() => { tplAutoReady = true; tplAutoRun(); }, 6000);   /* after the account's pages have come in, so a day is not filled twice */
   if (!pages.size && S.hadData && !bkHandle) askRestore();
   else if (pages.size && !bkHandle && !(window.OWH && OWH.cloud) && Date.now() - S.lastBackup > 2 * 864e5) {   // signed in: the diary syncs to the account, so no backup nagging
     setTimeout(() => toast(S.lastBackup ? `Last backup was ${fmtAgo(S.lastBackup)}.` : 'You have not backed up yet.', 'Back up', exportBackup), 3500);

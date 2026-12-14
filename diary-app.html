@@ -813,7 +813,8 @@ body{background:var(--desk)}
 .scp .ssv{flex-basis:100%;width:auto;height:auto;box-shadow:none;margin-top:6px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line,#ccc);background:var(--paper);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .sechid{display:none!important}
 .tshb{display:none}.textblk.tphb .cvt{display:none!important}.textblk.tphb{display:flex;align-items:center;gap:8px}.textblk.tphb textarea{flex:1;min-width:0}
-.textblk.tphb .tshb:not([hidden]){display:inline-flex;align-items:center;order:2;flex:none;height:32px;padding:0 12px;border:0;border-radius:16px;background:#25d366;color:#fff;font:700 13px var(--sans);cursor:pointer;box-shadow:0 2px 6px rgba(37,211,102,.35)}
+.textblk.tphb .tshb:not([hidden]){display:inline-flex;align-items:center;gap:6px;order:2;flex:none;height:34px;padding:0 14px 0 10px;border:2px solid #1fa855;border-radius:17px;background:color-mix(in srgb,#25d366 12%,var(--paper));color:#1fa855;font:700 14px var(--sans);cursor:pointer}
+:root[data-theme="dark"] .textblk.tphb .tshb:not([hidden]){color:#3ee07f;border-color:#3ee07f}
 #dueBox{margin:0 0 10px;padding:6px 0 8px;border-bottom:2px dashed var(--line)}
 #dueBox .dbh{font:700 13px var(--sans);color:var(--accent);letter-spacing:.02em;margin:2px 0 6px}
 #dueBox .dsec{--sa:var(--accent);font:700 15px var(--sans);text-transform:uppercase;letter-spacing:.03em;color:var(--sa);background:color-mix(in srgb,var(--sa) 13%,var(--paper));border:1.5px solid color-mix(in srgb,var(--sa) 45%,transparent);border-left:6px solid var(--sa);border-radius:12px;padding:6px 12px;margin:8px 0 4px}
@@ -1034,7 +1035,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-14.9';
+const APP_VER = '2026-12-14.10';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1300,9 +1301,25 @@ function ctxRepair(p) {
   if (ch) fixLv(a);
   return ch;
 }
+/* remove the second copy written by the short-lived "Add By Itself" option (pages marked tpa), if nobody has worked on it */
+function autoCopyRemove(p) {
+  if (!Array.isArray(p.tpa) || !p.tpa.length) return false;
+  const a = p.blocks; let ch = false;
+  p.tpa.forEach(tid => {
+    const t = templates.find(x => x.id === tid); if (!t) return;
+    const h = a.findIndex(x => x.type === 'text' && !x.tph && x.fz === 22 && x.text.trim() === '📋 ' + t.name); if (h < 0) return;
+    const n = t.items.length, seg = a.slice(h + 1, h + 1 + n);
+    const same = seg.length === n && seg.every((b, k) => { const i = t.items[k]; return b.text.trim() === i.text.trim() && (i.k === 's' ? b.type === 'section' : i.k === 'x' ? b.type === 'text' : b.type === 'task' && !b.done && !b.pc && !(b.cm || []).length); });
+    if (!same) return;
+    a.splice(h, n + 1); ch = true;
+  });
+  delete p.tpa;
+  if (!a.length || a[a.length - 1].type !== 'text' || a[a.length - 1].text.trim()) a.push({ id: uid(), type: 'text', text: '' });
+  return true;
+}
 function ctxBackfill() {
   const today = todayISO(); let rch = false; const touched = new Set();
-  pages.forEach(p => { if (ctxRepair(p)) touched.add(p); });
+  pages.forEach(p => { if (autoCopyRemove(p)) touched.add(p); if (ctxRepair(p)) touched.add(p); });
   rules.forEach(r => {
     if (r.ctx || !r.active) return;
     let src = null; pages.forEach(p => { const b = p.blocks.find(x => x.rid === r.id); if (b && (!src || p.date < src.p.date)) src = { p, b }; });
@@ -1700,7 +1717,7 @@ function makeBlockEl(b) {
       '<button class="ic" type="button" data-act="del" aria-label="Remove section heading" title="Remove heading">✕</button>';
   } else {
     el.className = 'blk textblk';
-    el.innerHTML = '<button class="cvt" type="button" data-act="totask" aria-label="Make this line a task" title="Make this a task"></button><button class="tshb" type="button" data-act="tplshare" hidden aria-label="Share these template tasks on WhatsApp" title="Share on WhatsApp">🟢 Share</button><textarea class="tx" rows="1" data-x="1" aria-label="Diary text"></textarea><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button>';
+    el.innerHTML = '<button class="cvt" type="button" data-act="totask" aria-label="Make this line a task" title="Make this a task"></button><button class="tshb" type="button" data-act="tplshare" hidden aria-label="Share these template tasks on WhatsApp" title="Share on WhatsApp" ><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg><span>Share</span></button><textarea class="tx" rows="1" data-x="1" aria-label="Diary text"></textarea><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button>';
   }
   return el;
 }

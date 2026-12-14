@@ -37,9 +37,14 @@ const H=new Int16Array(nx*ny);for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)H[y*nx+x
 let mn=1e9,mx=-1e9;for(const v of H){mn=Math.min(mn,v);mx=Math.max(mx,v)}say(`height ${mn/10} m to ${mx/10} m`);
 out.grid={lat0:r5(a),lon0:r5(c),dLat,dLon,nx,ny,dm:Buffer.from(H.buffer).toString('base64')};
 // buildings and streets from OpenStreetMap
-const bb=`${a.toFixed(5)},${c.toFixed(5)},${b.toFixed(5)},${d.toFixed(5)}`;
-const q=`[out:json][timeout:120];(way["building"](${bb});way["highway"~"^(primary|secondary|tertiary|unclassified|residential|service|trunk|living_street|footway|steps|track)$"](${bb});way["natural"="water"](${bb});way["landuse"~"^(forest|grass|meadow|recreation_ground)$"](${bb});way["leisure"~"^(park|pitch|golf_course)$"](${bb}););out geom qt;`;
-let os=null;for(const host of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{os=await J(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},2);say('overpass ok from '+host);break}catch(e){say('overpass failed '+host)}}
+// only what is near the two routes (a whole-city box is too big for the free server)
+const simp=pts=>{const o=[pts[0]];let last=pts[0];for(const p of pts){if(Math.hypot((p[0]-last[0])*110540,(p[1]-last[1])*100500)>40){o.push(p);last=p}}o.push(pts[pts.length-1]);return o};
+const line=out.routes.map(R=>simp(R.pts));
+const ar=(r)=>line.map(L=>'(around:'+r+','+L.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(',')+')');
+const sel=[];for(const A of ar(220)){sel.push('way["building"]'+A+';');sel.push('way["highway"~"^(primary|secondary|tertiary|unclassified|residential|service|trunk|living_street|track)$"]'+A+';')}
+for(const A of ar(400)){sel.push('way["natural"="water"]'+A+';');sel.push('way["landuse"~"^(forest|grass|meadow|recreation_ground)$"]'+A+';');sel.push('way["leisure"~"^(park|pitch|golf_course)$"]'+A+';')}
+const q='[out:json][timeout:180][maxsize:200000000];('+sel.join('')+');out geom qt;';
+let os=null;for(const host of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{os=await J(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},2);say('overpass from '+host+': '+(os.elements||[]).length+' elements '+(os.remark||''));if((os.elements||[]).length)break}catch(e){say('overpass failed '+host)}}
 const B=[],S=[],A=[];
 if(os)for(const el of os.elements||[]){const g=(el.geometry||[]).map(p=>[r5(p.lat),r5(p.lon)]);if(g.length<2)continue;const t=el.tags||{};
  if(t.building){const lv=parseFloat(t['building:levels'])||0,hh=parseFloat(t.height)||0;B.push({k:t.building,l:lv,h:hh,n:t.name||t.shop||t.amenity||'',r:t['roof:shape']||'',c:t['building:colour']||'',g})}

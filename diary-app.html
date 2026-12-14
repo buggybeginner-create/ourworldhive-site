@@ -1032,7 +1032,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-14.7';
+const APP_VER = '2026-12-14.8';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1192,7 +1192,7 @@ function sanitizeRule(r) {
     days: (Array.isArray(r.days) ? r.days : []).map(Number).filter(n => n >= 0 && n <= 6), start: r.start, since: isDate(r.since) ? r.since : r.start,
     end: isDate(r.end) ? r.end : '', active: r.active !== false, gen: isDate(r.gen) ? r.gen : '', rtime: /^\d{2}:\d{2}$/.test(r.rtime || '') ? r.rtime : '', ra: r.ra === 'a' ? 'a' : '',
     skip: (Array.isArray(r.skip) ? r.skip : []).filter(isDate).slice(-500), created: Number(r.created) || Date.now(), updated: Number(r.updated) || Date.now(),
-    ...(r.ctx && typeof r.ctx === 'object' && typeof r.ctx.tid === 'string' ? { ctx: { tid: r.ctx.tid.slice(0, 40), tn: String(r.ctx.tn || '').slice(0, 80), sec: String(r.ctx.sec || '').slice(0, 120), ...(SECC[r.ctx.sc] ? { sc: r.ctx.sc } : {}), par: String(r.ctx.par || '').slice(0, 300) } } : {}) };
+    ...(r.ctx && typeof r.ctx === 'object' && typeof r.ctx.tid === 'string' && (r.ctx.tid || r.ctx.sec || r.ctx.par) ? { ctx: { tid: r.ctx.tid.slice(0, 40), tn: String(r.ctx.tn || '').slice(0, 80), sec: String(r.ctx.sec || '').slice(0, 120), ...(SECC[r.ctx.sc] ? { sc: r.ctx.sc } : {}), par: String(r.ctx.par || '').slice(0, 300) } } : {}) };
 }
 async function loadRules() {
   let arr = null;
@@ -1265,23 +1265,56 @@ function addOcc(p, r, d) {
   if (last && last.type === 'text' && !last.text.trim()) p.blocks.splice(p.blocks.length - 1, 0, t);
   else { p.blocks.push(t); p.blocks.push({ id: uid(), type: 'text', text: '' }); }
 }
+/* repeats made before the template / section / main task was remembered: find it from the page the repeat
+   started on, then move today's and later copies (not done) under that heading, section and main task */
+function ctxBackfill() {
+  const today = todayISO(); let rch = false; const touched = new Set();
+  rules.forEach(r => {
+    if (r.ctx || !r.active) return;
+    let src = null; pages.forEach(p => { const b = p.blocks.find(x => x.rid === r.id); if (b && (!src || p.date < src.p.date)) src = { p, b }; });
+    if (!src) return;
+    const { p, b } = src, i = p.blocks.indexOf(b); let sec = null, head = null;
+    for (let k = i - 1; k >= 0; k--) { const x = p.blocks[k]; if (x.type === 'task' && x.ns && !x.lv && !sec) sec = false; if (sec === null && x.type === 'section') sec = x; if (x.type === 'text' && (x.tph || /^📋 /.test(x.text))) { head = x; break; } }
+    const par = b.lv ? subMaps(p.blocks).parentOf.get(b.id) : null;
+    let t = head ? (templates.find(x => x.id === head.tph) || templates.find(x => '📋 ' + x.name === head.text.trim())) : null;
+    if (!t) t = templates.find(x => x.items.some(it => it.k === 't' && it.text.trim() === r.text.trim()));
+    if (!t && !sec && !par) return;
+    r.ctx = Object.assign({ tid: t ? t.id : (head && head.tph) || '', tn: t ? t.name : head ? head.text.replace(/^📋 /, '').trim() : '', sec: sec ? sec.text.trim() : '', par: par ? par.text.trim() : '' }, sec && SECC[sec.sc] ? { sc: sec.sc } : {});
+    r.updated = Date.now(); rch = true;
+  });
+  pages.forEach(p => {
+    if (p.date < today) return;
+    p.blocks.filter(b => b.type === 'task' && b.rid && !b.done && b.occ === p.date).forEach(b => {
+      const r = rules.get(b.rid); if (!r || !r.ctx) return;
+      const i = p.blocks.indexOf(b); let head = null, sec = null;
+      for (let k = i - 1; k >= 0; k--) { const x = p.blocks[k]; if (!sec && x.type === 'section') sec = x; if (x.type === 'text' && x.tph) { head = x; break; } }
+      const okHead = r.ctx.tid ? head && head.tph === r.ctx.tid : true, okSec = !r.ctx.sec || (sec && sec.text.trim() === r.ctx.sec);
+      if (okHead && okSec) return;
+      p.blocks.splice(i, 1); delete b.lv; ctxPlace(p.blocks, r.ctx, b); fixLv(p.blocks); touched.add(p);
+    });
+  });
+  if (rch) saveRules();
+  touched.forEach(p => { p.updated = Date.now(); dirty.add(p.id); });
+  if (touched.size) queueSave();
+}
 /* a repeat made from a template lands under "📋 template name", its section and its main task (folded ▸, so the page stays short) */
 function ctxPlace(a, c, t) {
   const endAt = () => { const l = a[a.length - 1]; return l && l.type === 'text' && !l.text.trim() ? a.length - 1 : a.length; };
   const isHead = x => x.type === 'text' && x.tph;
-  let h = a.findIndex(x => isHead(x) && x.tph === c.tid);
-  if (h < 0) { h = endAt(); a.splice(h, 0, { id: uid(), type: 'text', text: '📋 ' + (c.tn || 'Template'), fb: true, fz: 22, fc: 'blue', tph: c.tid }); }
-  let hEnd = h + 1; while (hEnd < a.length && !isHead(a[hEnd]) && !(hEnd === a.length - 1 && a[hEnd].type === 'text' && !a[hEnd].text.trim())) hEnd++;
+  let h = -1, hEnd;
+  if (c.tid) { h = a.findIndex(x => isHead(x) && x.tph === c.tid);
+    if (h < 0) { h = endAt(); a.splice(h, 0, { id: uid(), type: 'text', text: '📋 ' + (c.tn || 'Template'), fb: true, fz: 22, fc: 'blue', tph: c.tid }); } }
+  hEnd = h + 1; while (hEnd < a.length && !(c.tid && isHead(a[hEnd])) && !(hEnd === a.length - 1 && a[hEnd].type === 'text' && !a[hEnd].text.trim())) hEnd++;
   let s0 = h, sEnd = hEnd;
   if (c.sec) {
-    let si = -1; for (let k = h + 1; k < hEnd; k++) if (a[k].type === 'section' && a[k].text.trim() === c.sec) { si = k; break; }
+    let si = -1; for (let k = Math.max(h + 1, 0); k < hEnd; k++) if (a[k].type === 'section' && a[k].text.trim() === c.sec) { si = k; break; }
     if (si < 0) { si = hEnd; a.splice(si, 0, Object.assign({ id: uid(), type: 'section', text: c.sec }, c.sc ? { sc: c.sc } : {})); hEnd++; }
     s0 = si; sEnd = si + 1; while (sEnd < hEnd && a[sEnd].type !== 'section') sEnd++;
   }
   if (c.par) {
     let pi = -1; for (let k = s0 + 1; k < sEnd; k++) { const x = a[k]; if (((x.type === 'task' && !x.lv) || (x.type === 'text' && x.tpp)) && x.text.replace(/^📌 /, '').trim() === c.par) { pi = k; break; } }
     if (pi < 0) { pi = sEnd; a.splice(pi, 0, { id: uid(), type: 'text', text: '📌 ' + c.par, fb: true, tpp: 1 }); sEnd++; }
-    let k = pi + 1; while (k < sEnd && a[k].type === 'task' && (a[k].lv || 0) > 0) k++;
+    let k = pi + 1; while (k < sEnd && a[k].type === 'task' && (a[pi].type === 'task' ? (a[k].lv || 0) > 0 : !!a[k].rid && !a[k].lv)) k++;
     if (a[pi].type === 'task') { t.lv = 1; a[pi].fold = true; }
     a.splice(k, 0, t); return true;
   }
@@ -5462,7 +5495,7 @@ async function boot(uid) {
     const all = await Store.all();
     all.forEach(p => { const q = sanitizePage(p); if (q) pages.set(q.id, q); });
   } catch (e) { toast('Could not read your saved diary.'); }
-  try { await loadRules(); await loadTemplates(); catchUp(); } catch (e) {}
+  try { await loadRules(); await loadTemplates(); catchUp(); ctxBackfill(); } catch (e) {}
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
   openDate(isoOf(new Date()));
   updateToolbar(); updateSaveState();

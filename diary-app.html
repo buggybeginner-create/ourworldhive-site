@@ -430,6 +430,8 @@ body.pen #fmtbar,body.sumview #fmtbar,body.tplview #fmtbar{display:none}
 .task.done .pfw i{background:rgba(46,184,100,.2)}
 .pbar.drag i{transition:none}
 .task.haskids .pbar{pointer-events:none;cursor:default}
+.task:not(.sel) .pbar{pointer-events:none}
+.task.sel:not(.haskids) .pbar::before{background:color-mix(in srgb,var(--accent) 30%,var(--line))}
 .task.done .pbar i{opacity:.6}
 body.inkon .pbar{pointer-events:none}
 .parlist{max-height:50vh;overflow:auto;margin:8px 0}
@@ -757,6 +759,7 @@ body{background:var(--desk)}
 @media (max-width:1024px){
   .trow{flex-wrap:wrap;row-gap:4px;column-gap:8px}
   .trow .tt{flex:1 1 0;min-width:calc(100% - 84px)}
+  .task.haskids .trow .tt{min-width:calc(100% - 116px)}
   .trow .chk{flex:none}
   .trow>.chipx:not(:empty),.trow>.rep,.trow>.who,.trow>.tgl{margin-top:0!important}
 }
@@ -781,7 +784,8 @@ body{background:var(--desk)}
 .hlb{position:absolute;pointer-events:none;color:transparent!important;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;z-index:0;margin:0;border:0;-webkit-text-fill-color:transparent}
 .hlb mark{color:transparent;border-radius:4px;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .hlhost{position:relative}.hlhost>textarea{position:relative;z-index:1}
-#hlBar{position:fixed;left:50%;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:var(--paper);color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.28),0 0 0 1px var(--line);max-width:calc(100vw - 16px)}
+#hlBar{position:fixed;left:50%;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:var(--paper);color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.28),0 0 0 1px var(--line);max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;border-radius:22px}
+@media (max-width:600px){#hlBar{width:calc(100vw - 24px)}#hlBar .hl1{flex-basis:100%;text-align:center}#hlBar button{min-width:32px;height:32px}}
 #hlBar .hl1{font-weight:700;font-size:13px;padding:0 4px 0 6px;white-space:nowrap}
 #hlBar button{border:0;min-width:36px;height:36px;border-radius:50%;font-size:14px;font-weight:700;background:transparent}
 #hlBar button[data-hl]:not([data-hl="x"]){box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
@@ -797,6 +801,9 @@ body{background:var(--desk)}
 .task.sub .topts [data-act="nosec"]{display:none}
 .scp .ssv{flex-basis:100%;width:auto;height:auto;box-shadow:none;margin-top:6px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line,#ccc);background:var(--paper);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .sechid{display:none!important}
+.kfd{display:none;flex:none;align-self:flex-start;margin:4px 2px 0 4px;height:26px;min-width:26px;padding:0 6px;border:0;border-radius:13px;background:var(--btn);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);font:700 13px/26px var(--sans);white-space:nowrap;cursor:pointer}
+.task.haskids .kfd{display:inline-block}
+.kfd.on{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .scp{position:absolute;right:6px;top:calc(100% + 4px);z-index:20;display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-radius:14px;background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--line);max-width:260px;cursor:default}
 .scp button{width:32px;height:32px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
 .scp button.on{border-color:var(--ink)}
@@ -1003,7 +1010,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-13.3';
+const APP_VER = '2026-12-14.1';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1088,7 +1095,8 @@ const FONTS = {
   hand: '"Bradley Hand","Segoe Print","Chalkboard SE","Marker Felt","Comic Sans MS",cursive',
   mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace'
 };
-const HLC = { y: 'rgba(255,214,10,.45)', g: 'rgba(52,199,89,.35)', p: 'rgba(255,105,180,.35)', b: 'rgba(64,156,255,.35)', o: 'rgba(255,149,0,.4)' };
+const HLC = { y: 'rgba(255,214,10,.45)', g: 'rgba(52,199,89,.35)', p: 'rgba(255,105,180,.35)', b: 'rgba(64,156,255,.35)', o: 'rgba(255,149,0,.4)', r: 'rgba(255,59,48,.35)', v: 'rgba(175,82,222,.35)', t: 'rgba(0,199,190,.35)', l: 'rgba(170,220,40,.45)', w: 'rgba(162,132,94,.4)', k: 'rgba(142,142,147,.38)' };
+const HLN = { y: 'Yellow', g: 'Green', p: 'Pink', b: 'Blue', o: 'Orange', r: 'Red', v: 'Purple', t: 'Teal', l: 'Lime', w: 'Brown', k: 'Grey' };
 const SECC = { blue: '#4b4fd8', green: '#16a34a', teal: '#0d9488', orange: '#ea580c', red: '#dc2626', pink: '#db2777', purple: '#9333ea', brown: '#a16207', grey: '#64748b' };
 const TCOLS = ['auto', 'blue', 'red', 'green', 'orange', 'purple'];
 function fmtFields(b, o) {
@@ -1126,6 +1134,7 @@ function sanitizePage(p) {
       if (b.lb && typeof b.lb === 'object') { const lt = String(b.lb.t || '').trim().slice(0, 24); if (lt) o.lb = { t: lt, c: /^#[0-9a-f]{6}$/i.test(b.lb.c) ? b.lb.c : '#3e63dd' }; }
       const lvn = parseInt(b.lv, 10); if (lvn > 0) o.lv = Math.min(2, lvn);
       if (b.ns === true && !o.lv) o.ns = true;
+      if (b.fold === true) o.fold = true;
       if (typeof b.dep === 'string' && b.dep) o.dep = b.dep.slice(0, 40);
       { const pcn = Math.round(Number(b.pc)); if (pcn > 0 && pcn < 100 && !o.done) o.pc = pcn; }
       blocks.push(fmtFields(b, o));
@@ -1555,7 +1564,7 @@ function makeBlockEl(b) {
     el.innerHTML =
       '<div class="pfw" aria-hidden="true"><i></i></div><span class="pct" aria-hidden="true"></span><div class="pbar" role="slider" aria-label="Task progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
       '<div class="trow">' +
-      '<button class="chk" type="button" role="checkbox" data-act="toggle"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><rect class="box" x="2" y="2" width="22" height="22" rx="7"/><path class="tick" d="M7.5 13.4l3.8 3.8 7.2-7.6"/></svg></button><textarea class="tt" rows="1" data-x="1" aria-label="Task. Type or write with the Pencil" placeholder="New task"></textarea><span class="chipx prog" title="Sub-tasks done"></span><button class="chipx dep" type="button" data-act="details" aria-label="Waits for another task"></button><button class="chipx stt" type="button" data-act="details" aria-label="Stage"></button><button class="chipx due" type="button" data-act="details" aria-label="Due date"></button><button class="rep" type="button" data-act="repeat" aria-label="Repeat settings"><span>🔁</span><span class="rt"> Repeated</span></button><button class="who" type="button" data-act="who" aria-label="Assignee"></button><button class="tgl" type="button" data-act="label" aria-label="Label"></button><span class="tsec" aria-hidden="true"></span><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button><button class="cmt" type="button" data-act="comment" aria-label="Comments">💬<b></b></button>' +
+      '<button class="chk" type="button" role="checkbox" data-act="toggle"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><rect class="box" x="2" y="2" width="22" height="22" rx="7"/><path class="tick" d="M7.5 13.4l3.8 3.8 7.2-7.6"/></svg></button><button class="kfd" type="button" data-act="kfold" aria-label="Hide or show sub-tasks"></button><textarea class="tt" rows="1" data-x="1" aria-label="Task. Type or write with the Pencil" placeholder="New task"></textarea><span class="chipx prog" title="Sub-tasks done"></span><button class="chipx dep" type="button" data-act="details" aria-label="Waits for another task"></button><button class="chipx stt" type="button" data-act="details" aria-label="Stage"></button><button class="chipx due" type="button" data-act="details" aria-label="Due date"></button><button class="rep" type="button" data-act="repeat" aria-label="Repeat settings"><span>🔁</span><span class="rt"> Repeated</span></button><button class="who" type="button" data-act="who" aria-label="Assignee"></button><button class="tgl" type="button" data-act="label" aria-label="Label"></button><span class="tsec" aria-hidden="true"></span><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button><button class="cmt" type="button" data-act="comment" aria-label="Comments">💬<b></b></button>' +
       '</div>' +
       '<div class="topts" role="toolbar" aria-label="Task options">' +
       '<button type="button" data-act="repeat">🔁 Repeat</button><button type="button" data-act="remind">⏰ Remind</button><button type="button" data-act="who">👤 Assign</button><button type="button" data-act="label">🏷️ Label</button><button type="button" data-act="addsub">＋ Sub-task</button><button type="button" data-act="indent">⇥ Move under…</button><button type="button" data-act="movedate">📅 Change date</button><button type="button" data-act="outdent">⇤ Promote</button><button type="button" data-act="nosec">⤓ Out Of Section</button>' +
@@ -1612,8 +1621,9 @@ function syncBlockEl(el, b) {
     pe.textContent = ''; pe.dataset.v = pv >= 100 ? '✓' : String(pv); pe.dataset.z = pv <= 0 ? '1' : ''; pe.style.setProperty('--p', pv); pe.style.setProperty('--pc', pv <= 0 ? '' : 'hsl(' + Math.round(pv * 1.25) + ' 68% 42%)'); pe.style.left = 'calc(var(--rl,-54px) - ' + (lv * 26) + 'px)'; pe.classList.toggle('full', pv >= 100);
     bar.firstChild.style.width = pv + '%';
     { const pf = el.querySelector('.pfw'); pf.firstChild.style.width = pv + '%'; pf.classList.toggle('z', pv <= 0); } bar.setAttribute('aria-valuenow', String(pv));
-    bar.title = pg ? 'Progress follows the sub-tasks (' + pg.d + ' of ' + pg.t + ' done)' : 'Tap or drag to set how much is done';
-    el.classList.toggle('haskids', !!pg); }
+    bar.title = pg ? 'Progress follows the sub-tasks (' + pg.d + ' of ' + pg.t + ' done)' : 'First tap the task, then drag here to set how much is done';
+    el.classList.toggle('haskids', !!pg);
+    { const kf = el.querySelector('.kfd'); kf.textContent = pg ? (b.fold ? '▸ ' + pg.t : '▾') : ''; kf.classList.toggle('on', !!(pg && b.fold)); kf.setAttribute('aria-expanded', String(!b.fold)); kf.title = b.fold ? 'Show sub-tasks' : 'Hide sub-tasks'; } }
   el.querySelector('.tsec').textContent = par ? '↳ ' + par.text.trim().slice(0, 20) : (secOf.get(b.id) || '');
   const dp = b.dep && findBlockById(b.dep), dc = el.querySelector('.dep');
   dc.textContent = dp && !dp.b.done && !done ? '⛓ After: ' + dp.b.text.trim().slice(0, 22) : '';
@@ -1845,6 +1855,7 @@ function fixLv(arr) {
 function addSubTask(id) {
   begin();
   const b = getBlock(id); if (!b || b.type !== 'task') return;
+  if (b.fold) delete b.fold;
   const lv = b.lv || 0, nl = Math.min(2, lv + 1);   // a sub-task of a sub-task goes one level deeper; at the deepest level it becomes the next one beside it
   const at = cur.blocks.findIndex(x => x.id === id) + 1 + kidIds(id).length;
   const t = { id: uid(), type: 'task', text: '', done: false, at: Date.now() };
@@ -1916,7 +1927,7 @@ function setPct(id, v) {
 }
 els.sheet.addEventListener('pointerdown', e => {
   const bar = e.target.closest && e.target.closest('.pbar'); if (!bar) return;
-  const row = bar.closest('.task'); if (!row || row.classList.contains('haskids') || document.body.classList.contains('inkon')) return;
+  const row = bar.closest('.task'); if (!row || row.classList.contains('haskids') || !row.classList.contains('sel') || document.body.classList.contains('inkon')) return;
   e.preventDefault(); begin();
   const id = row.dataset.id; let last = 0;
   const upd = ev => { const r = bar.getBoundingClientRect(); last = setPct(id, (ev.clientX - r.left) / r.width * 100); };
@@ -2626,6 +2637,7 @@ els.sheet.addEventListener('click', e => {
   else if (a === 'sectog') secToggle(id);
   else if (a === 'seccol') secColour(id);
   else if (a === 'nosec') secOut(id);
+  else if (a === 'kfold') { const bb = getBlock(id); if (bb && progOf.has(id)) { begin(); if (bb.fold) delete bb.fold; else bb.fold = true; commit(); syncBlockEl(row, bb); secApply(); } }
 });
 els.sheet.addEventListener('input', e => {
   const ta = e.target;
@@ -3117,7 +3129,8 @@ function secApply() {
     if (b.type === 'section') { flush(); sec = b; n = 0; if (el) el.classList.toggle('col', !!b.col); return; }
     if (b.type === 'task' && b.ns && !b.lv) { flush(); sec = null; }
     if (!el) return;
-    const hide = !!(sec && sec.col) && b.id !== lastId && el.parentNode === els.blocks;
+    let fh = false; if (b.type === 'task') { let p = parentOf.get(b.id); while (p) { if (p.fold) { fh = true; break; } p = parentOf.get(p.id); } }
+    const hide = (!!(sec && sec.col) || fh) && b.id !== lastId && el.parentNode === els.blocks;
     el.classList.toggle('sechid', hide); if (hide && (b.type === 'task' || (b.text || '').trim())) n++;
   });
   flush();
@@ -3209,7 +3222,7 @@ function hlSet(b, a, e, c) {
 }
 const hlBar = document.createElement('div');
 hlBar.id = 'hlBar'; hlBar.hidden = true; hlBar.setAttribute('role', 'toolbar'); hlBar.setAttribute('aria-label', 'Highlight');
-hlBar.innerHTML = '<span class="hl1">🖍 Highlight</span>' + Object.keys(HLC).map(k => `<button type="button" data-hl="${k}" style="background:${HLC[k].replace(/[\d.]+\)$/, '.9)')}" aria-label="Highlight ${({ y: 'yellow', g: 'green', p: 'pink', b: 'blue', o: 'orange' })[k]}"></button>`).join('') + '<button type="button" data-hl="x" aria-label="Remove highlight">✕ Clear</button>';
+hlBar.innerHTML = '<span class="hl1">🖍 Highlight</span>' + Object.keys(HLC).map(k => `<button type="button" data-hl="${k}" style="background:${HLC[k].replace(/[\d.]+\)$/, '.9)')}" aria-label="Highlight ${HLN[k]}" title="${HLN[k]}"></button>`).join('') + '<button type="button" data-hl="x" aria-label="Remove highlight">✕ Clear</button>';
 document.body.appendChild(hlBar);
 let hlTA = null;
 function hlPlace() {

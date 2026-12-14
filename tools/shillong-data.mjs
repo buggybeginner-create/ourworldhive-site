@@ -8,6 +8,8 @@ const log=[];const say=m=>{console.log(m);log.push(m)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function J(url,opt,tries=4){for(let t=0;t<tries;t++){try{const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));return await r.json()}catch(e){say('retry '+t+' '+url.slice(0,80)+' '+e.message);await sleep(4000*(t+1))}}throw new Error('failed '+url.slice(0,100))}
 const out={v:1,made:new Date().toISOString(),routes:[]};
+process.on('unhandledRejection',e=>{say('ERROR '+(e&&e.stack||e));fs.mkdirSync('data',{recursive:true});fs.writeFileSync('data/rally-shillong.log',log.join('\n'));process.exit(1)});
+try{
 const r5=v=>Math.round(v*1e5)/1e5;
 for(const R of ROUTES){
  const j=await J(`https://router.project-osrm.org/route/v1/driving/${R.a[1]},${R.a[0]};${R.b[1]},${R.b[0]}?overview=full&geometries=geojson&steps=true`);
@@ -39,3 +41,4 @@ if(os)for(const el of os.elements||[]){const g=(el.geometry||[]).map(p=>[r5(p.la
 out.buildings=B;out.streets=S;out.areas=A;say(`buildings ${B.length}, streets ${S.length}, areas ${A.length}`);
 fs.mkdirSync('data',{recursive:true});fs.writeFileSync('data/rally-shillong.json',JSON.stringify(out));fs.writeFileSync('data/rally-shillong.log',log.join('\n'));
 say('size '+fs.statSync('data/rally-shillong.json').size);
+}catch(e){say('ERROR '+(e&&e.stack||e));fs.mkdirSync('data',{recursive:true});fs.writeFileSync('data/rally-shillong.log',log.join('\n'));process.exit(1)}

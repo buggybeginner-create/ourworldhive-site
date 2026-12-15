@@ -13,6 +13,7 @@ var T={
  all:['All parameters','सभी पैरामीटर','All parameters'],more:['Showing first {n}. Type more letters to narrow down.','पहले {n} दिखाए गए। और अक्षर लिखकर कम करें।','Pehle {n} dikhaye. Aur letters likh ke kam karo.'],
  present:['Present value','वर्तमान मान','Present value'],range:['Range','सीमा','Range'],def:['Default','डिफ़ॉल्ट','Default'],unit:['Unit','इकाई','Unit'],ro:['Read-only signal','केवल पढ़ने वाला सिग्नल','Read-only signal'],
  sets:['Settings','सेटिंग्स','Settings'],chg:['Changed from default','डिफ़ॉल्ट से बदला','Default se badla'],tab:['Search','खोज','Search'],
+ where:['Where to see it','कहाँ दिखता है','Kahan dikhta hai'],
  note:['Values shown are the present values in this simulator. Change them on the keypad.','दिखाए गए मान इस सिमुलेटर के वर्तमान मान हैं। कीपैड से बदलें।','Dikhaye gaye values is simulator ki present values hain. Keypad se badlo.']
 };
 var CHIPS=['motor','speed','frequency','current','ramp','start','stop','reference','fault','voltage','torque','analog','relay','limit'];
@@ -57,6 +58,7 @@ function mount(box,api){
   function hl(txt,q){txt=esc(txt);if(!q)return txt;var i=txt.toLowerCase().indexOf(q);return i<0?txt:txt.slice(0,i)+'<mark>'+txt.slice(i,i+q.length)+'</mark>'+txt.slice(i+q.length)}
   function details(p){
     var v=api.val(p),o=optsOf(p),h='<div class="ps-det"><p>'+esc(api.mean(p)||'')+'</p>';
+    var wh=api.where&&api.where(p);if(wh)h+='<p style="margin-top:8px"><b>'+esc(L(api,T.where))+':</b> '+esc(wh)+'</p>';
     if(o&&o.length)h+='<div class="sub" style="margin-top:10px">'+esc(L(api,T.sets))+'</div><ul class="ps-opts">'+o.map(function(x){return '<li class="'+(String(x[0])===String(v)?'cur':'')+'"><code>'+esc(x[0])+'</code><span>'+esc(optLabel(x))+'</span></li>'}).join('')+'</ul>';
     h+='<dl><dt>'+esc(L(api,T.present))+'</dt><dd>'+esc(api.fmt(p,v))+'</dd>';
     if(api.ro(p))h+='<dt></dt><dd>'+esc(L(api,T.ro))+'</dd>';

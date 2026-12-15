@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script src="owh-pwa.js"></script><script src="vfd-psearch.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noai, noimageai"><meta name="ai-use" content="no-training, no-scraping without written approval">
+<html lang="en"><head><meta charset="utf-8"><script src="owh-pwa.js"></script><script src="vfd-psearch.js"></script><script src="vfd-motor.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noai, noimageai"><meta name="ai-use" content="no-training, no-scraping without written approval">
 <title>ABB ACS550 VFD Simulator (ACS550-01) | Ourworldhive Hands-On Hub</title>
 <meta name="description" content="Interactive ACS550 drive training: Assistant and Basic control panels with every key and mode, start-up assistant, parameters, motor simulation with trend, DCS / I/O control, wiring and fault troubleshooting from user's manual 3AFE64804588 Rev H.">
 <meta name="theme-color" content="#1b1f23"><link rel="canonical" href="https://ourworldhive.com/vfd-acs550-sim.html">
@@ -125,7 +125,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .brand small{display:block;font-weight:500;letter-spacing:.04em;font-size:11px;color:var(--ink3)}
 .lang{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
 .lang select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 6px;font:inherit;font-size:13px}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:#1b1f23;position:relative;
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);background:#1b1f23;position:relative;
   padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
 .tab{appearance:none;background:none;border:0;color:var(--ink3);font:600 12px/1 var(--f-key);letter-spacing:.06em;text-transform:uppercase;padding:7px 2px 8px;cursor:pointer;border-bottom:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -133,8 +133,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .viewport{flex:1;min-height:0;overflow:hidden;overflow:clip;position:relative}
-.track{display:flex;width:500%;height:100%;transition:transform .32s cubic-bezier(.2,.7,.2,1)}
-.pane{width:20%;height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;-webkit-overflow-scrolling:touch;
+.track{display:flex;width:600%;height:100%;transition:transform .32s cubic-bezier(.2,.7,.2,1)}
+.pane{width:16.6667%;height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;-webkit-overflow-scrolling:touch;
   padding-block:12px calc(110px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .col{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 #p-key .op{margin:2px auto 0}
@@ -348,6 +348,7 @@ body.sheet-open .lastmsg{display:none}
   <button class="tab" role="tab" id="t2" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 7h6l3 5h9M3 17h6l3-5"/><circle cx="21" cy="12" r="0.6"/></svg><span data-t="tWire">Wiring</span></button>
   <button class="tab" role="tab" id="t3" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 9.5v5M12 17.2v.3"/></svg><span data-t="tTrb">Faults</span></button>
   <button class="tab" role="tab" id="t4" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span id="psTabL">Search</span></button>
+  <button class="tab" role="tab" id="t5" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 12h5M7 7V5h5v2M7 17v2M12 17v2"/></svg><span id="vmTabL">Motor</span></button>
 </nav>
 <main class="viewport" id="vp"><div class="track" id="track">
 
@@ -429,6 +430,7 @@ body.sheet-open .lastmsg{display:none}
 </div></section>
 
 <section class="pane" id="p-ps" role="tabpanel"><div class="col" id="psBox"></div></section>
+<section class="pane" id="p-motor" role="tabpanel"><div class="col" id="vmBox"></div></section>
 
 </div></main>
 
@@ -1799,18 +1801,18 @@ function renderPanel(){
 }
 
 /* ================= TABS + SWIPE ================= */
-const HASH=['keypad','simulation','wiring','troubleshoot','search'];
+const HASH=['keypad','simulation','wiring','troubleshoot','search','motor'];
 function setTab(i,push){
-  curTab=Math.max(0,Math.min(4,i));
-  $('track').style.transform=`translateX(${-20*curTab}%)`;
-  for(let k=0;k<5;k++)$('t'+k).setAttribute('aria-selected',k===curTab?'true':'false');
+  curTab=Math.max(0,Math.min(5,i));
+  $('track').style.transform=`translateX(${-100/6*curTab}%)`;
+  for(let k=0;k<6;k++)$('t'+k).setAttribute('aria-selected',k===curTab?'true':'false');
   if(push){try{history.replaceState(null,'','#'+HASH[curTab])}catch(e){location.hash=HASH[curTab]}}
   if(curTab===1){sizeCanvas();renderSim()}
   if(curTab===0)fitKeypad();
   if(curTab===2)renderWire();
   if(curTab===3)renderTrb(true);
 }
-for(let k=0;k<5;k++)$('t'+k).addEventListener('click',()=>setTab(k,true));
+for(let k=0;k<6;k++)$('t'+k).addEventListener('click',()=>setTab(k,true));
 $('vp').addEventListener('scroll',()=>{if($('vp').scrollLeft)$('vp').scrollLeft=0});
 window.addEventListener('hashchange',()=>{const i=HASH.indexOf(location.hash.slice(1));if(i>=0&&i!==curTab)setTab(i,false)});
 let sx=null,sy=0,st0=0;
@@ -2181,6 +2183,7 @@ setInterval(()=>{
 buildDIs();hdr();applyLang();buildPanel();termInfo(null);
 D.Vdc=0;
 try{window.VfdSearch&&VfdSearch.mount($('psBox'),{title:'ABB ACS550',list:()=>P,val:p=>V[p.id],mean:(p,l)=>p.mean?(l==='en'?p.mean[0]:L3(p.mean)):'',lang:()=>LANG})}catch(e){}
+try{window.VfdMotor&&VfdMotor.mount($('vmBox'),{title:"ABB ACS550",lang:()=>LANG,get:id=>V[id],meta:id=>PM[id],set:(id,v)=>{V[id]=v},busy:()=>D.run,after:()=>{try{lastPanel='';renderPanel();renderGuide()}catch(e){}},rows:[{id:"9905",f:'v',back:true},{id:"9906",f:'a',back:true},{id:"9907",f:'hz',back:true},{id:"9908",f:'rpm',back:true},{id:"9909",f:'kw',back:true},{id:"9915",f:'pf',back:true,n:["Optional. 0 = identified by the drive.", "वैकल्पिक। 0 = ड्राइव खुद पहचानती है।", "Optional. 0 = drive khud pehchanti hai."]}],how:["Press MENU, choose PARAMETERS and press ENTER.\nSelect group 99 START-UP DATA, then 9905 MOTOR NOM VOLT, press EDIT.\nSet the value with ▲/▼ and press SAVE.\nRepeat for 9906, 9907, 9908, 9909 (and 9915 if cos φ is known). The Start-up Assistant (MENU → ASSISTANTS) asks the same values.", "MENU दबाएँ, PARAMETERS चुनें और ENTER दबाएँ।\nग्रुप 99 START-UP DATA, फिर 9905 MOTOR NOM VOLT चुनें, EDIT दबाएँ।\n▲/▼ से मान सेट करें और SAVE दबाएँ।\n9906, 9907, 9908, 9909 (और cos φ पता हो तो 9915) के लिए दोहराएँ। स्टार्ट-अप असिस्टेंट (MENU → ASSISTANTS) भी यही मान पूछता है।", "MENU dabao, PARAMETERS chuno aur ENTER dabao.\nGroup 99 START-UP DATA, phir 9905 MOTOR NOM VOLT chuno, EDIT dabao.\n▲/▼ se value set karo aur SAVE dabao.\n9906, 9907, 9908, 9909 (aur cos φ pata ho to 9915) ke liye repeat karo. Start-up Assistant (MENU → ASSISTANTS) bhi yahi values poochta hai."],next:["9904: VECTOR:SPEED for best speed control; SCALAR:FREQ for several motors on one drive or when motor data is not sure.\nIn vector mode the drive makes an ID magnetization at the first start. For best accuracy set 9910 = ON (ID Run, motor uncoupled).\nFirst run at low speed and check direction and current.", "9904: अच्छे स्पीड कंट्रोल के लिए VECTOR:SPEED; एक ड्राइव पर कई मोटर या डेटा पक्का न हो तो SCALAR:FREQ।\nवेक्टर मोड में पहली स्टार्ट पर ड्राइव ID मैग्नेटाइज़ेशन करती है। ज़्यादा सटीकता के लिए 9910 = ON (ID Run, मोटर बिना लोड)।\nपहले कम स्पीड पर चलाएँ, दिशा और करंट देखें।", "9904: achhe speed control ke liye VECTOR:SPEED; ek drive par kai motor ya data pakka na ho to SCALAR:FREQ.\nVector mode me pehle start par drive ID magnetization karti hai. Zyada accuracy ke liye 9910 = ON (ID Run, motor bina load).\nPehle kam speed par chalao, direction aur current dekho."]})}catch(e){console.error(e)}
 {const i=HASH.indexOf(location.hash.slice(1));setTab(i>=0?i:0,false)}
 setTimeout(fitKeypad,300);
 })();

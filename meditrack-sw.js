@@ -1,7 +1,0 @@
-/* MediTrack service worker: opens without internet, always tries the newest version first, and opens the app from an alarm notification. (c) DUKEKRRISH */
-var C='meditrack-app-v3',F=['meditrack.html','meditrack-meds.js','meditrack-icon-192.png','meditrack-manifest.webmanifest','owh-drive.js','owh-pwa.js','owh-loader.js','firebase-config.js'];
-self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}).catch(function(){}).then(function(){return self.skipWaiting()}))});
-self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return /^meditrack-app-/.test(x)&&x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
-self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);if(u.origin!==location.origin)return;
- e.respondWith(fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(C).then(function(c){c.put(r,cp)}).catch(function(){})}return res}).catch(function(){return caches.match(r,{ignoreSearch:true}).then(function(m){return m||caches.match('meditrack.html',{ignoreSearch:true})})}))});
-self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(L){for(var i=0;i<L.length;i++){if(/meditrack\.html/.test(L[i].url)&&'focus' in L[i])return L[i].focus()}return self.clients.openWindow('meditrack.html')}))});

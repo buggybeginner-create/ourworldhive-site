@@ -26,6 +26,10 @@ var T={
  clamp:['outside this drive\'s range ({r}); set to the limit. This motor may not suit this drive model.','इस ड्राइव की रेंज ({r}) से बाहर; सीमा पर सेट होगा। यह मोटर इस ड्राइव मॉडल के लिए शायद ठीक नहीं।','is drive ki range ({r}) se bahar; limit par set hoga. Ye motor is drive model ke liye shayad theek nahi.'],
  noopt:['value not allowed here; left unchanged.','यह मान यहाँ मान्य नहीं; नहीं बदला।','ye value yahan allowed nahi; nahi badla.'],
  save:['Save motor','मोटर सेव करें','Motor save karo'],saveNew:['Save as new','नई के रूप में सेव','New ke roop me save'],clear:['New / clear','नई / साफ़','New / clear'],
+ def:['Reset to default','डिफ़ॉल्ट पर लाएँ','Default par lao'],
+ defQ:['Set the motor parameters in the table back to their factory default values?','टेबल के मोटर पैरामीटर फ़ैक्टरी डिफ़ॉल्ट मानों पर लौटाएँ?','Table ke motor parameters factory default values par wapas karein?'],
+ okDef:['Back to default: {n} parameters changed.','डिफ़ॉल्ट पर लौटे: {n} पैरामीटर बदले।','Default par wapas: {n} parameters badle.'],
+ cDef:['Default','डिफ़ॉल्ट','Default'],
  apply:['Load into drive','ड्राइव में डालें','Drive me daalo'],read:['Read from drive','ड्राइव से पढ़ें','Drive se padho'],
  saved:['Saved motors','सेव की गई मोटरें','Saved motors'],none:['No motor saved yet. Fill the nameplate data and press Save motor.','अभी कोई मोटर सेव नहीं। नेमप्लेट डेटा भरें और मोटर सेव करें दबाएँ।','Abhi koi motor save nahi. Nameplate data bharo aur Motor save karo dabao.'],
  edit:['Edit','बदलें','Edit'],use:['Load into drive','ड्राइव में डालें','Drive me daalo'],del:['Delete','हटाएँ','Delete'],
@@ -75,8 +79,8 @@ function mount(box,api){
   document.head.appendChild(st);
   box.innerHTML='<div class="vm-wrap"><div class="card"><h3 class="vm-t"></h3><p class="note vm-i" style="margin-top:6px"></p><div class="vm-ed"></div><div class="vm-grid"></div>'+
    '<p class="note vm-pn" style="margin:8px 0 0"></p><div class="vm-btns"><button class="btn go" data-a="save"></button><button class="btn" data-a="savenew"></button><button class="btn" data-a="clear"></button></div><p class="vm-msg"></p></div>'+
-   '<div class="card"><h3 class="vm-mt"></h3><table class="vm-tb"><thead><tr><th class="h1"></th><th class="h2" style="text-align:right"></th><th class="h3" style="text-align:right"></th></tr></thead><tbody></tbody></table>'+
-   '<div class="vm-btns"><button class="btn amb" data-a="apply"></button><button class="btn link" data-a="read"></button></div><p class="vm-msg vm-msg2"></p></div>'+
+   '<div class="card"><h3 class="vm-mt"></h3><table class="vm-tb"><thead><tr><th class="h1"></th><th class="h2" style="text-align:right"></th><th class="h3" style="text-align:right"></th><th class="h4" style="text-align:right"></th></tr></thead><tbody></tbody></table>'+
+   '<div class="vm-btns"><button class="btn amb" data-a="apply"></button><button class="btn link" data-a="read"></button><button class="btn st" data-a="def"></button></div><p class="vm-msg vm-msg2"></p></div>'+
    '<div class="card"><h3 class="vm-st"></h3><div class="vm-list"></div></div>'+
    '<div class="card"><h3 class="vm-ht"></h3><ol class="vm-ol vm-how"></ol><div class="sub vm-nt" style="margin-top:12px"></div><ol class="vm-ol vm-next"></ol></div>'+
    '<div class="card"><h3 class="vm-bt"></h3><p class="note vm-bn" style="margin-top:6px"></p><div class="vm-btns"><button class="btn" data-a="exp"></button><button class="btn" data-a="imp"></button></div><input type="file" accept=".json,application/json" class="vm-file" hidden></div>'+
@@ -106,7 +110,7 @@ function mount(box,api){
     var pl=plan(m);
     q('.vm-tb tbody').innerHTML=pl.map(function(o){var chg=o.v!=null&&String(o.v)!==String(o.now);
       return '<tr><td><b>'+esc(api.pid?api.pid(o.r.id):o.r.id)+'</b> '+esc(o.me.name||'')+(o.r.n?'<small>'+esc(L(o.r.n))+'</small>':'')+(o.w?'<small class="w">⚠ '+esc(o.w)+'</small>':'')+'</td>'+
-        '<td class="v'+(chg?' chg':'')+'">'+esc(o.v==null?'—':show(o.me,o.v))+'</td><td class="v">'+esc(show(o.me,o.now))+'</td></tr>'}).join('');
+        '<td class="v'+(chg?' chg':'')+'">'+esc(o.v==null?'—':show(o.me,o.v))+'</td><td class="v">'+esc(show(o.me,o.now))+'</td><td class="v">'+esc(show(o.me,o.me.def))+'</td></tr>'}).join('');
   }
   function say(el,t,bad){el.textContent=t||'';el.classList.toggle('bad',!!bad)}
   function check(m,needName){
@@ -129,6 +133,12 @@ function mount(box,api){
     var n=0;plan(m).forEach(function(o){if(o.v!=null&&String(o.v)!==String(o.now)){api.set(o.r.id,o.v);n++}});
     try{api.after&&api.after()}catch(x){}
     refresh();say(msg2,L(T.okApply).replace('{n}',n))}
+  function defM(){
+    if(api.busy&&api.busy()){say(msg2,L(T.busy),true);return}
+    if(!confirm(L(T.defQ)))return;
+    var n=0,seen={};api.rows.forEach(function(r){if(seen[r.id])return;seen[r.id]=1;var me=api.meta(r.id);if(!me||me.def==null)return;if(String(api.get(r.id))!==String(me.def)){api.set(r.id,me.def);n++}});
+    try{api.after&&api.after()}catch(x){}
+    refresh();say(msg2,L(T.okDef).replace('{n}',n))}
   function readM(){var m={name:inp('name').value.trim()};
     api.rows.forEach(function(r){if(r.back&&typeof r.f==='string'){var v=api.get(r.id);if(v!=null&&v!==''&&+v!==9999&&+v!==8888)m[r.f]=+v}});
     m.polesAuto=m.poles==null;fill(m);say(msg2,L(T.okRead))}
@@ -143,6 +153,7 @@ function mount(box,api){
     else if(a==='clear'){editId=null;fill({});say(msg,'');texts()}
     else if(a==='apply')applyM(form(),inp('name').value.trim());
     else if(a==='read')readM();
+    else if(a==='def')defM();
     else if(a==='edit'&&x){editId=x.id;fill(x);say(msg,'');texts();box.closest('.pane')&&box.closest('.pane').scrollTo({top:0,behavior:'smooth'})}
     else if(a==='use'&&x){var m=Object.assign({},x);if(m.poles==null)m.poles=autoPoles(m);editId=x.id;fill(x);texts();applyM(m,x.name)}
     else if(a==='del'&&x){if(confirm(L(T.delQ).replace('{n}',x.name))){store(load().filter(function(y){return y.id!==x.id}));if(editId===x.id){editId=null;texts()}list()}}
@@ -157,9 +168,9 @@ function mount(box,api){
     F.forEach(function(f){var k=f[0];box.querySelector('label[for="vm-'+k+'"]').innerHTML=esc(L(T[k]))+(f[3]?' <em>('+esc(L(T.opt))+')</em>':'')+(k==='poles'?' <em>('+esc(L(T.auto))+')</em>':'')});
     inp('name').placeholder=L(T.namePh);q('.vm-pn').textContent=L(T.polesN);
     var cur=editId&&find(editId);q('.vm-ed').textContent=cur?L(T.editing).replace('{n}',cur.name):'';
-    [['save','save'],['savenew','saveNew'],['clear','clear'],['apply','apply'],['read','read'],['exp','exp'],['imp','imp']].forEach(function(p){q('button[data-a="'+p[0]+'"]').textContent=L(T[p[1]])});
+    [['save','save'],['savenew','saveNew'],['clear','clear'],['apply','apply'],['read','read'],['def','def'],['exp','exp'],['imp','imp']].forEach(function(p){q('button[data-a="'+p[0]+'"]').textContent=L(T[p[1]])});
     q('button[data-a="savenew"]').hidden=!cur;
-    q('.vm-mt').textContent=L(T.map)+(api.title?' · '+api.title:'');q('.h1').textContent=L(T.cPar);q('.h2').textContent=L(T.cNew);q('.h3').textContent=L(T.cNow);
+    q('.vm-mt').textContent=L(T.map)+(api.title?' · '+api.title:'');q('.h1').textContent=L(T.cPar);q('.h2').textContent=L(T.cNew);q('.h3').textContent=L(T.cNow);q('.h4').textContent=L(T.cDef);
     q('.vm-st').textContent=L(T.saved);q('.vm-ht').textContent=L(T.howT);q('.vm-nt').textContent=L(T.nextT);
     q('.vm-how').innerHTML=(api.how?L(api.how):'').split('\n').filter(Boolean).map(function(s){return '<li>'+esc(s)+'</li>'}).join('');
     q('.vm-next').innerHTML=(api.next?L(api.next):'').split('\n').filter(Boolean).map(function(s){return '<li>'+esc(s)+'</li>'}).join('');

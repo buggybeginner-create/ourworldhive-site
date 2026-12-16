@@ -527,16 +527,56 @@ N('H4-01','Terminal FM Sel',2,1,99,0,'');
 N('H4-02','Terminal FM Gain',100.0,0,1000,1,'%',R);
 N('H4-04','Terminal AM Sel',3,1,99,0,'');
 N('H4-05','Terminal AM Gain',50.0,0,1000,1,'%',R);
+const TQSEL=[[0,'Disabled'],[1,'OL@SpdAgree - Alm'],[2,'OL At Run - Alm'],[3,'OL@SpdAgree - Flt'],[4,'OL At Run - Flt'],[5,'UL@SpdAgree - Alm'],[6,'UL at Run - Alm'],[7,'UL@SpdAgree - Flt'],[8,'UL At Run - Flt']];
 S('L1-01','MOL Fault Select',1,[[0,'Disabled'],[1,'Std Fan Cooled'],[2,'Std Blower Cool'],[3,'Vector Motor']]);
 N('L1-02','MOL Time Const',1.0,0.1,5,1,'min');
+S('L1-03','Mtr OH Alarm Sel',3,[[0,'Ramp to Stop'],[1,'Coast to Stop'],[2,'Fast-Stop'],[3,'Alarm Only']]);
+S('L1-04','Mtr OH Fault Sel',1,[[0,'Ramp to Stop'],[1,'Coast to Stop'],[2,'Fast-Stop']]);
+N('L1-05','Mtr Temp Filter',0.20,0,10,2,'s');
 S('L2-01','PwrL Selection',0,[[0,'Disabled'],[1,'PwrL Ridethru t'],[2,'CPU Power Active']]);
+N('L2-02','PwrL Ridethru t',2.0,0,25.5,1,'s');
+N('L2-03','PwrL Baseblock t',1.5,0.1,5,1,'s');
+N('L2-04','PwrL V/F Ramp t',0.6,0,5,1,'s');
+N('L2-05','PUV Det Level',380,300,420,0,'VDC');
+N('L2-06','KEB Frequency',0.0,0,100,1,'%');
+N('L2-07','UV Return Time',0.00,0,25.5,2,'s');
+N('L2-08','UV Freq Reduction',100,0,200,0,'%');
 S('L3-01','StallP Accel Sel',1,[[0,'Disabled'],[1,'General Purpose'],[2,'Intelligent']]);
 N('L3-02','StallP Accel Lvl',150,0,200,0,'%');
 S('L3-04','StallP Decel Sel',1,[[0,'Disabled'],[1,'General Purpose'],[2,'Intelligent'],[3,'Stall w/ DB']]);
 S('L3-05','StallP Run Sel',1,[[0,'Disabled'],[1,'Decel Time 1'],[2,'Decel Time 2']]);
 N('L3-06','StallP Run Level',150,30,200,0,'%');
+N('L4-01','Spd Agree Level',0.0,0,400,1,'Hz');
+N('L4-02','Spd Agree Width',2.0,0,20,1,'Hz');
+N('L4-03','Spd Agree Lvl +-',0.0,-400,400,1,'Hz');
+N('L4-04','Spd Agree Wdth +-',2.0,0,20,1,'Hz');
+S('L4-05','Ref Loss Sel',0,[[0,'Stop'],[1,'Run@L4-06 PrevRef']]);
+N('L4-06','Fref at Floss',80.0,0,100,1,'%');
 N('L5-01','Num of Restarts',0,0,10,0,'');
+S('L5-02','Restart Sel',0,[[0,'No Flt Relay'],[1,'Flt Relay Active']]);
+S('L6-01','Torq Det 1 Sel',0,TQSEL);
+N('L6-02','Torq Det 1 Lvl',150,0,300,0,'%');
+N('L6-03','Torq Det 1 Time',0.1,0,10,1,'s');
+S('L6-04','Torq Det 2 Sel',0,TQSEL);
+N('L6-05','Torq Det 2 Lvl',150,0,300,0,'%');
+N('L6-06','Torq Det 2 Time',0.1,0,10,1,'s');
+N('L7-01','Torq Limit Fwd',200,0,300,0,'%');
+N('L7-02','Torq Limit Rev',200,0,300,0,'%');
+N('L7-03','Torq Lmt Fwd Rgn',200,0,300,0,'%');
+N('L7-04','Torq Lmt Rev Rgn',200,0,300,0,'%');
+N('L7-06','Torq Limit Time',200,5,10000,0,'ms');
+S('L7-07','Torq Limit Sel',0,[[0,'Proportional'],[1,'Integral Control']]);
 S('L8-01','DB Resistor Prot',0,[[0,'Not Provided'],[1,'Provided']]);
+N('L8-02','OH Pre-Alarm Lvl',95,50,130,0,'°C');
+S('L8-03','OH Pre-Alarm Sel',3,[[0,'Ramp to Stop'],[1,'Coast to Stop'],[2,'Fast-Stop'],[3,'Alarm Only']]);
+S('L8-05','Ph Loss In Sel',0,[[0,'Disabled'],[1,'Enabled']]);
+S('L8-07','Ph Loss Out Sel',0,[[0,'Disabled'],[1,'Enabled']]);
+S('L8-09','Ground Fault Sel',1,[[0,'Disabled'],[1,'Enabled']]);
+S('L8-10','Fan On/Off Sel',0,[[0,'Fan On-Run Mode'],[1,'Fan Always On']]);
+N('L8-11','Fan Delay Time',60,0,300,0,'s');
+N('L8-12','Ambient Temp',45,45,60,0,'°C');
+S('L8-15','OL2 Sel @ L-Spd',1,[[0,'Disabled'],[1,'Enabled']]);
+S('L8-18','Soft CLA Sel',1,[[0,'Disabled'],[1,'Enabled']]);
 N('o1-01','User Monitor Sel',6,4,45,0,'',R);
 S('o1-02','Power-On Monitor',1,[[1,'Frequency Ref'],[2,'Output Freq'],[3,'Output Current'],[4,'User Monitor']],R);
 S('o2-01','Local/Remote Key',1,[[0,'Disabled'],[1,'Enabled']]);
@@ -556,7 +596,7 @@ N('T1-06','Number of Poles',4,2,48,0,'',{tune:1,vis:()=>V['A1-02']>=2});
 N('T1-07','Rated Speed',1780,0,24000,0,'RPM',{tune:1,vis:()=>V['A1-02']>=2});
 N('T1-08','PG Pulses/Rev',1024,0,60000,0,'',{tune:1,vis:()=>V['A1-02']==3});
 
-const GROUPS=[['A1','Initialization'],['b1','Sequence'],['b2','DC Braking'],['b3','Speed Search'],['b4','Delay Timers'],['b5','PID Control'],['C1','Accel/Decel'],['C2','S-Curve Acc/Dec'],['C3','Motor-Slip Comp'],['C4','Torque Comp'],['C6','Carrier Freq'],['d1','Preset Reference'],['d2','Reference Limits'],['d3','Jump Frequencies'],['E1','V/F Pattern'],['E2','Motor Setup'],['H1','Digital Inputs'],['H2','Digital Outputs'],['H3','Analog Inputs'],['H4','Analog Outputs'],['L1','Motor Overload'],['L2','PwrLoss Ridethru'],['L3','Stall Prevention'],['L5','Fault Restart'],['L8','Hdwe Protection'],['o1','Monitor Select'],['o2','Key Selections'],['o3','COPY Function']];
+const GROUPS=[['A1','Initialization'],['b1','Sequence'],['b2','DC Braking'],['b3','Speed Search'],['b4','Delay Timers'],['b5','PID Control'],['C1','Accel/Decel'],['C2','S-Curve Acc/Dec'],['C3','Motor-Slip Comp'],['C4','Torque Comp'],['C6','Carrier Freq'],['d1','Preset Reference'],['d2','Reference Limits'],['d3','Jump Frequencies'],['E1','V/F Pattern'],['E2','Motor Setup'],['H1','Digital Inputs'],['H2','Digital Outputs'],['H3','Analog Inputs'],['H4','Analog Outputs'],['L1','Motor Overload'],['L2','PwrLoss Ridethru'],['L3','Stall Prevention'],['L4','Ref Detection'],['L5','Fault Restart'],['L6','Torque Detection'],['L7','Torque Limit'],['L8','Hdwe Protection'],['o1','Monitor Select'],['o2','Key Selections'],['o3','COPY Function']];
 const QUICK=['A1-02','b1-01','b1-02','b1-03','C1-01','C1-02','C6-02','d1-01','d1-02','d1-03','d1-04','d1-17','E1-01','E1-03','E1-04','E1-05','E1-06','E1-09','E1-13','E2-01','E2-04','E2-11','H4-02','H4-05','L1-01','L3-04'];
 
 const V={};
@@ -1232,6 +1272,45 @@ const PMEAN={
  'L3-06':['Run stall prevention level, % of drive rated current.','रन स्टॉल लेवल, ड्राइव रेटेड करंट का %।','Run stall level, drive rated current ka %.'],
  'L5-01':['Number of automatic restart attempts after GF, LF, OC, OV, PF, OL1, OL2, UV1 and similar faults.','GF, LF, OC, OV, PF, OL1, OL2, UV1 जैसे फ़ॉल्ट के बाद ऑटो रीस्टार्ट प्रयास।','GF, LF, OC, OV, PF, OL1, OL2, UV1 jaise faults ke baad auto restart attempts.'],
  'L8-01':['Protection for the 3% duty heatsink-mount braking resistor. Does not enable braking itself.','3% ड्यूटी हीटसिंक ब्रेकिंग रेज़िस्टर की सुरक्षा। ब्रेकिंग को चालू नहीं करता।','3% duty heatsink braking resistor ki protection. Braking ko on nahi karta.'],
+ "L1-03":["What the drive does when the motor thermistor (PTC on A2, H3-09 = E) reaches the alarm level: 0 ramp stop, 1 coast, 2 fast stop, 3 alarm only (OH3).", "मोटर थर्मिस्टर (A2 पर PTC, H3-09 = E) अलार्म स्तर पर पहुँचे तो क्या करें: 0 रैंप स्टॉप, 1 कोस्ट, 2 फ़ास्ट स्टॉप, 3 सिर्फ़ अलार्म (OH3)।", "Motor thermistor (A2 par PTC, H3-09 = E) alarm level par pahunche to kya karein: 0 ramp stop, 1 coast, 2 fast stop, 3 sirf alarm (OH3)."],
+ "L1-04":["Stop method when the motor thermistor reaches the fault level (OH4).", "मोटर थर्मिस्टर फ़ॉल्ट स्तर (OH4) पर पहुँचे तो रुकने का तरीका।", "Motor thermistor fault level (OH4) par pahunche to rukne ka tareeka."],
+ "L1-05":["Filter time for the motor thermistor input; raise it if OH3/OH4 trips come from noise.", "मोटर थर्मिस्टर इनपुट का फ़िल्टर टाइम; नॉइज़ से OH3/OH4 आए तो बढ़ाएँ।", "Motor thermistor input ka filter time; noise se OH3/OH4 aaye to badhao."],
+ "L2-02":["Ride-through time when L2-01 = 1. If power returns within this time the drive restarts, else UV1.", "L2-01 = 1 पर राइड-थ्रू समय। इस समय में पावर लौटे तो ड्राइव फिर चलती है, वरना UV1।", "L2-01 = 1 par ride-through time. Is time me power lauti to drive phir chalti hai, warna UV1."],
+ "L2-03":["Minimum baseblock time after power loss before speed search, so the motor voltage can decay.", "पावर जाने के बाद स्पीड सर्च से पहले न्यूनतम बेसब्लॉक समय, ताकि मोटर वोल्टेज घटे।", "Power jaane ke baad speed search se pehle minimum baseblock time, taaki motor voltage ghate."],
+ "L2-04":["Time to bring output voltage back to normal after speed search.", "स्पीड सर्च के बाद आउटपुट वोल्टेज को सामान्य पर लाने का समय।", "Speed search ke baad output voltage ko normal par laane ka time."],
+ "L2-05":["DC bus undervoltage (UV1) detection level. 400 V class default 380 VDC.", "DC बस अंडरवोल्टेज (UV1) डिटेक्शन स्तर। 400 V क्लास डिफ़ॉल्ट 380 VDC।", "DC bus undervoltage (UV1) detection level. 400 V class default 380 VDC."],
+ "L2-06":["KEB: frequency reduction (% of max) at power loss so the load energy keeps the DC bus up. 0 = off.", "KEB: पावर जाने पर फ़्रीक्वेंसी घटाना (% अधिकतम) ताकि लोड ऊर्जा DC बस को बनाए रखे। 0 = बंद।", "KEB: power jaane par frequency ghatana (% max) taaki load energy DC bus ko banaye rakhe. 0 = band."],
+ "L2-07":["Time to return to the set speed after power returns during KEB. 0.00 = use the active accel time.", "KEB के दौरान पावर लौटने पर सेट स्पीड पर लौटने का समय। 0.00 = चालू एक्सेल टाइम।", "KEB ke dauran power lautne par set speed par lautne ka time. 0.00 = active accel time."],
+ "L2-08":["Gain for the frequency drop at the start of KEB, % of motor slip.", "KEB शुरू होने पर फ़्रीक्वेंसी गिराव का गेन, मोटर स्लिप का %।", "KEB shuru hone par frequency drop ka gain, motor slip ka %."],
+ "L4-01":["Speed agree frequency for digital outputs (H2-xx = 2, 3, 4, 5 “Frequency detection”).", "डिजिटल आउटपुट (H2-xx = 2, 3, 4, 5 “फ़्रीक्वेंसी डिटेक्शन”) के लिए स्पीड एग्री फ़्रीक्वेंसी।", "Digital output (H2-xx = 2, 3, 4, 5 “frequency detection”) ke liye speed agree frequency."],
+ "L4-02":["Hysteresis width for speed agree / frequency detection outputs.", "स्पीड एग्री / फ़्रीक्वेंसी डिटेक्शन आउटपुट की हिस्टेरिसिस चौड़ाई।", "Speed agree / frequency detection output ki hysteresis width."],
+ "L4-03":["Like L4-01 but with direction (+ forward, − reverse), for H2-xx = 13 … 16.", "L4-01 जैसा, पर दिशा के साथ (+ फ़ॉरवर्ड, − रिवर्स), H2-xx = 13 … 16 के लिए।", "L4-01 jaisa, par direction ke saath (+ forward, − reverse), H2-xx = 13 … 16 ke liye."],
+ "L4-04":["Hysteresis width for L4-03 outputs.", "L4-03 आउटपुट की हिस्टेरिसिस चौड़ाई।", "L4-03 output ki hysteresis width."],
+ "L4-05":["Frequency reference loss (analog ref drops 90 % within 400 ms): 0 stop, 1 keep running at L4-06 % of the last reference.", "फ़्रीक्वेंसी रेफ़रेंस लॉस (एनालॉग रेफ़ 400 ms में 90 % गिरे): 0 रुकें, 1 पिछले रेफ़ के L4-06 % पर चलते रहें।", "Frequency reference loss (analog ref 400 ms me 90 % gire): 0 ruko, 1 pichhle ref ke L4-06 % par chalte raho."],
+ "L4-06":["Running frequency after reference loss, % of the reference before the loss.", "रेफ़रेंस लॉस के बाद चलने की फ़्रीक्वेंसी, पिछले रेफ़ का %।", "Reference loss ke baad chalne ki frequency, pichhle ref ka %."],
+ "L5-02":["Fault relay during auto restart: 0 fault contact does not operate, 1 fault contact operates.", "ऑटो रीस्टार्ट के दौरान फ़ॉल्ट रिले: 0 फ़ॉल्ट कॉन्टैक्ट नहीं चलता, 1 फ़ॉल्ट कॉन्टैक्ट चलता है।", "Auto restart ke dauran fault relay: 0 fault contact nahi chalta, 1 fault contact chalta hai."],
+ "L6-01":["Torque detection 1: overtorque (OL3) or undertorque (UL3), at speed agree or always while running, as alarm or fault. Used for jams or broken belts/couplings.", "टॉर्क डिटेक्शन 1: ओवरटॉर्क (OL3) या अंडरटॉर्क (UL3), स्पीड एग्री पर या हमेशा चलते समय, अलार्म या फ़ॉल्ट। जाम या टूटी बेल्ट/कपलिंग के लिए।", "Torque detection 1: overtorque (OL3) ya undertorque (UL3), speed agree par ya hamesha chalte samay, alarm ya fault. Jam ya tooti belt/coupling ke liye."],
+ "L6-02":["Torque detection 1 level: % of motor rated torque (vector) or % of drive rated current (V/f).", "टॉर्क डिटेक्शन 1 स्तर: मोटर रेटेड टॉर्क का % (वेक्टर) या ड्राइव रेटेड करंट का % (V/f)।", "Torque detection 1 level: motor rated torque ka % (vector) ya drive rated current ka % (V/f)."],
+ "L6-03":["Time the level must be passed before torque detection 1 acts.", "टॉर्क डिटेक्शन 1 चलने से पहले स्तर पार रहने का समय।", "Torque detection 1 chalne se pehle level paar rehne ka time."],
+ "L6-04":["Torque detection 2 selection (OL4 / UL4), same choices as L6-01.", "टॉर्क डिटेक्शन 2 चयन (OL4 / UL4), L6-01 जैसे विकल्प।", "Torque detection 2 selection (OL4 / UL4), L6-01 jaise options."],
+ "L6-05":["Torque detection 2 level.", "टॉर्क डिटेक्शन 2 स्तर।", "Torque detection 2 level."],
+ "L6-06":["Torque detection 2 time.", "टॉर्क डिटेक्शन 2 समय।", "Torque detection 2 time."],
+ "L7-01":["Torque limit, forward motoring, % of motor rated torque. Works in vector control (A1-02 = 2, 3).", "टॉर्क लिमिट, फ़ॉरवर्ड मोटरिंग, मोटर रेटेड टॉर्क का %। वेक्टर कंट्रोल (A1-02 = 2, 3) में।", "Torque limit, forward motoring, motor rated torque ka %. Vector control (A1-02 = 2, 3) me."],
+ "L7-02":["Torque limit, reverse motoring.", "टॉर्क लिमिट, रिवर्स मोटरिंग।", "Torque limit, reverse motoring."],
+ "L7-03":["Torque limit, forward regenerating.", "टॉर्क लिमिट, फ़ॉरवर्ड रीजनरेटिंग।", "Torque limit, forward regenerating."],
+ "L7-04":["Torque limit, reverse regenerating.", "टॉर्क लिमिट, रिवर्स रीजनरेटिंग।", "Torque limit, reverse regenerating."],
+ "L7-06":["Integral time of the torque limit during accel/decel (L7-07 = 1).", "एक्सेल/डिसेल के दौरान टॉर्क लिमिट का इंटीग्रल समय (L7-07 = 1)।", "Accel/decel ke dauran torque limit ka integral time (L7-07 = 1)."],
+ "L7-07":["Torque limit control during accel/decel: 0 proportional, 1 integral.", "एक्सेल/डिसेल में टॉर्क लिमिट कंट्रोल: 0 प्रोपोर्शनल, 1 इंटीग्रल।", "Accel/decel me torque limit control: 0 proportional, 1 integral."],
+ "L8-02":["Heatsink temperature for the OH pre-alarm.", "OH प्री-अलार्म के लिए हीटसिंक तापमान।", "OH pre-alarm ke liye heatsink temperature."],
+ "L8-03":["Action at the OH pre-alarm: 0 ramp stop, 1 coast, 2 fast stop, 3 alarm only (keep running).", "OH प्री-अलार्म पर क्रिया: 0 रैंप स्टॉप, 1 कोस्ट, 2 फ़ास्ट स्टॉप, 3 सिर्फ़ अलार्म (चलते रहें)।", "OH pre-alarm par action: 0 ramp stop, 1 coast, 2 fast stop, 3 sirf alarm (chalte raho)."],
+ "L8-05":["Input phase loss detection (PF). Enable for supply phase-loss protection.", "इनपुट फ़ेज़ लॉस डिटेक्शन (PF)। सप्लाई फ़ेज़-लॉस सुरक्षा के लिए चालू करें।", "Input phase loss detection (PF). Supply phase-loss protection ke liye enable karo."],
+ "L8-07":["Output phase loss detection (LF): motor cable or winding open.", "आउटपुट फ़ेज़ लॉस डिटेक्शन (LF): मोटर केबल या वाइंडिंग खुली।", "Output phase loss detection (LF): motor cable ya winding open."],
+ "L8-09":["Ground fault (GF) detection on the output.", "आउटपुट पर ग्राउंड फ़ॉल्ट (GF) डिटेक्शन।", "Output par ground fault (GF) detection."],
+ "L8-10":["Cooling fan: 0 runs with the drive (stops L8-11 s after stop), 1 always on.", "कूलिंग फ़ैन: 0 ड्राइव के साथ चलता है (स्टॉप के L8-11 s बाद रुकता), 1 हमेशा चालू।", "Cooling fan: 0 drive ke saath chalta hai (stop ke L8-11 s baad rukta), 1 hamesha on."],
+ "L8-11":["Fan off delay after the drive stops when L8-10 = 0.", "L8-10 = 0 पर ड्राइव रुकने के बाद फ़ैन बंद होने की देरी।", "L8-10 = 0 par drive rukne ke baad fan band hone ki deri."],
+ "L8-12":["Ambient temperature; above 45 °C the drive derates its overload (OL2) level.", "परिवेश तापमान; 45 °C से ऊपर ड्राइव OL2 स्तर घटाती है।", "Ambient temperature; 45 °C se upar drive OL2 level ghatati hai."],
+ "L8-15":["Drive overload (OL2) protection at low speed (below 6 Hz).", "कम स्पीड (6 Hz से नीचे) पर ड्राइव ओवरलोड (OL2) सुरक्षा।", "Kam speed (6 Hz se neeche) par drive overload (OL2) protection."],
+ "L8-18":["Software current limit (protects the IGBTs). Normally keep enabled.", "सॉफ़्टवेयर करंट लिमिट (IGBT की सुरक्षा)। सामान्यतः चालू रखें।", "Software current limit (IGBT ki protection). Normally enable rakho."],
  'o1-01':['Monitor shown at power-up when o1-02 = 4.','o1-02 = 4 हो तो पावर-अप पर यह मॉनिटर दिखेगा।','o1-02 = 4 ho to power-up par yeh monitor dikhega.'],
  'o1-02':['Monitor shown at power-up: 1 Frequency ref, 2 Output freq, 3 Output current, 4 o1-01.','पावर-अप पर मॉनिटर: 1 फ़्रीक. रेफ़, 2 आउटपुट फ़्रीक., 3 आउटपुट करंट, 4 o1-01।','Power-up par monitor: 1 Freq ref, 2 Output freq, 3 Output current, 4 o1-01.'],
  'o2-01':['Enables or disables the LOCAL/REMOTE key.','LOCAL/REMOTE की चालू/बंद।','LOCAL/REMOTE key on/off.'],

@@ -1035,7 +1035,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-16.1';
+const APP_VER = '2026-12-16.2';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1156,6 +1156,7 @@ function sanitizePage(p) {
       if (['h', 'm', 'l'].includes(b.pri)) o.pri = b.pri;
       const stx = String(b.st || '').trim().slice(0, 40); if (stx) o.st = stx;
       if (Number(b.rem)) { o.rem = Number(b.rem); if (b.remOk) o.remOk = true; if (b.ra === 'a') o.ra = 'a'; }
+      if (Number(b.rem2)) { o.rem2 = Number(b.rem2); if (b.remOk2) o.remOk2 = true; if (b.ra2 === 'a') o.ra2 = 'a'; }   // 2nd alarm: job closing / status
       { const ph = String(b.ph || '').replace(/[^\d+ ]/g, '').trim().slice(0, 20); if (ph && o.who) o.ph = ph; if (o.ph && /^content:\/\/com\.android\.contacts\//.test(b.cu || '')) o.cu = String(b.cu).slice(0, 240); }
       if (/^\d{4}-\d{2}-\d{2}$/.test(b.from || '')) o.from = b.from;
       if (Array.isArray(b.cm)) { const cm = b.cm.map(c => c && { t: Number(c.t) || Date.now(), x: String(c.x || '').slice(0, 500) }).filter(c => c && c.x.trim()).slice(-50); if (cm.length) o.cm = cm; }
@@ -1193,7 +1194,7 @@ function sanitizeRule(r) {
   return { id: r.id, text: String(r.text || '').slice(0, 300), who: String(r.who || '').slice(0, 40),
     type: ['daily', 'weekly', 'monthly', 'yearly'].includes(r.type) ? r.type : 'weekly', every: clamp(parseInt(r.every) || 1, 1, 99),
     days: (Array.isArray(r.days) ? r.days : []).map(Number).filter(n => n >= 0 && n <= 6), start: r.start, since: isDate(r.since) ? r.since : r.start,
-    end: isDate(r.end) ? r.end : '', active: r.active !== false, gen: isDate(r.gen) ? r.gen : '', rtime: /^\d{2}:\d{2}$/.test(r.rtime || '') ? r.rtime : '', ra: r.ra === 'a' ? 'a' : '',
+    end: isDate(r.end) ? r.end : '', active: r.active !== false, gen: isDate(r.gen) ? r.gen : '', rtime: /^\d{2}:\d{2}$/.test(r.rtime || '') ? r.rtime : '', ra: r.ra === 'a' ? 'a' : '', rtime2: /^\d{2}:\d{2}$/.test(r.rtime2 || '') ? r.rtime2 : '', ra2: r.ra2 === 'a' ? 'a' : '',
     skip: (Array.isArray(r.skip) ? r.skip : []).filter(isDate).slice(-500), created: Number(r.created) || Date.now(), updated: Number(r.updated) || Date.now(),
     ...(r.ctx && typeof r.ctx === 'object' && typeof r.ctx.tid === 'string' && (r.ctx.tid || r.ctx.sec || r.ctx.par) ? { ctx: { tid: r.ctx.tid.slice(0, 40), tn: String(r.ctx.tn || '').slice(0, 80), sec: String(r.ctx.sec || '').slice(0, 120), ...(SECC[r.ctx.sc] ? { sc: r.ctx.sc } : {}), par: String(r.ctx.par || '').slice(0, 300) } } : {}) };
 }
@@ -1262,6 +1263,7 @@ function hasOcc(date, rid) {
 function addOcc(p, r, d) {
   const t = { id: uid(), type: 'task', text: r.text, done: false, rid: r.id, occ: d, at: Date.now() };
   if (r.rtime) { t.rem = remMs(d, r.rtime); if (r.ra === 'a') t.ra = 'a'; }
+  if (r.rtime2) { t.rem2 = remMs(d, r.rtime2); if (r.ra2 === 'a') t.ra2 = 'a'; }
   if (r.who) t.who = r.who;
   if (r.ctx && ctxPlace(p.blocks, r.ctx, t)) return;
   const last = p.blocks[p.blocks.length - 1];
@@ -1747,7 +1749,9 @@ function syncBlockEl(el, b) {
   const late = b.due && !done && b.due < today;
   const d = el.querySelector('.due');
   const ri = b.ra === 'a' ? '⏰ ' : '🔔 ';
-  d.textContent = b.due ? `${b.rem ? ri : ''}${late ? 'Overdue · ' : 'Due '}${shortDate(b.due)}` : (b.rem ? ri + remTxt(b.rem) : '');
+  const r1 = b.due ? `${b.rem ? ri : ''}${late ? 'Overdue · ' : 'Due '}${shortDate(b.due)}` : (b.rem ? ri + remTxt(b.rem) : '');
+  const r2 = b.rem2 ? '🏁 ' + (b.rem ? new Date(b.rem2).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : remTxt(b.rem2)) : '';   // 2nd alarm: closing / status
+  d.textContent = r1 && r2 ? r1 + ' · ' + r2 : r1 || r2;
   d.classList.toggle('late', !!late);
   el.querySelector('.stt').textContent = !done && b.st ? b.st : '';
   ['h', 'm', 'l'].forEach(k => el.classList.toggle('p-' + k, b.pri === k));
@@ -2214,16 +2218,24 @@ function openRemind(pid, bid) {
   openSheet(sheetHead('⏰', '#fff0d9', 'Reminder', esc((b.text || 'Task').trim().slice(0, 60))) + `
     <div class="scard"><b>When</b>
       <input id="rmAt" class="qin" type="datetime-local" style="width:100%">
-      <div class="whochips" style="margin-top:8px">${q.map(([l, t]) => `<button class="chip nm" type="button" data-rq="${t}">${l}</button>`).join('')}</div></div>
+      <div class="whochips" style="margin-top:8px">${q.map(([l, t]) => `<button class="chip nm" type="button" data-rq="${t}">${l}</button>`).join('')}<button class="chip nm" type="button" data-rq="0">✕ No Start Alarm</button></div></div>
     <div class="scard"><b style="display:flex;align-items:center;justify-content:space-between">Alert type<button type="button" class="rmhelp" data-rh="1" aria-label="Help: alarm settings" title="Alarm not ringing or not full screen? Tap for steps">?</button></b><div id="rmHelp" hidden></div><div class="rtyp">
       <button type="button" data-rt="n"><i>🔔</i><b>Notification</b><small>${app ? 'Shows with your other notifications' : 'A message with a sound'}</small></button>
       <button type="button" data-rt="a"><i>⏰</i><b>Alarm</b><small>${app ? 'Full screen · rings until you slide to stop' : 'Rings until you stop it'}</small></button></div>
       <p class="hint" id="rmHint">${app ? 'Rings on this phone even when My Diary is closed.' : 'On the website it alerts while My Diary is open. For alerts when it is closed, use the My Diary Android app or 📅 Add to Calendar.'}</p>
       <div id="rmPerm"></div></div>
-    <div class="sbtns">${b.rem ? '<button class="sbtn" type="button" data-rs="rm">Remove</button>' : '<button class="sbtn" type="button" data-rs="cal">📅 Calendar</button>'}<button class="sbtn pri" type="button" data-rs="ok">Save</button></div>`);
+    <div class="scard"><b>🏁 Closing / Status Alarm <small style="font-weight:400;opacity:.7">(optional)</small></b>
+      <p class="hint" style="margin:2px 0 6px">A second alarm on the same job, e.g. to close it or write its status.</p>
+      <input id="rmAt2" class="qin" type="datetime-local" style="width:100%">
+      <div class="whochips" style="margin-top:8px"><button class="chip nm" type="button" data-r2t="n">🔔 Notification</button><button class="chip nm" type="button" data-r2t="a">⏰ Alarm</button><button class="chip nm" type="button" data-r2t="x">✕ No 2nd Alarm</button></div></div>
+    <div class="sbtns">${b.rem || b.rem2 ? '<button class="sbtn" type="button" data-rs="rm">Remove</button>' : '<button class="sbtn" type="button" data-rs="cal">📅 Calendar</button>'}<button class="sbtn pri" type="button" data-rs="ok">Save</button></div>`);
   const P = $('.panel', modal), inp = $('#rmAt', P);
-  inp.value = toLocalInput(b.rem && b.rem > Date.now() ? b.rem : at(9, 0, 1));
-  const sync = () => P.querySelectorAll('[data-rt]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.rt === typ)));
+  inp.value = b.rem && b.rem > Date.now() ? toLocalInput(b.rem) : (b.rem2 ? '' : toLocalInput(at(9, 0, 1)));
+  const inp2 = $('#rmAt2', P); let typ2 = b.ra2 === 'a' ? 'a' : 'n';
+  if (b.rem2 && b.rem2 > Date.now()) inp2.value = toLocalInput(b.rem2);
+  const sync = () => { P.querySelectorAll('[data-rt]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.rt === typ)));
+    P.querySelectorAll('[data-r2t]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.r2t === (inp2.value ? typ2 : 'x')))); };
+  inp2.addEventListener('input', sync);
   sync();
   if (app && OwhNative.alertStatus) { try { const st = JSON.parse(OwhNative.alertStatus()); let h = '';
     if (!st.notif) h += '<button class="sbtn" type="button" data-rp="notif" style="margin-top:8px">🔔 Allow notifications</button>';
@@ -2233,22 +2245,25 @@ function openRemind(pid, bid) {
     $('#rmPerm', P).innerHTML = h; } catch (_) {} }
   P.addEventListener('click', e => {
     let x;
-    if ((x = e.target.closest('[data-rq]'))) { inp.value = toLocalInput(+x.dataset.rq); return; }
+    if ((x = e.target.closest('[data-rq]'))) { inp.value = +x.dataset.rq ? toLocalInput(+x.dataset.rq) : ''; return; }
     if ((x = e.target.closest('[data-rt]'))) { typ = x.dataset.rt; sync(); return; }
+    if ((x = e.target.closest('[data-r2t]'))) { const v = x.dataset.r2t; if (v === 'x') inp2.value = ''; else { typ2 = v; if (!inp2.value) inp2.value = toLocalInput(Math.max(Date.now() + 3600000, (inp.value ? new Date(inp.value).getTime() : 0) + 3600000)); } sync(); return; }
     if ((x = e.target.closest('[data-rh]'))) { const h = $('#rmHelp', P); if (h.hidden) h.innerHTML = remHelpHTML(app); h.hidden = !h.hidden; x.classList.toggle('on', !h.hidden); return; }
     if ((x = e.target.closest('[data-rp]'))) { if (x.dataset.rp === 'notif') OwhNative.askNotify(); else if (x.dataset.rp === 'batt') OwhNative.openBattery(); else if (x.dataset.rp === 'full') OwhNative.openFullScreen(); else OwhNative.openExactSettings(); return; }
     if (!(x = e.target.closest('[data-rs]'))) return;
     const k = x.dataset.rs;
     if (k === 'cal') { const t = inp.value ? new Date(inp.value).getTime() : 0; shareICS(Object.assign({}, b, { rem: t || b.rem }), r.p); return; }
-    if (k === 'rm') { closeModal(); withTask(pid, bid, tb => { delete tb.rem; delete tb.remOk; delete tb.ra; }); syncNativeRem(true); toast('Reminder removed'); return; }
-    const t = inp.value ? new Date(inp.value).getTime() : 0;
-    if (!t) { toast('Pick a date and time.'); return; }
-    if (t <= Date.now()) { toast('Pick a time in the future.'); return; }
+    if (k === 'rm') { closeModal(); withTask(pid, bid, tb => { delete tb.rem; delete tb.remOk; delete tb.ra; delete tb.rem2; delete tb.remOk2; delete tb.ra2; }); syncNativeRem(true); toast('Reminders removed'); return; }
+    const t = inp.value ? new Date(inp.value).getTime() : 0, t2 = inp2.value ? new Date(inp2.value).getTime() : 0;
+    if (!t && !t2) { toast('Pick a date and time.'); return; }
+    if ((t && t <= Date.now() && t !== b.rem) || (t2 && t2 <= Date.now() && t2 !== b.rem2)) { toast('Pick a time in the future.'); return; }
     closeModal();
-    withTask(pid, bid, tb => { tb.rem = t; delete tb.remOk; if (typ === 'a') tb.ra = 'a'; else delete tb.ra; });
+    withTask(pid, bid, tb => {
+      if (t) { if (tb.rem !== t) delete tb.remOk; tb.rem = t; if (typ === 'a') tb.ra = 'a'; else delete tb.ra; } else { delete tb.rem; delete tb.remOk; delete tb.ra; }
+      if (t2) { if (tb.rem2 !== t2) delete tb.remOk2; tb.rem2 = t2; if (typ2 === 'a') tb.ra2 = 'a'; else delete tb.ra2; } else { delete tb.rem2; delete tb.remOk2; delete tb.ra2; } });
     if (!app && typ === 'n' && 'Notification' in window && Notification.permission === 'default') askNotify();
     syncNativeRem(true);
-    toast((typ === 'a' ? '⏰ Alarm set for ' : '🔔 Reminder set for ') + remTxt(t));
+    toast((t ? (typ === 'a' ? '⏰ Alarm set for ' : '🔔 Reminder set for ') + remTxt(t) : '') + (t && t2 ? ' · ' : '') + (t2 ? '🏁 Closing alarm ' + remTxt(t2) : ''));
   });
 }
 /* help steps for alarm settings, shown inside the Reminder sheet */
@@ -2588,22 +2603,23 @@ async function askNotify() {
     toast(r === 'granted' ? 'Notifications allowed while My Diary is open.' : 'Notifications were not allowed.');
   } catch (_) { toast('Could not ask for permission here.'); }
 }
-function showReminder(p, b) {
+function showReminder(p, b, two) {
   const box = $('#remind'), card = document.createElement('div');
   card.className = 'rmc';
-  const isA = b.ra === 'a'; if (isA && !(window.OwhNative && OwhNative.setReminders)) alarmStart();   /* in the Android app the phone itself rings the alarm */
-  card.innerHTML = `<b>${isA ? '⏰ Alarm' : '🔔 Reminder'}</b><div>${esc(b.text || 'Task')}${b.who ? ' · 👤 ' + esc(b.who) : ''}</div><button class="pri" type="button" data-rm="open">Open</button><button type="button" data-rm="done">✔ Done</button><button type="button" data-rm="snooze">Snooze 10 min</button><button type="button" data-rm="x">Dismiss</button>`;
+  const isA = (two ? b.ra2 : b.ra) === 'a'; if (isA && !(window.OwhNative && OwhNative.setReminders)) alarmStart();   /* in the Android app the phone itself rings the alarm */
+  card.innerHTML = `<b>${two ? '🏁 Closing / Status' : isA ? '⏰ Alarm' : '🔔 Reminder'}</b><div>${esc(b.text || 'Task')}${b.who ? ' · 👤 ' + esc(b.who) : ''}</div><button class="pri" type="button" data-rm="open">Open</button><button type="button" data-rm="done">✔ Done</button>${two ? '<button type="button" data-rm="status">📝 Status</button>' : ''}<button type="button" data-rm="snooze">Snooze 10 min</button><button type="button" data-rm="x">Dismiss</button>`;
   card.addEventListener('click', e => {
     const a = e.target.closest('[data-rm]'); if (!a) return;
     const k = a.dataset.rm; alarmStop();
     if (k === 'open') gotoPage(p.id, b.id);
     else if (k === 'done') setTaskDone(p.id, b.id, true);
-    else if (k === 'snooze') withTask(p.id, b.id, tb => { tb.rem = Date.now() + 10 * 60000; delete tb.remOk; });
+    else if (k === 'status') { gotoPage(p.id, b.id); setTimeout(() => openComments(p.id, b.id), 300); }
+    else if (k === 'snooze') withTask(p.id, b.id, tb => { if (two) { tb.rem2 = Date.now() + 10 * 60000; delete tb.remOk2; } else { tb.rem = Date.now() + 10 * 60000; delete tb.remOk; } });
     card.remove();
   });
   box.appendChild(card);
   if (S.notify && 'Notification' in window && Notification.permission === 'granted' && document.hidden) {
-    const opts = { body: b.text || 'Task', tag: 'rem-' + b.id };
+    const opts = { body: (two ? '🏁 Closing / status: ' : '') + (b.text || 'Task'), tag: 'rem-' + b.id + (two ? '~2' : '') };
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => reg ? reg.showNotification('🔔 My Diary reminder', opts) : new Notification('🔔 My Diary reminder', opts)).catch(() => {});
       else new Notification('🔔 My Diary reminder', opts);
@@ -2615,8 +2631,9 @@ function takeNativeEvents() {
   if (!(window.OwhNative && OwhNative.takeEvents) || !pages.size) return;
   let ev = {}; try { ev = JSON.parse(OwhNative.takeEvents() || '{}'); } catch (_) { return; }
   const find = id => { for (const p of pages.values()) if (p.blocks.some(x => x.id === id)) return p.id; return cur && cur.blocks.some(x => x.id === id) ? cur.id : null; };
-  (ev.stop || []).forEach(id => { const pid = find(id); if (pid) withTask(pid, id, tb => { tb.remOk = true; }); });
-  Object.keys(ev.snz || {}).forEach(id => { const pid = find(id), at = +ev.snz[id]; if (pid && at) withTask(pid, id, tb => { tb.rem = at; delete tb.remOk; }); });
+  /* the 2nd (closing / status) alarm goes to the phone as "<task id>~2" */
+  (ev.stop || []).forEach(nid => { const two = /~2$/.test(nid), id = nid.replace(/~2$/, ''), pid = find(id); if (pid) withTask(pid, id, tb => { if (two) tb.remOk2 = true; else tb.remOk = true; }); });
+  Object.keys(ev.snz || {}).forEach(nid => { const two = /~2$/.test(nid), id = nid.replace(/~2$/, ''), pid = find(id), at = +ev.snz[nid]; if (pid && at) withTask(pid, id, tb => { if (two) { tb.rem2 = at; delete tb.remOk2; } else { tb.rem = at; delete tb.remOk; } }); });
 }
 function checkReminders() {
   takeNativeEvents();
@@ -2624,6 +2641,9 @@ function checkReminders() {
   pages.forEach(p => p.blocks.forEach(b => {
     if (b.type === 'task' && b.rem && !b.done && !b.remOk && b.rem <= now) {
       b.remOk = true; p.updated = Date.now(); dirty.add(p.id); queueSave(); showReminder(p, b);
+    }
+    if (b.type === 'task' && b.rem2 && !b.done && !b.remOk2 && b.rem2 <= now) {
+      b.remOk2 = true; p.updated = Date.now(); dirty.add(p.id); queueSave(); showReminder(p, b, true);
     }
   }));
 }
@@ -2636,7 +2656,9 @@ function syncNativeRem(force) {
   const now = Date.now(), L = [];
   pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; let sm = null;
     pp.blocks.forEach(b => { if (b.type === 'task' && b.rem && !b.done && b.rem > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
-      L.push({ id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); } }); });
+      L.push({ id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); }
+      if (b.type === 'task' && b.rem2 && !b.done && b.rem2 > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
+      L.push({ id: b.id + '~2', at: b.rem2, text: ('🏁 Closing / status: ' + (b.text || 'Task')).slice(0, 600), a: b.ra2 === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); } }); });
   L.sort((x, y) => x.at - y.at); const out = L.slice(0, 60), sig = JSON.stringify(out);
   if (!force && sig === natRemSig) return; natRemSig = sig;
   try { OwhNative.setReminders(sig); } catch (_) {}
@@ -3291,6 +3313,7 @@ function blkToItem(b) {
   const o = { k: b.type === 'section' ? 's' : b.type === 'text' ? 'x' : 't', text: b.text.trim(), who: b.type === 'task' ? (b.who || '') : '', lv: b.type === 'task' ? (b.lv || 0) : 0 };
   if (b.type === 'section') { if (b.sc) o.sc = b.sc; if (b.sp) o.sp = b.sp; }
   if (b.type === 'task') { if (b.rem) { const d = new Date(b.rem); o.rt = pad(d.getHours()) + ':' + pad(d.getMinutes()); if (b.ra === 'a') o.ra = 'a'; }
+    if (b.rem2) { const d2 = new Date(b.rem2); o.rt2 = pad(d2.getHours()) + ':' + pad(d2.getMinutes()); o.ra2 = b.ra2 === 'a' ? 'a' : 'n'; }
     const r = b.rid && rules.get(b.rid); if (r && r.active) o.rp = { type: r.type, every: r.every }; if (b.ns && !b.lv) o.ns = 1; }
   return o;
 }
@@ -3647,6 +3670,8 @@ function tplOpt(i) {
   const o = {};
   if (/^\d{2}:\d{2}$/.test(i.rt || '')) o.rt = i.rt;
   if (i.ra === 'a' || i.ra === 'n') o.ra = i.ra;
+  if (/^\d{2}:\d{2}$/.test(i.rt2 || '')) o.rt2 = i.rt2;   // 2nd alarm: job closing / status
+  if (i.ra2 === 'a' || i.ra2 === 'n') o.ra2 = i.ra2;
   if (i.rp && TPL_REP.includes(i.rp.type)) o.rp = { type: i.rp.type, every: clamp(parseInt(i.rp.every) || 1, 1, 99) };
   if (i.ns && !(parseInt(i.lv, 10) > 0)) o.ns = 1;
   return o;
@@ -3654,6 +3679,7 @@ function tplOpt(i) {
 function secOpt(i) { const o = {}; if (SECC[i.sc]) o.sc = i.sc; const v = parseInt(i.sp, 10); if (v >= 5 && v <= 100 && v !== 13) o.sp = v; return o; }
 const tplOptTxt = (i, t) => { const tm = i.rt || (t && t.dt) || '', ra = i.ra || (t && t.da) || 'n', a = [];
   if (tm) a.push((ra === 'a' ? '⏰ ' : '🔔 ') + fmt12(tm));
+  { const t2 = i.rt2 || (t && t.dt2) || ''; if (t2) a.push('🏁 ' + fmt12(t2)); }
   if (i.rp) a.push('🔁 ' + (i.rp.every > 1 ? 'Every ' + i.rp.every + ' ' : '') + ({ daily: i.rp.every > 1 ? 'days' : 'Daily', weekly: i.rp.every > 1 ? 'weeks' : 'Weekly', monthly: i.rp.every > 1 ? 'months' : 'Monthly', yearly: i.rp.every > 1 ? 'years' : 'Yearly' })[i.rp.type]);
   if (i.ns && !i.lv) a.push('⤓ Outside Section');
   return a.join(' · '); };
@@ -3664,7 +3690,7 @@ function sanitizeTemplates(arr) {
     const items = (Array.isArray(t.items) ? t.items : []).map(i => i && String(i.text || '').trim()
       ? Object.assign({ k: i.k === 's' ? 's' : i.k === 'x' ? 'x' : 't', text: String(i.text).trim().slice(0, 300), who: i.k === 'x' || i.k === 's' ? '' : String(i.who || '').trim().slice(0, 40) }, i.k !== 'x' && i.k !== 's' && parseInt(i.lv, 10) > 0 ? { lv: Math.min(2, parseInt(i.lv, 10)) } : {}, i.k !== 'x' && i.k !== 's' ? tplOpt(i) : {}, i.k === 's' ? secOpt(i) : {}) : null).filter(Boolean).slice(0, 200);
     return Object.assign({ id: t.id, name: String(t.name || 'Template').slice(0, 80), items, created: Number(t.created) || Date.now(), updated: Number(t.updated) || Date.now() },
-      /^\d{2}:\d{2}$/.test(t.dt || '') ? { dt: t.dt } : {}, t.da === 'a' ? { da: 'a' } : {});
+      /^\d{2}:\d{2}$/.test(t.dt || '') ? { dt: t.dt } : {}, t.da === 'a' ? { da: 'a' } : {}, /^\d{2}:\d{2}$/.test(t.dt2 || '') ? { dt2: t.dt2 } : {}, t.da2 === 'a' || t.da2 === 'n' ? { da2: t.da2 } : {});
   }).filter(Boolean);
 }
 async function loadTemplates() {
@@ -3735,8 +3761,10 @@ function applyTemplate(tid, date) {
     blocks.forEach(b => { if (b.type !== 'task') return; const cx = ctxs[ti], i = tItems[ti++]; if (!i) return;
       const tm = i.rt || t.dt || '', ra = i.ra || t.da || 'n';
       if (tm) { const at = remMs(d0, tm); if (at > Date.now()) { b.rem = at; if (ra === 'a') b.ra = 'a'; nRem++; } }
+      const tm2 = i.rt2 || t.dt2 || '', ra2 = i.ra2 || t.da2 || 'a';
+      if (tm2) { const at2 = remMs(d0, tm2); if (at2 > Date.now()) { b.rem2 = at2; if (ra2 === 'a') b.ra2 = 'a'; nRem++; } }
       if (i.rp) { const r = { id: uid(), created: Date.now(), updated: Date.now(), skip: [], start: d0, since: d0 >= today ? d0 : today, gen: d0 >= today ? d0 : addDays(today, -1),
-          type: i.rp.type, every: i.rp.every || 1, days: i.rp.type === 'weekly' ? [parseISO(d0).getDay()] : [], end: '', active: true, text: b.text, who: b.who || '', rtime: tm, ra: ra === 'a' ? 'a' : '', ctx: cx };
+          type: i.rp.type, every: i.rp.every || 1, days: i.rp.type === 'weekly' ? [parseISO(d0).getDay()] : [], end: '', active: true, text: b.text, who: b.who || '', rtime: tm, ra: ra === 'a' ? 'a' : '', rtime2: tm2, ra2: tm2 && ra2 === 'a' ? 'a' : '', ctx: cx };
         rules.set(r.id, r); b.rid = r.id; b.occ = d0; newRules.push([r, b.id]); nRep++; } }); }
   cur.blocks.splice(insertAt(), 0, ...blocks); fixLevels();
   ensureTrailing(); renderBlocks(true); commit();
@@ -3754,7 +3782,8 @@ function openTemplateEditor(id, prefill, pname) {
     <div class="fld"><label class="dl" for="tName">Template name</label><input id="tName" class="qin" type="text" maxlength="80" placeholder="e.g. Morning round"></div>
     <div class="fld tdef"><span class="dl">Default Reminder For All Tasks (optional)</span>
       <div class="trow2"><input id="tDt" class="qin sm" type="time" aria-label="Default reminder time"><select id="tDa" class="qin sm" aria-label="Default alert type"><option value="n">🔔 Notification</option><option value="a">⏰ Alarm</option></select><button class="btn" type="button" id="tDtX">Clear</button></div>
-      <p class="hint">Every task gets this reminder on the day you add the template. A task with its own ⏰ time uses that instead.</p></div>
+      <span class="dl" style="display:block;margin-top:8px">🏁 Default Closing / Status Alarm (optional)</span><div class="trow2"><input id="tDt2" class="qin sm" type="time" aria-label="Default closing or status alarm time"><select id="tDa2" class="qin sm" aria-label="Closing alarm alert type"><option value="a">⏰ Alarm</option><option value="n">🔔 Notification</option></select><button class="btn" type="button" id="tDt2X">Clear</button></div>
+      <p class="hint">Every task gets this reminder on the day you add the template. A task with its own ⏰ time uses that instead. The 🏁 second alarm is for closing the job or writing its status.</p></div>
     <div class="fld"><span class="dl">Items. Choose for each line: checkbox task, plain text, or section heading. For a task, choose Main Task or Sub-Task</span>
       <div id="tRows"></div>
       <div class="rgrid"><button class="btn" type="button" data-ta2="t">＋ Checkbox task</button><button class="btn" type="button" data-ta2="sub">＋ Sub-Task</button><button class="btn" type="button" data-ta2="x">＋ Text line</button><button class="btn" type="button" data-ta2="s">＋ Section</button></div>
@@ -3767,6 +3796,8 @@ function openTemplateEditor(id, prefill, pname) {
   $('#tName', P).value = ex ? ex.name : (pname || '');
   $('#tDt', P).value = ex && ex.dt ? ex.dt : ''; $('#tDa', P).value = ex && ex.da === 'a' ? 'a' : 'n';
   $('#tDtX', P).onclick = () => { $('#tDt', P).value = ''; };
+  $('#tDt2', P).value = ex && ex.dt2 ? ex.dt2 : ''; $('#tDa2', P).value = ex && ex.da2 === 'n' ? 'n' : 'a';
+  $('#tDt2X', P).onclick = () => { $('#tDt2', P).value = ''; };
   const draw = focusIdx => {
     rows.innerHTML = items.map((it, i) => `<div class="tir${it.k === 't' && it.lv ? ' tsub' : ''}" data-i="${i}" style="${it.k === 't' && it.lv ? `margin-left:${it.lv * 18}px` : ''}">
       <select class="tik" aria-label="Line type"><option value="t"${it.k === 't' ? ' selected' : ''}>☐ Checkbox task</option><option value="x"${it.k === 'x' ? ' selected' : ''}>✎ Text line</option><option value="s"${it.k === 's' ? ' selected' : ''}>📑 Section</option></select>
@@ -3774,8 +3805,10 @@ function openTemplateEditor(id, prefill, pname) {
       ${it.k === 't' ? `<select class="tiv" aria-label="Main task or sub-task"><option value="0"${!it.lv ? ' selected' : ''}>📌 Main Task</option><option value="1"${it.lv === 1 ? ' selected' : ''}>↳ Sub-Task</option><option value="2"${it.lv === 2 ? ' selected' : ''}>↳↳ Sub-Sub-Task</option></select>` : ''}
       ${it.k === 't' ? `<input class="qin sm tiw" type="text" maxlength="40" placeholder="Assignee" value="${esc(it.who || '')}" aria-label="Assignee">` : ''}
       ${it.k === 't' ? `<button class="btn tob${tplOptTxt(it) ? ' on' : ''}" type="button" data-ir="opt" aria-expanded="${it.open ? 'true' : 'false'}">${tplOptTxt(it) ? esc(tplOptTxt(it)) : '⏰ Alarm · 🔁 Repeat'} ${it.open ? '▴' : '▾'}</button>` : ''}<button class="ic" type="button" data-ir="up" aria-label="Move up">↑</button><button class="ic" type="button" data-ir="down" aria-label="Move down">↓</button><button class="ic" type="button" data-ir="rm" aria-label="Remove line">✕</button>${it.k === 't' && it.open ? `<div class="topt2">
-        <label>Reminder time <input class="qin sm tirt" type="time" value="${esc(it.rt || '')}"></label>
+        <label>⏰ Start alarm <input class="qin sm tirt" type="time" value="${esc(it.rt || '')}"></label>
         <label>Alert <select class="qin sm tira"><option value="">Default</option><option value="n"${it.ra === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra === 'a' ? ' selected' : ''}>⏰ Alarm</option></select></label>
+        <label>🏁 Closing / Status alarm <input class="qin sm tirt2" type="time" value="${esc(it.rt2 || '')}"></label>
+        <label>Alert <select class="qin sm tira2"><option value="">Default</option><option value="n"${it.ra2 === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra2 === 'a' ? ' selected' : ''}>⏰ Alarm</option></select></label>
         <label>Repeat <select class="qin sm tirp"><option value="">No repeat</option>${TPL_REP.map(v => `<option value="${v}"${it.rp && it.rp.type === v ? ' selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select></label>
         ${it.rp ? `<label>Every <input class="qin sm tire" type="number" min="1" max="99" inputmode="numeric" value="${it.rp.every || 1}"> ${({ daily: 'day(s)', weekly: 'week(s)', monthly: 'month(s)', yearly: 'year(s)' })[it.rp.type]}</label>` : ''}
         ${!it.lv ? `<label class="tinl"><input type="checkbox" class="tins"${it.ns ? ' checked' : ''}> Outside Section (not part of the section above)</label>` : ''}
@@ -3795,6 +3828,8 @@ function openTemplateEditor(id, prefill, pname) {
       if (e.target.classList.contains('tins')) { if (e.target.checked) it.ns = 1; else delete it.ns; draw(); return; }
       if (e.target.classList.contains('tirt')) { if (e.target.value) it.rt = e.target.value; else delete it.rt; draw(); return; }
       if (e.target.classList.contains('tira')) { if (e.target.value) it.ra = e.target.value; else delete it.ra; draw(); return; }
+      if (e.target.classList.contains('tirt2')) { if (e.target.value) it.rt2 = e.target.value; else delete it.rt2; draw(); return; }
+      if (e.target.classList.contains('tira2')) { if (e.target.value) it.ra2 = e.target.value; else delete it.ra2; draw(); return; }
       if (e.target.classList.contains('tirp')) { if (e.target.value) it.rp = { type: e.target.value, every: (it.rp && it.rp.every) || 1 }; else delete it.rp; draw(); return; } }
     if (!e.target.classList.contains('tik')) return;
     items[+r.dataset.i].k = e.target.value; draw(+r.dataset.i);
@@ -3828,10 +3863,11 @@ function openTemplateEditor(id, prefill, pname) {
     const name = $('#tName', P).value.trim() || 'Template';
     const clean = items.map(i => Object.assign({ k: i.k, text: String(i.text || '').trim(), who: i.k === 't' ? String(i.who || '').trim() : '' }, i.k === 't' && i.lv ? { lv: i.lv } : {}, i.k === 't' ? tplOpt(i) : {}, i.k === 's' ? secOpt(i) : {})).filter(i => i.text);
     const dt = /^\d{2}:\d{2}$/.test($('#tDt', P).value) ? $('#tDt', P).value : '', da = $('#tDa', P).value === 'a' ? 'a' : '';
+    const dt2 = /^\d{2}:\d{2}$/.test($('#tDt2', P).value) ? $('#tDt2', P).value : '', da2 = $('#tDa2', P).value === 'n' ? 'n' : 'a';
     { let prev = -1; clean.forEach(i => { if (i.k === 's') { prev = -1; return; } if (i.k !== 't') return; const v = Math.max(0, Math.min(i.lv || 0, prev + 1, 2)); if (v) i.lv = v; else delete i.lv; prev = v; }); }
     if (!clean.length) { toast('Add at least one line.'); return; }
-    if (ex) { Object.assign(ex, { name, items: clean, updated: Date.now() }); if (dt) ex.dt = dt; else delete ex.dt; if (da && dt) ex.da = da; else delete ex.da; delete ex.auto; }
-    else templates.push(Object.assign({ id: uid(), name, items: clean, created: Date.now(), updated: Date.now() }, dt ? { dt } : {}, da && dt ? { da } : {}));
+    if (ex) { Object.assign(ex, { name, items: clean, updated: Date.now() }); if (dt) ex.dt = dt; else delete ex.dt; if (da && dt) ex.da = da; else delete ex.da; if (dt2) { ex.dt2 = dt2; ex.da2 = da2; } else { delete ex.dt2; delete ex.da2; } delete ex.auto; }
+    else templates.push(Object.assign({ id: uid(), name, items: clean, created: Date.now(), updated: Date.now() }, dt ? { dt } : {}, da && dt ? { da } : {}, dt2 ? { dt2, da2 } : {}));
     saveTemplates(); closeModal(); renderTemplates(); toast(`Template "${name}" saved`);
   });
   $('#tName', P).focus();

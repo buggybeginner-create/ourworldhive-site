@@ -30,7 +30,7 @@ function metaOf(html,url){var H=String(html||''),r={};if(H.length<200)return r;
  if(!r.p){var fp=/"(?:finalPrice|sellingPrice|selling_price|offerPrice|discountedPrice)"\s*:\s*\{?\s*(?:"value"\s*:\s*|"decimalValue"\s*:\s*")?([\d.]+)/.exec(H);if(fp)r.p=num(fp[1])}
  if(!r.p&&/flipkart|meesho|fkrt|msho/i.test(String(url))){var bp=/>\s*₹\s?([\d,]{2,9})\s*</.exec(H);if(bp)r.p=num(bp[1])}
  if(!r.t&&tt)r.t=tt;
- if(r.t)r.t=dec(r.t).replace(/^amazon\.in\s*:\s*/i,'').replace(/^buy\s+/i,'').replace(/\s+(?:online\s+(?:at|in|from)\b.*|-\s*buy\b.*)$/i,'').replace(/\s*[:|]\s*amazon\.in\b.*$/i,'').replace(/\s*[|\-–]\s*(?:myntra|flipkart(?:\.com)?|meesho|ajio(?:\.com)?|nykaa|firstcry|tata cliq|jiomart|snapdeal|croma|lenskart)\b.*$/i,'').replace(/\s+/g,' ').trim().slice(0,140);
+ if(r.t)r.t=dec(r.t).replace(/^amazon\.in\s*:\s*/i,'').replace(/^buy\s+/i,'').replace(/\s+(?:online\s+(?:at|in|from)\b.*|-\s*buy\b.*)$/i,'').replace(/\s*[:|]\s*amazon\.in\b.*$/i,'').replace(/\s*[|\-–]\s*(?:myntra|flipkart(?:\.com)?|meesho|ajio(?:\.com)?|nykaa|firstcry|tata cliq|jiomart|snapdeal|croma|lenskart|savana|littlebox|bewakoof|the souled store|urbanic|h&amp;m|h&m|zara|westside|snitch|purplle|tira|mamaearth|decathlon|boat|pepperfry|ikea|shoppers stop|lifestyle|fabindia|libas)\b.*$/i,'').replace(/\s+/g,' ').trim().slice(0,140);
  if(r.t&&/^(?:amazon\.in|flipkart|myntra|meesho|ajio|online shopping.*)$/i.test(r.t))delete r.t;
  if(r.img&&/sprite|logo|favicon|placeholder|transparent-pixel|grey-pixel/i.test(r.img))delete r.img;
  if(r.mrp&&r.p&&r.mrp<=r.p)delete r.mrp;
@@ -40,9 +40,9 @@ function metaOf(html,url){var H=String(html||''),r={};if(H.length<200)return r;
   else{var m=/(\d{1,2})\s*[- ]?\s*days?\s+(?:easy\s+)?(returns?|replacements?|exchanges?|refund)(?:\s*(?:&|and|\/)\s*(exchanges?|returns?))?/i.exec(tx)||/easy\s+(\d{1,2})\s*days?\s+(returns?|exchanges?)/i.exec(tx)||/(returns?|replacements?|exchanges?)\s+within\s+(\d{1,2})\s*days/i.exec(tx);
    if(m){var dN=+(/^\d/.test(m[1])?m[1]:m[2]),w=(/^\d/.test(m[1])?m[2]:m[1]).toLowerCase();if(dN>0&&dN<=90)r.ret={d:dN,k:/repl/.test(w)?'replace':/exch/.test(w)&&!/ret/.test(w+(m[3]||''))?'exchange':'return'}}}}
  if(!r.img&&!r.p){var nx=/<meta[^>]+http-equiv=["']?refresh["']?[^>]+url=([^"'>\s]+)/i.exec(H)||/(?:location\.(?:href|replace)\s*[=(]\s*|window\.location\s*=\s*)["'](https?:\/\/[^"']+)["']/i.exec(H)||/["'](https?:\/\/(?:www\.)?myntra\.com\/[^"'\s<>]*?\/\d{5,}\/buy[^"'\s<>]*)["']/i.exec(H)||/<link[^>]+rel=["']canonical["'][^>]+href=["'](https?:\/\/[^"']+)["']/i.exec(H)||/<meta[^>]+property=["']og:url["'][^>]+content=["'](https?:\/\/[^"']+)["']/i.exec(H);
-  if(nx){var nu=abs(dec(nx[1]));if(nu&&nu!==url&&/amazon|amzn|flipkart|myntra|meesho|ajio|nykaa|firstcry|tatacliq|jiomart|snapdeal|croma|lenskart/i.test(nu))r.next=nu}}
+  if(nx){var nu=abs(dec(nx[1]));if(nu&&nu!==url&&(/amazon|amzn|flipkart|myntra|meesho|ajio|nykaa|firstcry|tatacliq|jiomart|snapdeal|croma|lenskart/i.test(nu)||SHOPS.test((function(){try{return new URL(nu).hostname}catch(e){return ''}})())))r.next=nu}}
  delete r.rtxt;return r}
-const SHOPS=/(^|\.)(amazon\.in|amazon\.com|amzn\.in|amzn\.to|amzn\.eu|a\.co|flipkart\.com|fkrt\.it|fkrt\.cc|fkrt\.co|myntra\.com|myntr\.it|myntr\.in|meesho\.com|msho\.in|ajio\.com|ajio\.me|nykaa\.com|nykaafashion\.com|firstcry\.com|tatacliq\.com|jiomart\.com|snapdeal\.com|croma\.com|lenskart\.com)$/i;
+const SHOPS=/(^|\.)(amazon\.in|amazon\.com|amzn\.in|amzn\.to|amzn\.eu|a\.co|flipkart\.com|fkrt\.it|fkrt\.cc|fkrt\.co|myntra\.com|myntr\.it|myntr\.in|meesho\.com|msho\.in|ajio\.com|ajio\.me|nykaa\.com|nykaafashion\.com|firstcry\.com|tatacliq\.com|jiomart\.com|snapdeal\.com|croma\.com|lenskart\.com|savana\.com|savana\.in|littleboxindia\.com|littlebox\.in|bewakoof\.com|thesouledstore\.com|urbanic\.com|hm\.com|zara\.com|westside\.com|snitch\.co\.in|snitch\.com|maxfashion\.in|maxfashion\.com|lifestylestores\.com|shoppersstop\.com|libas\.in|fabindia\.com|purplle\.com|tirabeauty\.com|mamaearth\.in|sugarcosmetics\.com|decathlon\.in|decathlon\.com|boat-lifestyle\.com|pepperfry\.com|ikea\.com|reliancedigital\.in|vijaysales\.com|bigbasket\.com|blinkit\.com|zeptonow\.com|sheinindia\.in|shein\.in)$/i;
 const ORIGINS=/^https:\/\/(www\.)?ourworldhive\.com$|^http:\/\/localhost(:\d+)?$|^http:\/\/127\.0\.0\.1(:\d+)?$/;
 const UA='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 function okUrl(s){try{const u=new URL(s);return (u.protocol==='https:'||u.protocol==='http:')&&SHOPS.test(u.hostname)?u:null}catch(e){return null}}
@@ -51,10 +51,10 @@ export default {
     const o=req.headers.get('Origin')||'',cors={'Access-Control-Allow-Origin':ORIGINS.test(o)?o:'https://ourworldhive.com','Access-Control-Allow-Methods':'GET, OPTIONS','Vary':'Origin'};
     if(req.method==='OPTIONS')return new Response(null,{headers:cors});
     const json=(d,st,age)=>new Response(JSON.stringify(d),{status:st||200,headers:{...cors,'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age='+(age||0)}});
-    if(new URL(req.url).searchParams.has('ping'))return json({ok:true,v:3});
+    if(new URL(req.url).searchParams.has('ping'))return json({ok:true,v:4});
     try{
     const q=new URL(req.url).searchParams.get('u')||'';let u=okUrl(q);
-    if(!u)return json({error:'Only shop product links (Amazon, Flipkart, Myntra, Meesho, AJIO, Nykaa…) can be read.'},400);
+    if(!u)return json({error:'Only shop product links (Amazon, Flipkart, Myntra, Nykaa, Savana, Littlebox…) can be read.'},400);
     const cache=caches.default,key=new Request('https://hive-meta.cache/?u='+encodeURIComponent(u.href));
     const hit=await cache.match(key);if(hit){const r=new Response(hit.body,hit);Object.entries(cors).forEach(([k,v])=>r.headers.set(k,v));return r}
     let res=null,fin=u.href;

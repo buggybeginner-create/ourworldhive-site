@@ -1035,7 +1035,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-14.10';
+const APP_VER = '2026-12-16.1';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1625,15 +1625,18 @@ function autosize(ta) {
 const autosizeAll = () => elMap.forEach(el => { const ta = el.querySelector('textarea'); if (ta) autosize(ta); });
 
 let secOf = new Map(), selId = null;
-let parentOf = new Map(), progOf = new Map(), kidsOf = new Map(), pctMap = new Map();
-const setSubMaps = sm => { parentOf = sm.parentOf; progOf = sm.progOf; kidsOf = sm.kidsOf; pctMap = sm.pct; };
+let parentOf = new Map(), progOf = new Map(), kidsOf = new Map(), pctMap = new Map(), pinOf = new Map();
+const setSubMaps = sm => { parentOf = sm.parentOf; progOf = sm.progOf; kidsOf = sm.kidsOf; pctMap = sm.pct; pinOf = sm.pin; };
 /* sub-task structure of a list of blocks: which task is the parent, and how many children are done */
 function subMaps(blocks) {
-  const parent = new Map(), prog = new Map(), kids = new Map(); let stack = [];
+  const parent = new Map(), prog = new Map(), kids = new Map(), pin = new Map(); let stack = [], head = '';
   blocks.forEach(b => {
-    if (b.type === 'section') { stack = []; return; }
+    if (b.type === 'section') { stack = []; head = ''; return; }
+    /* repeats from a template whose main task is not on the page sit under a "📌 main task" line: they belong to it */
+    if (b.type === 'text') { if (b.tpp) head = b.text.replace(/^📌 /, '').trim(); else if (b.text.trim()) head = ''; return; }
     if (b.type !== 'task') return;
     const lv = b.lv || 0;
+    if (!lv) { if (head && b.rid) pin.set(b.id, head); else head = ''; }
     while (stack.length && (stack[stack.length - 1].lv || 0) >= lv) stack.pop();
     if (stack.length && lv > 0) {
       const par = stack[stack.length - 1]; parent.set(b.id, par);
@@ -1652,7 +1655,7 @@ function subMaps(blocks) {
     pct.set(b.id, v); return v;
   };
   blocks.forEach(b => { if (b.type === 'task') pc(b); });
-  return { parentOf: parent, progOf: prog, kidsOf: kids, pct };
+  return { parentOf: parent, progOf: prog, kidsOf: kids, pct, pin };
 }
 function kidIds(id) {
   const i = cur.blocks.findIndex(b => b.id === id); if (i < 0) return [];
@@ -1782,11 +1785,13 @@ function renderBlocks(animate = true) {
   secOf = new Map(); let curSec = '';
   cur.blocks.forEach(b => { if (b.type === 'section') curSec = b.text.trim(); else if (b.type === 'task') { if (b.ns && !b.lv) curSec = ''; secOf.set(b.id, curSec); } });
   setSubMaps(subMaps(cur.blocks));
-  /* a finished sub-task stays where it is; a task goes down to Completed only when it and the task(s) it belongs to are done */
+  /* a finished sub-task stays where it is written; a task goes down to Completed only when it and the task(s) it belongs to are done.
+     Never moved: a task under a "📌 main task" line, and a sub-task whose main task is not found (it would lose whose sub-task it is) */
   const act = [], don = [];
   const ancDone = b => { let p = parentOf.get(b.id); while (p) { if (!p.done) return false; p = parentOf.get(p.id); } return true; };
   const rootOf = b => { let r = b, p; while ((p = parentOf.get(r.id))) r = p; return r; };
-  cur.blocks.forEach(b => (b.type === 'task' && b.done && ancDone(b) ? don : act).push(b));
+  const stays = b => { const r = rootOf(b); return pinOf.has(r.id) || (r.lv || 0) > 0; };
+  cur.blocks.forEach(b => (b.type === 'task' && b.done && ancDone(b) && !stays(b) ? don : act).push(b));
   const ixOf = new Map(cur.blocks.map((b, i) => [b.id, i]));
   don.sort((a, b) => ((rootOf(a).doneAt || 0) - (rootOf(b).doneAt || 0)) || (ixOf.get(a.id) - ixOf.get(b.id)));
 
@@ -3503,7 +3508,7 @@ function doneOn(date) {
   pg.forEach(p => p.blocks.forEach(b => {
     if (b.type !== 'task' || !b.done || !b.doneAt || !b.text.trim() || seen.has(b.id)) return;
     if (isoOf(new Date(b.doneAt)) !== date) return; seen.add(b.id);
-    const par = subMapsCached(p).parentOf.get(b.id); out.push({ p, b, par: par ? par.text.trim() : '' });
+    const sm = subMapsCached(p), par = sm.parentOf.get(b.id); out.push({ p, b, par: par ? par.text.trim() : (sm.pin.get(b.id) || '') });
   }));
   return out.sort((x, y) => y.b.doneAt - x.b.doneAt);
 }
@@ -3564,7 +3569,8 @@ function renderCarry() {
   }
   const today = cur.date;   // age is counted up to the day being viewed
   const row = ({ p, b, age }) => {
-    const par = b.lv ? subMapsCached(p).parentOf.get(b.id) : null;
+    const smp = subMapsCached(p), pn = !b.lv && smp.pin.get(b.id);
+    const par = b.lv ? smp.parentOf.get(b.id) : pn ? { text: pn, done: false } : null;
     const parH = par && par.text.trim() ? `<div class="cpar${par.done ? ' pd' : ''}" title="Main task${par.done ? ' (completed)' : ''}">↳ Main task: <span class="cpt">${par.done ? '☑ ' : '☐ '}<span class="cptx">${esc(par.text.trim())}</span></span>${par.done ? ` <span class="cpok">✔ Done${par.doneAt ? ' ' + esc(dayShort(isoOf(new Date(par.doneAt)))) : ''}</span>` : ''}</div>` : '';
     return `<div class="cr${age >= 3 ? ' old' : ''}${b.hid ? ' hid' : ''}" data-p="${p.id}" data-b="${b.id}">
       <button class="cb" type="button" data-c="done" aria-label="Mark completed"${b.done ? ' disabled' : ''}>${b.done ? '☑' : '☐'}</button>

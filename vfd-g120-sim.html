@@ -542,6 +542,95 @@ R('r0035','Motor temperature (model)','°C',()=>D.tm);
 R('r0036','Power unit overload I2t','%',()=>D.i2t*100,1);
 R('r0037','Power unit heat sink temperature','°C',()=>D.hs);
 R('r0722','CU digital inputs status','',()=>0);
+S('p0230','Drive filter type, motor side',0,[[0,'NONE','No filter'],[1,'REACTOR','Motor reactor'],[2,'DU/DT','dv/dt filter'],[3,'SIN SIE','Siemens sine-wave filter'],[4,'SIN OTH','Third-party sine-wave filter']],{qc:1});
+S('p0290','Power unit overload response',2,[[0,'0','Reduce output current or speed'],[1,'1','No reduction, shutdown on overload'],[2,'2','Reduce current and pulse frequency'],[3,'3','Reduce pulse frequency only']],{exp:1});
+N('p0306','Number of motors connected in parallel',1,1,50,0,'',{qc:1,exp:1});
+N('p0320','Motor rated magnetizing current',0,0,5000,2,'A',{exp:1});
+N('p0322','Maximum motor speed',0,0,210000,0,'rpm',{exp:1});
+S('p0340','Automatic calculation of motor/control parameters',0,[[0,'0','No calculation'],[1,'1','Complete calculation'],[2,'2','Equivalent circuit data'],[3,'3','Closed-loop control parameters'],[4,'4','Controller parameters only']],{exp:1});
+N('p0341','Motor moment of inertia',0.009,0,100000,5,'kgm²',{exp:1});
+N('p0342','Ratio between total and motor moment of inertia',1,1,10000,3,'',{exp:1});
+S('p0601','Motor temperature sensor type',0,[[0,'NONE','No sensor'],[1,'PTC','PTC thermistor'],[2,'KTY84','KTY84'],[4,'BIMETAL','Bimetallic NC contact'],[6,'PT1000','Pt1000']]);
+N('p0604','Mot_temp_mod 2/sensor alarm threshold',130,0,240,0,'°C');
+N('p0605','Mot_temp_mod 1/2/sensor threshold',145,0,240,0,'°C');
+S('p0610','Motor overtemperature response',12,[[0,'0','Alarm only, no reduction'],[1,'1','Alarm with current reduction, fault'],[2,'2','Alarm and fault, no reduction'],[12,'12','As 2, temperature saved at power off']]);
+N('p0753','Analog input smoothing time constant',0,0,1000,0,'ms',{run:1});
+N('p0757','Analog input characteristic value x1',0,-50,160,2,'V/mA',{run:1});
+N('p0758','Analog input characteristic value y1',0,-1000,1000,2,'%',{run:1});
+N('p0759','Analog input characteristic value x2',10,-50,160,2,'V/mA',{run:1});
+N('p0760','Analog input characteristic value y2',100,-1000,1000,2,'%',{run:1});
+N('p0761','Analog input wire breakage monitoring response threshold',2,0,20,2,'mA');
+S('p0776','Analog output type',0,[[0,'0','0 … 20 mA'],[1,'1','0 … 10 V'],[2,'2','4 … 20 mA']]);
+S('p0922','PROFIdrive telegram selection',1,[[1,'1','Standard telegram 1, PZD-2/2'],[20,'20','Standard telegram 20, PZD-2/6'],[350,'350','SIEMENS telegram 350'],[352,'352','SIEMENS telegram 352'],[353,'353','SIEMENS telegram 353'],[354,'354','SIEMENS telegram 354'],[999,'999','Free telegram (BICO)']]);
+S('p0970','Reset drive parameters',0,[[0,'0','Inactive'],[1,'1','Start parameter reset (factory)'],[5,'5','Reset safety parameters'],[100,'100','Reset BICO interconnections']]);
+S('p0971','Save parameters',0,[[0,'0','Inactive'],[1,'1','Save drive object']],{run:1});
+N('p1001','Fixed speed setpoint 1',0,-210000,210000,0,'rpm',{run:1});
+N('p1002','Fixed speed setpoint 2',0,-210000,210000,0,'rpm',{run:1});
+N('p1003','Fixed speed setpoint 3',0,-210000,210000,0,'rpm',{run:1});
+N('p1004','Fixed speed setpoint 4',0,-210000,210000,0,'rpm',{run:1});
+S('p1016','Fixed speed setpoint mode',1,[[1,'DIRECT','Direct selection (added)'],[2,'BINARY','Binary selection']]);
+N('p1037','Motorized potentiometer maximum speed',0,-210000,210000,0,'rpm',{run:1});
+N('p1038','Motorized potentiometer minimum speed',0,-210000,210000,0,'rpm',{run:1});
+N('p1040','Motorized potentiometer starting value',0,-210000,210000,0,'rpm',{run:1});
+N('p1047','Motorized potentiometer ramp-up time',10,0,1000,2,'s',{run:1});
+N('p1048','Motorized potentiometer ramp-down time',10,0,1000,2,'s',{run:1});
+N('p1059','Jog 2 speed setpoint',-150,-210000,210000,0,'rpm',{run:1});
+N('p1091','Skip speed 1',0,0,210000,0,'rpm',{run:1});
+N('p1092','Skip speed 2',0,0,210000,0,'rpm',{run:1});
+N('p1093','Skip speed 3',0,0,210000,0,'rpm',{run:1});
+N('p1094','Skip speed 4',0,0,210000,0,'rpm',{run:1});
+N('p1101','Skip speed bandwidth',0,0,210000,0,'rpm',{run:1});
+S('p1110','Inhibit negative direction',0,[[0,'0','Not inhibited'],[1,'1','Inhibited']],{run:1});
+S('p1111','Inhibit positive direction',0,[[0,'0','Not inhibited'],[1,'1','Inhibited']],{run:1});
+N('p1130','Ramp-function generator initial rounding-off time',0,0,30,2,'s',{run:1});
+N('p1131','Ramp-function generator final rounding-off time',0,0,30,2,'s',{run:1});
+S('p1134','Ramp-function rounding-off type',0,[[0,'0','Continuous smoothing'],[1,'1','Discontinuous smoothing']],{exp:1,run:1});
+S('p1200','Flying restart operating mode',0,[[0,'0','Flying restart inactive'],[1,'1','Always active (start in setpoint direction)'],[4,'4','Always active (start in setpoint direction only)'],[6,'6','Active via signal source']],{run:1});
+N('p1202','Flying restart search current',100,10,400,0,'%',{exp:1,run:1});
+N('p1203','Flying restart search rate factor',100,10,4000,0,'%',{exp:1,run:1});
+S('p1210','Automatic restart mode',1,[[0,'0','Inhibit automatic restart'],[1,'1','Acknowledge all faults without restart'],[4,'4','Restart after line supply failure'],[6,'6','Restart after fault with further start attempts'],[14,'14','Restart after line supply failure, manual acknowledge'],[16,'16','Restart after fault, manual acknowledge'],[26,'26','Acknowledge and restart with ON command present']],{run:1});
+N('p1211','Automatic restart start attempts',3,1,10,0,'',{run:1});
+N('p1212','Automatic restart wait time start attempt',1,0.1,1000,1,'s',{run:1});
+N('p1213','Automatic restart monitoring time',60,0,10000,1,'s',{run:1});
+S('p1215','Motor holding brake configuration',0,[[0,'0','No motor holding brake'],[1,'1','Brake according to sequence control'],[2,'2','Brake always open'],[3,'3','Brake as sequence, BICO connection']]);
+N('p1216','Motor holding brake opening time',100,0,10000,0,'ms',{run:1});
+N('p1217','Motor holding brake closing time',100,0,10000,0,'ms',{run:1});
+S('p1231','Armature short-circuit / DC brake configuration',0,[[0,'0','No function'],[4,'4','DC braking'],[14,'14','DC braking below starting speed']]);
+N('p1232','DC braking braking current',0,0,10000,2,'A',{run:1});
+N('p1233','DC braking duration',1,0,3600,1,'s',{run:1});
+N('p1234','Speed at the start of DC braking',210000,0,210000,0,'rpm',{run:1});
+S('p1280','Vdc controller configuration (U/f)',1,[[0,'0','Inhibit Vdc controller'],[1,'1','Enable Vdc_max controller'],[2,'2','Enable Vdc_min controller (kinetic buffering)'],[3,'3','Enable Vdc_min and Vdc_max controller']],{run:1});
+N('p1310','Starting current (voltage boost) permanent',50,0,250,1,'%',{run:1});
+N('p1311','Starting current (voltage boost) when accelerating',0,0,250,1,'%',{run:1});
+N('p1312','Starting current (voltage boost) when starting',0,0,250,1,'%',{run:1});
+N('p1335','Slip compensation scaling',0,0,600,1,'%',{run:1});
+N('p1338','U/f mode resonance damping gain',0,0,100,2,'',{exp:1,run:1});
+N('p1452','Speed controller speed actual value smoothing time (without encoder)',10,0,32000,1,'ms',{exp:1,run:1});
+N('p1470','Speed controller encoderless operation P gain',0.3,0,999999,3,'',{exp:1,run:1});
+N('p1472','Speed controller encoderless operation integral time',20,0,100000,1,'ms',{exp:1,run:1});
+S('p1820','Reverse the output phase sequence',0,[[0,'0','Off'],[1,'1','On']]);
+S('p2020','Fieldbus interface baud rate',8,[[4,'2400','2400 baud'],[5,'4800','4800 baud'],[6,'9600','9600 baud'],[7,'19200','19200 baud'],[8,'38400','38400 baud'],[9,'57600','57600 baud'],[12,'115200','115200 baud']]);
+N('p2021','Fieldbus interface address',0,0,247,0,'');
+S('p2030','Fieldbus interface protocol selection',1,[[0,'NONE','No protocol'],[1,'USS','USS'],[2,'MODBUS','Modbus RTU'],[3,'P DP','PROFIBUS DP'],[7,'PN','PROFINET'],[10,'EIP','EtherNet/IP']]);
+S('p2031','Fieldbus interface Modbus parity',2,[[0,'NONE','No parity'],[1,'ODD','Odd'],[2,'EVEN','Even']]);
+N('p2040','Fieldbus interface monitoring time',100,0,1999999,0,'ms',{run:1});
+N('p2155','Speed threshold value 2',900,0,210000,0,'rpm',{run:1});
+N('p2161','Speed threshold value 3',5,0,210000,0,'rpm',{run:1});
+N('p2175','Motor blocked speed threshold',120,0,210000,0,'rpm',{run:1});
+N('p2177','Motor blocked delay time',3,0,65,2,'s',{run:1});
+S('p2181','Load monitoring response',0,[[0,'0','Load monitoring disabled'],[1,'1','A07920 for torque/speed too low'],[2,'2','A07921 for torque/speed too high'],[3,'3','A07922 for torque/speed outside tolerance'],[4,'4','F07923 for torque/speed too low'],[5,'5','F07924 for torque/speed too high'],[6,'6','F07925 for torque/speed outside tolerance']],{run:1});
+N('p2192','Load monitoring delay time',10,0,65,2,'s',{run:1});
+S('p2200','Technology controller enable',0,[[0,'0','Off'],[1,'1','On']],{run:1});
+S('p2251','Technology controller mode',0,[[0,'0','Speed main setpoint'],[1,'1','Speed additional setpoint']],{run:1});
+N('p2253','Technology controller setpoint 1 (fixed)',0,-200,200,2,'%',{run:1});
+N('p2265','Technology controller actual value filter time constant',0,0,60,2,'s',{run:1});
+N('p2274','Technology controller differentiation time constant',0,0,60,3,'s',{run:1});
+N('p2280','Technology controller proportional gain',1,0,1000,3,'',{run:1});
+N('p2285','Technology controller integral time',30,0,10000,3,'s',{run:1});
+N('p2291','Technology controller maximum limiting',100,-200,200,2,'%',{run:1});
+N('p2292','Technology controller minimum limiting',0,-200,200,2,'%',{run:1});
+S('p2306','Technology controller fault signal inversion',0,[[0,'0','No inversion'],[1,'1','Inversion']],{run:1});
+P.sort((a,b)=>(+a.id.slice(1))-(+b.id.slice(1))||a.id.localeCompare(b.id));
 function factory(){
   const md=motDef(MODEL);
   P.forEach(p=>{if(p.type!=='ro')V[p.id]=p.def});
@@ -1107,6 +1196,94 @@ const MENUD={
  FINISH:['YES calculates the motor data and ends commissioning (p0010 = 0). If MOT ID was chosen, A07991 appears and the identification runs at the next ON.','YES से मोटर डेटा गणना और कमीशनिंग ख़त्म (p0010 = 0)। MOT ID चुना हो तो A07991 आएगा और अगले ON पर पहचान चलेगी।','YES se motor data calculate aur commissioning khatam (p0010 = 0). MOT ID chuna ho to A07991 aayega aur agle ON par identification chalegi.']
 };
 const PMEAN={
+ p0230:["Output filter fitted between drive and motor. With a sine filter the pulse frequency and max speed are limited.", "ड्राइव और मोटर के बीच लगा आउटपुट फ़िल्टर। साइन फ़िल्टर से पल्स फ़्रीक्वेंसी और अधिकतम स्पीड सीमित।", "Drive aur motor ke beech laga output filter. Sine filter se pulse frequency aur max speed limited."],
+ p0290:["What the drive does when its power unit is overloaded (temperature or I2t).", "पावर यूनिट ओवरलोड (तापमान या I2t) पर ड्राइव क्या करे।", "Power unit overload (temperature ya I2t) par drive kya kare."],
+ p0306:["Motors in parallel on one drive. Use U/f control for several motors.", "एक ड्राइव पर पैरलल मोटरें। कई मोटरों के लिए U/f कंट्रोल।", "Ek drive par parallel motors. Kai motors ke liye U/f control."],
+ p0320:["Motor no-load (magnetizing) current. 0 = calculated from the rating plate data; motor ID measures it.", "मोटर नो-लोड (मैग्नेटाइज़िंग) करंट। 0 = प्लेट डेटा से गणना; मोटर ID मापता है।", "Motor no-load (magnetizing) current. 0 = plate data se calculate; motor ID naapta hai."],
+ p0322:["Maximum permitted motor speed (from the motor). 0 = no limit.", "मोटर की अधिकतम अनुमत स्पीड। 0 = कोई सीमा नहीं।", "Motor ki max allowed speed. 0 = koi limit nahi."],
+ p0340:["Recalculates control parameters from the motor data (done at the end of quick commissioning).", "मोटर डेटा से कंट्रोल पैरामीटर फिर से गणना (क्विक कमीशनिंग के अंत में होता है)।", "Motor data se control parameters phir se calculate (quick commissioning ke ant me hota hai)."],
+ p0341:["Motor rotor inertia, used for speed controller pre-control.", "मोटर रोटर जड़त्व, स्पीड कंट्रोलर प्री-कंट्रोल के लिए।", "Motor rotor inertia, speed controller pre-control ke liye."],
+ p0342:["Load inertia ÷ motor inertia (1 = motor only). Set higher for flywheels and fans for better speed control.", "कुल ÷ मोटर जड़त्व (1 = सिर्फ़ मोटर)। फ़्लाईव्हील/फ़ैन के लिए बढ़ाएँ।", "Total ÷ motor inertia (1 = sirf motor). Flywheel/fan ke liye badhao."],
+ p0601:["Motor temperature sensor connected to terminals 14/15. NONE = only the motor thermal model protects.", "टर्मिनल 14/15 पर मोटर तापमान सेंसर। NONE = सिर्फ़ थर्मल मॉडल सुरक्षा।", "Terminal 14/15 par motor temperature sensor. NONE = sirf thermal model protection."],
+ p0604:["Motor temperature alarm level (A07910).", "मोटर तापमान अलार्म स्तर (A07910)।", "Motor temperature alarm level (A07910)."],
+ p0605:["Motor temperature fault level (F07011).", "मोटर तापमान फ़ॉल्ट स्तर (F07011)।", "Motor temperature fault level (F07011)."],
+ p0610:["What happens at motor overtemperature.", "मोटर ओवरटेम्परेचर पर क्या हो।", "Motor overtemperature par kya ho."],
+ p0753:["Filter for AI 0; raise it if the speed setpoint is noisy.", "AI 0 का फ़िल्टर; सेटपॉइंट में नॉइज़ हो तो बढ़ाएँ।", "AI 0 ka filter; setpoint me noise ho to badhao."],
+ p0757:["AI scaling point 1: input value (V or mA).", "AI स्केलिंग बिंदु 1: इनपुट मान।", "AI scaling point 1: input value."],
+ p0758:["AI scaling point 1: output % (of p2000).", "AI स्केलिंग बिंदु 1: आउटपुट % (p2000 का)।", "AI scaling point 1: output % (p2000 ka)."],
+ p0759:["AI scaling point 2: input value.", "AI स्केलिंग बिंदु 2: इनपुट मान।", "AI scaling point 2: input value."],
+ p0760:["AI scaling point 2: output %.", "AI स्केलिंग बिंदु 2: आउटपुट %।", "AI scaling point 2: output %."],
+ p0761:["Below this current the drive gives wire-break fault F03505 (4–20 mA input).", "इस करंट से नीचे वायर-ब्रेक फ़ॉल्ट F03505 (4–20 mA)।", "Is current se neeche wire-break fault F03505 (4–20 mA)."],
+ p0776:["Signal type of AO 0.", "AO 0 का सिग्नल प्रकार।", "AO 0 ka signal type."],
+ p0922:["Fieldbus telegram (words exchanged with the PLC).", "फ़ील्डबस टेलीग्राम (PLC से शब्द)।", "Fieldbus telegram (PLC se words)."],
+ p0970:["Factory reset (set p0010 = 30 first).", "फ़ैक्टरी रीसेट (पहले p0010 = 30)।", "Factory reset (pehle p0010 = 30)."],
+ p0971:["Saves parameters from RAM to ROM (same as RAM-ROM in EXTRAS).", "पैरामीटर RAM से ROM में सेव (EXTRAS में RAM-ROM जैसा)।", "Parameters RAM se ROM me save (EXTRAS me RAM-ROM jaisa)."],
+ p1001:["Fixed speed 1, selected by a digital input (macros 1, 2, 3, 15).", "फ़िक्स्ड स्पीड 1, डिजिटल इनपुट से चुनी (मैक्रो 1, 2, 3, 15)।", "Fixed speed 1, digital input se chuni (macro 1, 2, 3, 15)."],
+ p1002:["Fixed speed 2, selected by a digital input (macros 1, 2, 3, 15).", "फ़िक्स्ड स्पीड 2, डिजिटल इनपुट से चुनी (मैक्रो 1, 2, 3, 15)।", "Fixed speed 2, digital input se chuni (macro 1, 2, 3, 15)."],
+ p1003:["Fixed speed 3, selected by a digital input (macros 1, 2, 3, 15).", "फ़िक्स्ड स्पीड 3, डिजिटल इनपुट से चुनी (मैक्रो 1, 2, 3, 15)।", "Fixed speed 3, digital input se chuni (macro 1, 2, 3, 15)."],
+ p1004:["Fixed speed 4, selected by a digital input (macros 1, 2, 3, 15).", "फ़िक्स्ड स्पीड 4, डिजिटल इनपुट से चुनी (मैक्रो 1, 2, 3, 15)।", "Fixed speed 4, digital input se chuni (macro 1, 2, 3, 15)."],
+ p1016:["How fixed speeds are selected: direct (each DI adds its speed) or binary code.", "फ़िक्स्ड स्पीड चयन: डायरेक्ट (हर DI अपनी स्पीड जोड़े) या बाइनरी।", "Fixed speed selection: direct (har DI apni speed jode) ya binary."],
+ p1037:["Upper limit of the MOP (up/down) setpoint. 0 = p1082.", "MOP (ऊपर/नीचे) सेटपॉइंट की ऊपरी सीमा।", "MOP (up/down) setpoint ki upper limit."],
+ p1038:["Lower limit of the MOP setpoint.", "MOP सेटपॉइंट की निचली सीमा।", "MOP setpoint ki lower limit."],
+ p1040:["MOP value after power-on (when not saved).", "पावर-ऑन के बाद MOP मान।", "Power-on ke baad MOP value."],
+ p1047:["Time for the MOP to rise from 0 to p1082.", "MOP को 0 से p1082 तक बढ़ने का समय।", "MOP ko 0 se p1082 tak badhne ka time."],
+ p1048:["Time for the MOP to fall from p1082 to 0.", "MOP को p1082 से 0 तक घटने का समय।", "MOP ko p1082 se 0 tak ghatne ka time."],
+ p1059:["Jog 2 speed (normally reverse).", "जॉग 2 स्पीड (सामान्यतः रिवर्स)।", "Jog 2 speed (normally reverse)."],
+ p1091:["Skip speed 1: the drive does not run steadily inside p1101 around this speed (avoids resonance). 0 = off.", "स्किप स्पीड 1: इसके p1101 बैंड में ड्राइव स्थिर नहीं चलती (रेज़ोनेंस से बचाव)।", "Skip speed 1: iske p1101 band me drive steady nahi chalti (resonance se bachav)."],
+ p1092:["Skip speed 2: the drive does not run steadily inside p1101 around this speed (avoids resonance). 0 = off.", "स्किप स्पीड 2: इसके p1101 बैंड में ड्राइव स्थिर नहीं चलती (रेज़ोनेंस से बचाव)।", "Skip speed 2: iske p1101 band me drive steady nahi chalti (resonance se bachav)."],
+ p1093:["Skip speed 3: the drive does not run steadily inside p1101 around this speed (avoids resonance). 0 = off.", "स्किप स्पीड 3: इसके p1101 बैंड में ड्राइव स्थिर नहीं चलती (रेज़ोनेंस से बचाव)।", "Skip speed 3: iske p1101 band me drive steady nahi chalti (resonance se bachav)."],
+ p1094:["Skip speed 4: the drive does not run steadily inside p1101 around this speed (avoids resonance). 0 = off.", "स्किप स्पीड 4: इसके p1101 बैंड में ड्राइव स्थिर नहीं चलती (रेज़ोनेंस से बचाव)।", "Skip speed 4: iske p1101 band me drive steady nahi chalti (resonance se bachav)."],
+ p1101:["Width of the skip bands.", "स्किप बैंड की चौड़ाई।", "Skip band ki width."],
+ p1110:["Blocks reverse rotation (e.g. pumps, fans).", "रिवर्स घूमना रोकता है (पंप, फ़ैन)।", "Reverse ghoomna rokta hai (pump, fan)."],
+ p1111:["Blocks forward rotation.", "फ़ॉरवर्ड घूमना रोकता है।", "Forward ghoomna rokta hai."],
+ p1130:["S-curve rounding at the start of the ramp (softer start).", "रैंप की शुरुआत में S-कर्व (नरम स्टार्ट)।", "Ramp ki shuruat me S-curve (soft start)."],
+ p1131:["S-curve rounding at the end of the ramp.", "रैंप के अंत में S-कर्व।", "Ramp ke ant me S-curve."],
+ p1134:["How rounding acts when the setpoint changes during the ramp.", "रैंप के दौरान सेटपॉइंट बदले तो राउंडिंग कैसे।", "Ramp ke dauran setpoint badle to rounding kaise."],
+ p1200:["Catches a motor that is still turning (fans) instead of tripping on overcurrent.", "घूमती मोटर को पकड़ना (फ़ैन), ओवरकरंट ट्रिप के बजाय।", "Ghoomti motor ko pakadna (fan), overcurrent trip ke bajaye."],
+ p1202:["Search current, % of motor magnetizing current.", "सर्च करंट, मैग्नेटाइज़िंग करंट का %।", "Search current, magnetizing current ka %."],
+ p1203:["Search speed factor; higher = faster search.", "सर्च स्पीड फ़ैक्टर; ज़्यादा = तेज़।", "Search speed factor; zyada = fast."],
+ p1210:["Automatic acknowledge and restart after power failure or fault. Use with care: the motor can start by itself.", "पावर फ़ेल या फ़ॉल्ट के बाद ऑटो एक्नॉलेज और रीस्टार्ट। सावधान: मोटर अपने आप चल सकती है।", "Power fail ya fault ke baad auto acknowledge aur restart. Savdhan: motor apne aap chal sakti hai."],
+ p1211:["Number of restart attempts.", "रीस्टार्ट प्रयासों की संख्या।", "Restart attempts ki sankhya."],
+ p1212:["Wait time before each restart attempt.", "हर प्रयास से पहले इंतज़ार।", "Har attempt se pehle wait."],
+ p1213:["Time after which a successful restart resets the attempt counter.", "इस समय बाद सफल रीस्टार्ट काउंटर रीसेट करता है।", "Is time baad successful restart counter reset karta hai."],
+ p1215:["Control of the motor holding brake (via Brake Relay on the power module).", "मोटर होल्डिंग ब्रेक का कंट्रोल।", "Motor holding brake ka control."],
+ p1216:["Time the brake needs to open; the speed setpoint waits this long.", "ब्रेक खुलने का समय; सेटपॉइंट इतना रुकता है।", "Brake khulne ka time; setpoint itna rukta hai."],
+ p1217:["Time the brake needs to close; the motor keeps torque this long.", "ब्रेक बंद होने का समय; मोटर इतना टॉर्क रखती है।", "Brake band hone ka time; motor itna torque rakhti hai."],
+ p1231:["DC braking to stop a load quickly without a brake resistor.", "बिना ब्रेक रेज़िस्टर लोड जल्दी रोकने के लिए DC ब्रेकिंग।", "Bina brake resistor load jaldi rokne ke liye DC braking."],
+ p1232:["DC braking current.", "DC ब्रेकिंग करंट।", "DC braking current."],
+ p1233:["DC braking time.", "DC ब्रेकिंग समय।", "DC braking time."],
+ p1234:["DC braking starts below this speed when p1231 = 14.", "p1231 = 14 पर इस स्पीड से नीचे DC ब्रेकिंग।", "p1231 = 14 par is speed se neeche DC braking."],
+ p1280:["DC link controller in U/f control (p1240 is for vector). Vdc_max prevents overvoltage trips by stretching the ramp-down.", "U/f में DC लिंक कंट्रोलर (वेक्टर के लिए p1240)। Vdc_max रैंप-डाउन बढ़ाकर ओवरवोल्टेज रोकता है।", "U/f me DC link controller (vector ke liye p1240). Vdc_max ramp-down badhakar overvoltage rokta hai."],
+ p1310:["U/f voltage boost at low speed, % of motor current. Raise for heavy starting loads.", "U/f में कम स्पीड पर वोल्टेज बूस्ट। भारी स्टार्ट लोड के लिए बढ़ाएँ।", "U/f me kam speed par voltage boost. Heavy start load ke liye badhao."],
+ p1311:["Extra boost only during acceleration.", "सिर्फ़ एक्सेलरेशन में अतिरिक्त बूस्ट।", "Sirf acceleration me extra boost."],
+ p1312:["Extra boost only at the first acceleration after ON.", "ON के बाद पहले एक्सेलरेशन में अतिरिक्त बूस्ट।", "ON ke baad pehle acceleration me extra boost."],
+ p1335:["U/f slip compensation, % of motor rated slip. 100 % keeps speed nearly constant with load.", "U/f स्लिप कंपनसेशन, रेटेड स्लिप का %। 100 % पर लोड से स्पीड लगभग स्थिर।", "U/f slip compensation, rated slip ka %. 100 % par load se speed lagbhag constant."],
+ p1338:["Damps motor resonance (vibration) in U/f.", "U/f में मोटर रेज़ोनेंस (कंपन) कम करता है।", "U/f me motor resonance (vibration) kam karta hai."],
+ p1452:["Filter of the estimated speed in sensorless vector control.", "सेंसरलेस वेक्टर में अनुमानित स्पीड का फ़िल्टर।", "Sensorless vector me estimated speed ka filter."],
+ p1470:["Speed controller gain (sensorless vector). Set by motor ID rotating measurement.", "स्पीड कंट्रोलर गेन (सेंसरलेस वेक्टर)। मोटर ID रोटेटिंग से सेट।", "Speed controller gain (sensorless vector). Motor ID rotating se set."],
+ p1472:["Speed controller integral time (sensorless vector).", "स्पीड कंट्रोलर इंटीग्रल समय (सेंसरलेस)।", "Speed controller integral time (sensorless)."],
+ p1820:["Reverses motor direction without swapping cables.", "केबल बदले बिना मोटर दिशा उल्टी।", "Cable badle bina motor direction ulti."],
+ p2020:["Baud rate for USS / Modbus RTU on the RS-485 terminals.", "RS-485 पर USS / Modbus RTU की बॉड रेट।", "RS-485 par USS / Modbus RTU ki baud rate."],
+ p2021:["Bus address (USS / Modbus). Used only when the address DIP switches on the CU are 0.", "बस पता (USS / Modbus)। CU के DIP स्विच 0 हों तभी।", "Bus address (USS / Modbus). CU ke DIP switch 0 hon tabhi."],
+ p2030:["Fieldbus protocol. Takes effect after power off/on.", "फ़ील्डबस प्रोटोकॉल। पावर ऑफ़/ऑन के बाद लागू।", "Fieldbus protocol. Power off/on ke baad lagu."],
+ p2031:["Parity for Modbus RTU.", "Modbus RTU पैरिटी।", "Modbus RTU parity."],
+ p2040:["Telegram failure time (F01910). 0 = no monitoring.", "टेलीग्राम विफलता समय (F01910)। 0 = निगरानी नहीं।", "Telegram failure time (F01910). 0 = monitoring nahi."],
+ p2155:["Speed threshold for the status signal |n_act| > n_2 (r2197.1).", "स्टेटस सिग्नल |n_act| > n_2 के लिए स्पीड सीमा।", "Status signal |n_act| > n_2 ke liye speed threshold."],
+ p2161:["Speed threshold 3 (near standstill signal).", "स्पीड सीमा 3 (लगभग रुका सिग्नल)।", "Speed threshold 3 (lagbhag ruka signal)."],
+ p2175:["Below this speed at the torque limit for p2177 = motor blocked (F07900).", "इस स्पीड से कम पर टॉर्क लिमिट पर p2177 तक = मोटर ब्लॉक (F07900)।", "Is speed se kam par torque limit par p2177 tak = motor blocked (F07900)."],
+ p2177:["Delay for the motor blocked fault.", "मोटर ब्लॉक फ़ॉल्ट की देरी।", "Motor blocked fault ki deri."],
+ p2181:["Load monitoring: detects belt break, dry-running pump or blockage from the torque/speed envelope.", "लोड निगरानी: टॉर्क/स्पीड से बेल्ट टूटना, सूखा पंप या जाम पहचानना।", "Load monitoring: torque/speed se belt tootna, dry pump ya jam pehchanna."],
+ p2192:["Delay before load monitoring reacts.", "लोड निगरानी प्रतिक्रिया की देरी।", "Load monitoring reaction ki deri."],
+ p2200:["Enables the PID technology controller (pressure, level, flow).", "PID टेक्नोलॉजी कंट्रोलर चालू (प्रेशर, लेवल, फ़्लो)।", "PID technology controller chalu (pressure, level, flow)."],
+ p2251:["PID output is the main speed setpoint or is added to it.", "PID आउटपुट मुख्य सेटपॉइंट या उसमें जुड़ता है।", "PID output main setpoint ya usme judta hai."],
+ p2253:["Fixed PID setpoint when no analog setpoint is used.", "एनालॉग न हो तो फ़िक्स्ड PID सेटपॉइंट।", "Analog na ho to fixed PID setpoint."],
+ p2265:["Filter on the PID feedback.", "PID फ़ीडबैक का फ़िल्टर।", "PID feedback ka filter."],
+ p2274:["PID derivative time (0 = off).", "PID डेरिवेटिव समय (0 = बंद)।", "PID derivative time (0 = band)."],
+ p2280:["PID proportional gain.", "PID प्रोपोर्शनल गेन।", "PID proportional gain."],
+ p2285:["PID integral time (0 = no integral).", "PID इंटीग्रल समय (0 = बंद)।", "PID integral time (0 = band)."],
+ p2291:["Upper limit of the PID output.", "PID आउटपुट की ऊपरी सीमा।", "PID output ki upper limit."],
+ p2292:["Lower limit of the PID output.", "PID आउटपुट की निचली सीमा।", "PID output ki lower limit."],
+ p2306:["Inverts PID direction (e.g. cooling: speed rises when the actual value is above the setpoint).", "PID दिशा उल्टी (जैसे कूलिंग: मान ज़्यादा हो तो स्पीड बढ़े)।", "PID direction ulti (jaise cooling: value zyada ho to speed badhe)."],
  p0010:['Commissioning filter. 1 = quick commissioning (motor data and macro can be changed, motor cannot run). Back to 0 to finish.','कमीशनिंग फ़िल्टर। 1 = क्विक कमीशनिंग (मोटर डेटा और मैक्रो बदलते हैं, मोटर नहीं चलती)। ख़त्म करने के लिए 0।','Commissioning filter. 1 = quick commissioning (motor data aur macro badlte hain, motor nahi chalti). Finish ke liye 0.'],
  p0015:['Macro: presets the whole terminal assignment (which DI does ON, reverse, acknowledge; where the setpoint comes from).','मैक्रो: पूरे टर्मिनल का काम एक साथ सेट (कौन DI ON, रिवर्स, ACK; सेटपॉइंट कहाँ से)।','Macro: poore terminals ka kaam ek saath set (kaunsa DI ON, reverse, ACK; setpoint kahan se).'],
  p0100:['Motor standard. IEC = kW and 50 Hz (India/Europe).','मोटर मानक। IEC = kW और 50 Hz (भारत/यूरोप)।','Motor standard. IEC = kW aur 50 Hz (India/Europe).'],

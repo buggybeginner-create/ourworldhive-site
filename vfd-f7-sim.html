@@ -527,6 +527,7 @@ N('H4-01','Terminal FM Sel',2,1,99,0,'');
 N('H4-02','Terminal FM Gain',100.0,0,1000,1,'%',R);
 N('H4-04','Terminal AM Sel',3,1,99,0,'');
 N('H4-05','Terminal AM Gain',50.0,0,1000,1,'%',R);
+const H3F=[["0", "Frequency Bias"], ["1", "Frequency Gain"], ["2", "Aux Reference"], ["4", "Voltage Bias"], ["5", "Acc/Dec Change"], ["6", "DC Brake Current"], ["7", "Torque Detection"], ["8", "Stall Prevention"], ["9", "Ref Lower Limit"], ["A", "Jump Frequency"], ["B", "PID Feedback"], ["C", "PID Set Point"], ["D", "Frequency Bias 2"], ["E", "Motor Temperature"], ["10", "Fwd Torque Limit"], ["11", "Rev Torque Limit"], ["12", "Regen Torque Limit"], ["13", "Torque Reference"], ["14", "Torque Compensation"], ["15", "Fwd/Rev Torque Lmt"], ["1F", "Not Used"]];
 const TQSEL=[[0,'Disabled'],[1,'OL@SpdAgree - Alm'],[2,'OL At Run - Alm'],[3,'OL@SpdAgree - Flt'],[4,'OL At Run - Flt'],[5,'UL@SpdAgree - Alm'],[6,'UL at Run - Alm'],[7,'UL@SpdAgree - Flt'],[8,'UL At Run - Flt']];
 S('L1-01','MOL Fault Select',1,[[0,'Disabled'],[1,'Std Fan Cooled'],[2,'Std Blower Cool'],[3,'Vector Motor']]);
 N('L1-02','MOL Time Const',1.0,0.1,5,1,'min');
@@ -596,7 +597,137 @@ N('T1-06','Number of Poles',4,2,48,0,'',{tune:1,vis:()=>V['A1-02']>=2});
 N('T1-07','Rated Speed',1780,0,24000,0,'RPM',{tune:1,vis:()=>V['A1-02']>=2});
 N('T1-08','PG Pulses/Rev',1024,0,60000,0,'',{tune:1,vis:()=>V['A1-02']==3});
 
-const GROUPS=[['A1','Initialization'],['b1','Sequence'],['b2','DC Braking'],['b3','Speed Search'],['b4','Delay Timers'],['b5','PID Control'],['C1','Accel/Decel'],['C2','S-Curve Acc/Dec'],['C3','Motor-Slip Comp'],['C4','Torque Comp'],['C6','Carrier Freq'],['d1','Preset Reference'],['d2','Reference Limits'],['d3','Jump Frequencies'],['E1','V/F Pattern'],['E2','Motor Setup'],['H1','Digital Inputs'],['H2','Digital Outputs'],['H3','Analog Inputs'],['H4','Analog Outputs'],['L1','Motor Overload'],['L2','PwrLoss Ridethru'],['L3','Stall Prevention'],['L4','Ref Detection'],['L5','Fault Restart'],['L6','Torque Detection'],['L7','Torque Limit'],['L8','Hdwe Protection'],['o1','Monitor Select'],['o2','Key Selections'],['o3','COPY Function']];
+S('b1-05','Zero-Speed Oper',0,[[0,'Run at Freq Ref'],[1,'Stop'],[2,'Run at Min Freq'],[3,'Run at Zero RPM']],{vis:()=>V['A1-02']==3});
+N('b2-08','Field Comp',0,0,1000,0,'%',{vis:()=>V['A1-02']>=2});
+N('b3-05','Search Delay',0.2,0,20,1,'s');
+N('b5-04','PID I Limit',100.0,0,100,1,'%');
+N('b5-07','PID Offset',0.0,-100,100,1,'%');
+N('b5-08','PID Delay Time',0.00,0,10,2,'s');
+S('b5-09','Output Level Sel',0,[[0,'Normal Character'],[1,'Rev Character']]);
+N('b5-10','Output Gain',1.0,0,10,1,'');
+S('b5-11','Output Rev Sel',0,[[0,'0 limit'],[1,'Reverse']]);
+S('b5-12','Fb Los Det Sel',0,[[0,'Disabled'],[1,'Alarm'],[2,'Fault']]);
+N('b5-13','Fb Los Det Lvl',0,0,100,0,'%');
+N('b5-14','Fb Los Det Time',1.0,0,25.5,1,'s');
+N('b5-15','Sleep Level',0.0,0,400,1,'Hz');
+N('b5-16','Sleep Time',0.0,0,25.5,1,'s');
+N('b5-17','PID Acc/Dec Time',0.0,0,25.5,1,'s');
+N('b6-01','Dwell Ref @ Start',0.0,0,400,1,'Hz');
+N('b6-02','Dwell Time @ Start',0.0,0,10,1,'s');
+N('b6-03','Dwell Ref @ Stop',0.0,0,400,1,'Hz');
+N('b6-04','Dwell Time @ Stop',0.0,0,10,1,'s');
+N('b7-01','Droop Gain',0.0,0,100,1,'%',{vis:()=>V['A1-02']==3});
+N('b7-02','Droop Delay Time',0.05,0.03,2,2,'s',{vis:()=>V['A1-02']==3});
+S('b8-01','Energy Save Sel',0,[[0,'Disabled'],[1,'Enabled']]);
+N('b8-02','Energy Save Gain',0.7,0,10,1,'',{vis:()=>V['A1-02']>=2});
+N('b8-03','Energy Save F.T',0.50,0,10,2,'s',{vis:()=>V['A1-02']>=2});
+N('b8-04','Energy Save COEF',288.20,0,655,2,'',{vis:()=>V['A1-02']<=1});
+N('b8-05','kW Filter Time',20,0,2000,0,'ms',{vis:()=>V['A1-02']<=1});
+N('b8-06','Search V Limit',0,0,100,0,'%',{vis:()=>V['A1-02']<=1});
+N('b9-01','Zero Servo Gain',5,0,100,0,'',{vis:()=>V['A1-02']==3});
+N('b9-02','Zero Servo Count',10,0,16383,0,'',{vis:()=>V['A1-02']==3});
+S('C1-10','Acc/Dec Units',1,[[0,'0.01 Seconds'],[1,'0.1 Seconds']]);
+N('C3-03','Slip Comp Limit',200,0,250,0,'%');
+S('C3-04','Slip Comp Regen',0,[[0,'Disabled'],[1,'Enabled']]);
+S('C3-05','Output V limit',0,[[0,'Disabled'],[1,'Enabled']],{vis:()=>V['A1-02']>=2});
+N('C5-01','ASR P Gain 1',20.00,0,300,2,'',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('C5-02','ASR I Time 1',0.500,0,10,3,'s',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('C5-03','ASR P Gain 2',20.00,0,300,2,'',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('C5-04','ASR I Time 2',0.500,0,10,3,'s',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('C5-06','ASR Delay Time',0.004,0,0.5,3,'s',{vis:()=>V['A1-02']==3});
+N('C5-07','ASR Gain SW Freq',0.0,0,400,1,'Hz',{vis:()=>V['A1-02']==3});
+N('C5-08','ASR I Limit',400,0,400,0,'%',{vis:()=>V['A1-02']==3});
+N('C6-03','Carrier Freq Max',2.0,0.4,15,1,'kHz');
+N('C6-04','Carrier Freq Min',2.0,0.4,15,1,'kHz');
+N('C6-05','Carrier Freq Gain',0,0,99,0,'');
+N('d2-03','Ref1 Lower Limit',0.0,0,110,1,'%');
+S('d4-01','MOP Ref Memory',0,[[0,'Disabled'],[1,'Enabled']]);
+N('d4-02','Trim Control Lvl',10,0,100,0,'%');
+S('d5-01','Torq Control Sel',0,[[0,'Speed Control'],[1,'Torque Control']],{vis:()=>V['A1-02']==3});
+N('d5-02','Torq Ref Filter',0,0,1000,0,'ms',{vis:()=>V['A1-02']==3});
+S('d5-03','Speed Limit Sel',1,[[1,'Analog Input'],[2,'Program Setting']],{vis:()=>V['A1-02']==3});
+N('d5-04','Speed Lmt Value',0,-120,120,0,'%',{vis:()=>V['A1-02']==3});
+N('d5-05','Speed Lmt Bias',10,0,120,0,'%',{vis:()=>V['A1-02']==3});
+N('d5-06','Ref Hold Time',0,0,1000,0,'ms',{vis:()=>V['A1-02']==3});
+N('d6-01','Field-Weak Lvl',80,0,100,0,'%');
+N('d6-02','Field-Weak Freq',0.0,0,400,1,'Hz');
+S('d6-03','Field-Force Sel',0,[[0,'Disabled'],[1,'Enabled']],{vis:()=>V['A1-02']>=2});
+N('d6-06','Field-Force Limit',400,100,400,0,'%',{vis:()=>V['A1-02']>=2});
+N('E2-07','Saturation Comp1',0.50,0,0.5,2,'',{vis:()=>V['A1-02']>=2});
+N('E2-08','Saturation Comp2',0.75,0.5,0.75,2,'',{vis:()=>V['A1-02']>=2});
+N('E2-09','Mechanical Loss',0.0,0,10,1,'%',{vis:()=>V['A1-02']==3});
+N('E2-10','Tcomp Iron Loss',3300,0,65535,0,'W',{vis:()=>V['A1-02']<=1});
+S('E3-01','Motor 2 Ctl Meth',2,[[0,'V/F Control'],[1,'V/F w/PG'],[2,'Open Loop Vector'],[3,'Flux Vector']]);
+N('E4-01','Max Frequency',60.0,40,300,1,'Hz');
+N('E4-02','Max Voltage',400.0,0,510,1,'VAC');
+N('E4-03','Base Frequency',60.0,0,300,1,'Hz');
+N('E4-04','Mid Frequency',3.0,0,300,1,'Hz');
+N('E4-05','Mid Voltage',26.4,0,510,1,'VAC');
+N('E4-06','Min Frequency',0.5,0,300,1,'Hz');
+N('E4-07','Min Voltage',4.8,0,510,1,'VAC');
+N('E5-01','Motor Rated FLA',380.0,41.4,828,1,'A');
+N('E5-02','Motor Rated Slip',1.3,0,20,2,'Hz');
+N('E5-03','No-Load Current',110.0,0,827,1,'A');
+N('E5-04','Number of Poles',4,2,48,0,'');
+N('E5-05','Term Resistance',0.016,0,65,3,'Ω');
+N('E5-06','Leak Inductance',20.0,0,40,1,'%');
+N('F1-01','PG Pulses/Rev',1024,0,60000,0,'',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+S('F1-02','PG Fdbk Loss Sel',1,[[0,'Ramp to Stop'],[1,'Coast to Stop'],[2,'Fast-Stop'],[3,'Alarm Only']],{vis:()=>V['A1-02']==1||V['A1-02']==3});
+S('F1-03','PG Overspeed Sel',1,[[0,'Ramp to Stop'],[1,'Coast to Stop'],[2,'Fast-Stop'],[3,'Alarm Only']],{vis:()=>V['A1-02']==1||V['A1-02']==3});
+S('F1-04','PG Deviation Sel',3,[[0,'Ramp to Stop'],[1,'Coast to Stop'],[2,'Fast-Stop'],[3,'Alarm Only']],{vis:()=>V['A1-02']==1||V['A1-02']==3});
+S('F1-05','PG Rotation Sel',0,[[0,'Fwd=C.C.W.'],[1,'Fwd=C.W.']],{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('F1-06','PG Output Ratio',1,1,132,0,'',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('F1-08','PG Overspd Level',115,0,120,0,'%',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('F1-09','PG Overspd Time',0.0,0,2,1,'s',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('F1-10','PG Deviate Level',10,0,50,0,'%',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('F1-11','PG Deviate Time',0.5,0,10,1,'s',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('F1-14','PGO Detect Time',2.0,0,10,1,'s',{vis:()=>V['A1-02']==1||V['A1-02']==3});
+N('H3-03','Terminal A1 Bias',0.0,-100,100,1,'%');
+S('H3-04','Term A3 Signal',0,[[0,'0 to 10 V'],[1,'-10 to +10 V']]);
+S('H3-05','Terminal A3 Sel','1F',H3F);
+N('H3-06','Terminal A3 Gain',100.0,0,1000,1,'%');
+N('H3-07','Terminal A3 Bias',0.0,-100,100,1,'%');
+S('H3-09','Terminal A2 Sel','0',H3F);
+N('H3-10','Terminal A2 Gain',100.0,0,1000,1,'%');
+N('H3-11','Terminal A2 Bias',0.0,-100,100,1,'%');
+N('H3-12','Filter Avg Time',0.03,0,2,2,'s');
+S('H3-13','TA1/A2 Select',0,[[0,'Main Fref TA1'],[1,'Main Fref TA2']]);
+N('H4-03','Terminal FM Bias',0.0,-10,10,1,'%');
+N('H4-06','Terminal AM Bias',0.0,-10,10,1,'%');
+S('H4-07','AO Level Select1',0,[[0,'0 to 10 V'],[1,'-10 to +10 V']]);
+S('H4-08','AO Level Select2',0,[[0,'0 to 10 V'],[1,'-10 to +10 V']]);
+N('H5-01','Serial Comm Adr',31,0,32,0,'');
+S('H5-02','Serial Baud Rate',3,[[0,'1200 Baud'],[1,'2400 Baud'],[2,'4800 Baud'],[3,'9600 Baud'],[4,'19200 Baud']]);
+S('H5-03','Serial Com Sel',0,[[0,'No Parity'],[1,'Even Parity'],[2,'Odd Parity']]);
+S('H5-04','Serial Fault Sel',3,[[0,'Ramp to Stop'],[1,'Coast to Stop'],[2,'Fast-Stop'],[3,'Alarm Only']]);
+S('H5-05','Serial Flt Dtct',1,[[0,'Disabled'],[1,'Enabled']]);
+N('H5-06','Transmit WaitTIM',5,5,65,0,'ms');
+S('H5-07','RTS Control Sel',1,[[0,'Disabled'],[1,'Enabled']]);
+S('H6-01','Pulse Input Sel',0,[[0,'Frequency Ref'],[1,'PID Feedback'],[2,'PID Set Point']]);
+N('H6-02','Pulse In Scaling',1440,1000,32000,0,'Hz');
+N('H6-03','Pulse Input Gain',100.0,0,1000,1,'%');
+N('H6-04','Pulse Input Bias',0.0,-100,100,1,'%');
+N('H6-05','Pulse In Filter',0.10,0,2,2,'s');
+S('H6-06','Pulse Output Sel',2,[[1,'Frequency Ref'],[2,'Output Freq'],[5,'Motor Speed'],[20,'SFS Output'],[24,'PID Feedback'],[31,'Not Used'],[36,'PID Input']]);
+N('H6-07','Pulse Output Scal',1440,0,32000,0,'Hz');
+S('N1-01','Hunt Prev Select',1,[[0,'Disabled'],[1,'Enabled']],{vis:()=>V['A1-02']<=1});
+N('N1-02','Hunt Prev Gain',1.00,0,2.5,2,'',{vis:()=>V['A1-02']<=1});
+N('N2-01','AFR Gain',1.00,0,10,2,'',{vis:()=>V['A1-02']==2});
+N('N2-02','AFR Time',50,0,2000,0,'ms',{vis:()=>V['A1-02']==2});
+N('N2-03','AFR Time 2',750,0,2000,0,'ms',{vis:()=>V['A1-02']==2});
+N('N3-01','HSB Down Freq',5,1,20,0,'%',{vis:()=>V['A1-02']<=1});
+N('N3-02','HSB Current',150,100,200,0,'%',{vis:()=>V['A1-02']<=1});
+N('N3-03','HSB DwelTim@Stp',1.0,0,10,1,'s',{vis:()=>V['A1-02']<=1});
+N('N3-04','HSB OL Time',40,30,1200,0,'s',{vis:()=>V['A1-02']<=1});
+N('o1-03','Display Scaling',0,0,39999,0,'');
+S('o1-04','Display Units',0,[[0,'Hertz'],[1,'RPM']],{vis:()=>V['A1-02']==3});
+S('o2-06','Oper Detection',0,[[0,'Disabled'],[1,'Enabled']]);
+S('o2-08','Elapsed Time Run',0,[[0,'Power-On Time'],[1,'Running Time']]);
+N('o2-10','Fan ON Time Set',0,0,65535,0,'H');
+S('o2-12','Fault Trace Init',0,[[0,'Disabled'],[1,'Enabled']]);
+S('o2-14','kWh MonInitialize',0,[[0,'Disabled'],[1,'Enabled']]);
+P.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true,sensitivity:'base'}));
+const GROUPS=[['A1','Initialization'],['b1','Sequence'],['b2','DC Braking'],['b3','Speed Search'],['b4','Delay Timers'],['b5','PID Control'],['b6','Reference Hold'],['b7','Droop Control'],['b8','Energy Saving'],['b9','Zero Servo'],['C1','Accel/Decel'],['C2','S-Curve Acc/Dec'],['C3','Motor-Slip Comp'],['C4','Torque Comp'],['C5','ASR Tuning'],['C6','Carrier Freq'],['d1','Preset Reference'],['d2','Reference Limits'],['d3','Jump Frequencies'],['d4','Sequence'],['d5','Torque Control'],['d6','Field-Weakening'],['E1','V/F Pattern'],['E2','Motor Setup'],['E3','Motor 2 Ctl Meth'],['E4','V/F Pattern 2'],['E5','Motor Setup 2'],['F1','PG Option Setup'],['H1','Digital Inputs'],['H2','Digital Outputs'],['H3','Analog Inputs'],['H4','Analog Outputs'],['H5','Serial Com Setup'],['H6','Pulse I/O Setup'],['L1','Motor Overload'],['L2','PwrLoss Ridethru'],['L3','Stall Prevention'],['L4','Ref Detection'],['L5','Fault Restart'],['L6','Torque Detection'],['L7','Torque Limit'],['L8','Hdwe Protection'],['N1','Hunting Prev'],['N2','AFR'],['N3','High Slip'],['o1','Monitor Select'],['o2','Key Selections'],['o3','COPY Function']];
 const QUICK=['A1-02','b1-01','b1-02','b1-03','C1-01','C1-02','C6-02','d1-01','d1-02','d1-03','d1-04','d1-17','E1-01','E1-03','E1-04','E1-05','E1-06','E1-09','E1-13','E2-01','E2-04','E2-11','H4-02','H4-05','L1-01','L3-04'];
 
 const V={};
@@ -1198,6 +1329,135 @@ const UI={
 
 /* parameter meanings */
 const PMEAN={
+ "b1-05":["Flux vector only: what the drive does when the reference is below E1-09 (minimum frequency).", "सिर्फ़ फ़्लक्स वेक्टर: रेफ़ E1-09 (न्यूनतम फ़्रीक्वेंसी) से कम हो तो ड्राइव क्या करे।", "Sirf flux vector: ref E1-09 (minimum frequency) se kam ho to drive kya kare."],
+ "b2-08":["Extra magnetizing current at start (% of no-load current) to build flux quickly.", "स्टार्ट पर अतिरिक्त मैग्नेटाइज़िंग करंट (नो-लोड करंट का %) ताकि फ़्लक्स जल्दी बने।", "Start par extra magnetizing current (no-load current ka %) taaki flux jaldi bane."],
+ "b3-05":["Delay before speed search starts after a momentary power loss or a run command.", "पावर लौटने या रन कमांड के बाद स्पीड सर्च शुरू होने से पहले की देरी।", "Power lautne ya run command ke baad speed search shuru hone se pehle ki deri."],
+ "b5-04":["Upper limit of the PID integral part, % of maximum frequency.", "PID इंटीग्रल भाग की ऊपरी सीमा, अधिकतम फ़्रीक्वेंसी का %।", "PID integral part ki upper limit, max frequency ka %."],
+ "b5-07":["Offset added to the PID output.", "PID आउटपुट में जोड़ा गया ऑफ़सेट।", "PID output me joda gaya offset."],
+ "b5-08":["Filter time on the PID output; raise it if the output hunts.", "PID आउटपुट का फ़िल्टर समय; आउटपुट हंट करे तो बढ़ाएँ।", "PID output ka filter time; output hunt kare to badhao."],
+ "b5-09":["PID direction: 0 normal (output rises when feedback is low), 1 reverse.", "PID दिशा: 0 सामान्य (फ़ीडबैक कम हो तो आउटपुट बढ़े), 1 उल्टा।", "PID direction: 0 normal (feedback kam ho to output badhe), 1 ulta."],
+ "b5-10":["Gain applied to the PID output.", "PID आउटपुट पर गेन।", "PID output par gain."],
+ "b5-11":["Negative PID output: 0 limited to zero, 1 the motor reverses.", "नेगेटिव PID आउटपुट: 0 शून्य पर रुके, 1 मोटर उल्टी चले।", "Negative PID output: 0 zero par ruke, 1 motor ulti chale."],
+ "b5-12":["PID feedback loss detection (FbL): 0 off, 1 alarm, 2 fault.", "PID फ़ीडबैक लॉस डिटेक्शन (FbL): 0 बंद, 1 अलार्म, 2 फ़ॉल्ट।", "PID feedback loss detection (FbL): 0 band, 1 alarm, 2 fault."],
+ "b5-13":["Feedback below this level for b5-14 seconds = feedback loss.", "b5-14 सेकंड तक फ़ीडबैक इस स्तर से कम = फ़ीडबैक लॉस।", "b5-14 second tak feedback is level se kam = feedback loss."],
+ "b5-14":["Time for feedback loss detection.", "फ़ीडबैक लॉस डिटेक्शन समय।", "Feedback loss detection time."],
+ "b5-15":["PID sleep: the drive stops when the PID output stays below this frequency for b5-16. 0 = off.", "PID स्लीप: PID आउटपुट b5-16 तक इस फ़्रीक्वेंसी से कम रहे तो ड्राइव रुके। 0 = बंद।", "PID sleep: PID output b5-16 tak is frequency se kam rahe to drive ruke. 0 = band."],
+ "b5-16":["Delay for the PID sleep function.", "PID स्लीप की देरी।", "PID sleep ki deri."],
+ "b5-17":["Ramp time applied to the PID set point.", "PID सेट पॉइंट पर रैंप समय।", "PID set point par ramp time."],
+ "b6-01":["Dwell: the drive holds this frequency for b6-02 at start (e.g. to release a brake or for heavy loads).", "ड्वेल: स्टार्ट पर ड्राइव b6-02 तक यह फ़्रीक्वेंसी रोककर रखती है (ब्रेक खुलने या भारी लोड के लिए)।", "Dwell: start par drive b6-02 tak ye frequency hold karti hai (brake khulne ya heavy load ke liye)."],
+ "b6-02":["Dwell time at start.", "स्टार्ट पर ड्वेल समय।", "Start par dwell time."],
+ "b6-03":["Frequency held during decel for b6-04.", "डिसेल के दौरान b6-04 तक रोकी गई फ़्रीक्वेंसी।", "Decel ke dauran b6-04 tak hold ki gayi frequency."],
+ "b6-04":["Dwell time at stop.", "स्टॉप पर ड्वेल समय।", "Stop par dwell time."],
+ "b7-01":["Droop (load sharing between motors on one shaft): speed drop at 100 % torque, % of max frequency. Flux vector only.", "ड्रूप (एक शाफ़्ट पर मोटरों में लोड बाँटना): 100 % टॉर्क पर स्पीड गिराव, अधिकतम फ़्रीक्वेंसी का %। सिर्फ़ फ़्लक्स वेक्टर।", "Droop (ek shaft par motors me load baantna): 100 % torque par speed drop, max frequency ka %. Sirf flux vector."],
+ "b7-02":["Response time of droop control.", "ड्रूप कंट्रोल का रिस्पॉन्स समय।", "Droop control ka response time."],
+ "b8-01":["Energy saving: lowers motor voltage at light load (fans, pumps).", "एनर्जी सेविंग: हल्के लोड पर मोटर वोल्टेज घटाती है (फ़ैन, पंप)।", "Energy saving: halke load par motor voltage ghatati hai (fan, pump)."],
+ "b8-02":["Energy saving gain (vector control).", "एनर्जी सेविंग गेन (वेक्टर कंट्रोल)।", "Energy saving gain (vector control)."],
+ "b8-03":["Energy saving filter time (vector control).", "एनर्जी सेविंग फ़िल्टर समय (वेक्टर)।", "Energy saving filter time (vector)."],
+ "b8-04":["Energy saving coefficient for V/f, set for the motor kW.", "V/f के लिए एनर्जी सेविंग गुणांक, मोटर kW के अनुसार।", "V/f ke liye energy saving coefficient, motor kW ke hisab se."],
+ "b8-05":["Filter time of the output power used by energy saving.", "एनर्जी सेविंग में उपयोग होने वाली आउटपुट पावर का फ़िल्टर समय।", "Energy saving me use hone wali output power ka filter time."],
+ "b8-06":["Voltage range for the energy saving search.", "एनर्जी सेविंग सर्च के लिए वोल्टेज रेंज।", "Energy saving search ke liye voltage range."],
+ "b9-01":["Zero servo: holds the motor shaft at zero speed (input H1 = 72). Gain of the position loop.", "ज़ीरो सर्वो: शाफ़्ट को शून्य स्पीड पर रोके (इनपुट H1 = 72)। पोज़ीशन लूप गेन।", "Zero servo: shaft ko zero speed par roke (input H1 = 72). Position loop gain."],
+ "b9-02":["Zero servo completion width in PG pulses.", "ज़ीरो सर्वो पूर्ण होने की चौड़ाई (PG पल्स)।", "Zero servo complete hone ki width (PG pulses)."],
+ "C1-10":["Unit of the accel/decel times: 0 = 0.01 s (max 600 s), 1 = 0.1 s (max 6000 s).", "एक्सेल/डिसेल समय की इकाई: 0 = 0.01 s, 1 = 0.1 s।", "Accel/decel time ki unit: 0 = 0.01 s, 1 = 0.1 s."],
+ "C3-03":["Upper limit of slip compensation, % of motor rated slip.", "स्लिप कंपनसेशन की ऊपरी सीमा, रेटेड स्लिप का %।", "Slip compensation ki upper limit, rated slip ka %."],
+ "C3-04":["Slip compensation also while regenerating.", "रीजनरेशन के समय भी स्लिप कंपनसेशन।", "Regeneration ke samay bhi slip compensation."],
+ "C3-05":["Automatically lowers flux when the output voltage reaches its limit (vector).", "आउटपुट वोल्टेज सीमा पर पहुँचे तो फ़्लक्स अपने आप घटाए (वेक्टर)।", "Output voltage limit par pahunche to flux apne aap ghataye (vector)."],
+ "C5-01":["Speed control (ASR) proportional gain 1. Higher = faster response, too high = vibration.", "स्पीड कंट्रोल (ASR) प्रोपोर्शनल गेन 1। ज़्यादा = तेज़ रिस्पॉन्स, बहुत ज़्यादा = कंपन।", "Speed control (ASR) proportional gain 1. Zyada = fast response, bahut zyada = vibration."],
+ "C5-02":["Speed control (ASR) integral time 1. Shorter = faster, too short = hunting.", "स्पीड कंट्रोल (ASR) इंटीग्रल समय 1। कम = तेज़, बहुत कम = हंटिंग।", "Speed control (ASR) integral time 1. Kam = fast, bahut kam = hunting."],
+ "C5-03":["ASR proportional gain 2 (used near zero speed, switched at C5-07).", "ASR प्रोपोर्शनल गेन 2 (C5-07 पर बदलता है)।", "ASR proportional gain 2 (C5-07 par badalta hai)."],
+ "C5-04":["ASR integral time 2.", "ASR इंटीग्रल समय 2।", "ASR integral time 2."],
+ "C5-06":["Filter time on the ASR output.", "ASR आउटपुट का फ़िल्टर समय।", "ASR output ka filter time."],
+ "C5-07":["Frequency where ASR gain 1 changes to gain 2.", "फ़्रीक्वेंसी जहाँ ASR गेन 1 से गेन 2 बदलता है।", "Frequency jahan ASR gain 1 se gain 2 badalta hai."],
+ "C5-08":["Upper limit of the ASR integral part.", "ASR इंटीग्रल भाग की ऊपरी सीमा।", "ASR integral part ki upper limit."],
+ "C6-03":["Upper carrier frequency when C6-02 = F (user set).", "C6-02 = F पर ऊपरी कैरियर फ़्रीक्वेंसी।", "C6-02 = F par upper carrier frequency."],
+ "C6-04":["Lower carrier frequency (V/f) when C6-02 = F.", "C6-02 = F पर निचली कैरियर फ़्रीक्वेंसी (V/f)।", "C6-02 = F par lower carrier frequency (V/f)."],
+ "C6-05":["Carrier frequency proportional to output frequency (V/f), C6-02 = F.", "आउटपुट फ़्रीक्वेंसी के अनुपात में कैरियर (V/f), C6-02 = F।", "Output frequency ke anupat me carrier (V/f), C6-02 = F."],
+ "d2-03":["Lower limit of the main (analog) reference only, % of max frequency.", "केवल मुख्य (एनालॉग) रेफ़ की निचली सीमा, अधिकतम फ़्रीक्वेंसी का %।", "Sirf main (analog) ref ki lower limit, max frequency ka %."],
+ "d4-01":["Up/Down (MOP) reference is kept at stop and power off.", "अप/डाउन (MOP) रेफ़ स्टॉप और पावर ऑफ़ पर भी याद रहे।", "Up/Down (MOP) ref stop aur power off par bhi yaad rahe."],
+ "d4-02":["Step added/removed by the Trim inputs (H1 = 1C/1D), % of max frequency.", "ट्रिम इनपुट (H1 = 1C/1D) से जुड़ने/घटने वाला स्टेप, अधिकतम फ़्रीक्वेंसी का %।", "Trim input (H1 = 1C/1D) se judne/ghatne wala step, max frequency ka %."],
+ "d5-01":["Flux vector: 0 speed control, 1 torque control (torque reference from analog input).", "फ़्लक्स वेक्टर: 0 स्पीड कंट्रोल, 1 टॉर्क कंट्रोल (एनालॉग से टॉर्क रेफ़)।", "Flux vector: 0 speed control, 1 torque control (analog se torque ref)."],
+ "d5-02":["Filter on the torque reference.", "टॉर्क रेफ़ का फ़िल्टर।", "Torque ref ka filter."],
+ "d5-03":["Speed limit source in torque control: 1 frequency reference, 2 d5-04.", "टॉर्क कंट्रोल में स्पीड लिमिट का स्रोत: 1 फ़्रीक्वेंसी रेफ़, 2 d5-04।", "Torque control me speed limit ka source: 1 frequency ref, 2 d5-04."],
+ "d5-04":["Speed limit in torque control when d5-03 = 2.", "d5-03 = 2 पर टॉर्क कंट्रोल में स्पीड लिमिट।", "d5-03 = 2 par torque control me speed limit."],
+ "d5-05":["Bias added to the speed limit.", "स्पीड लिमिट में जोड़ा गया बायस।", "Speed limit me joda gaya bias."],
+ "d5-06":["Delay when switching between speed and torque control.", "स्पीड और टॉर्क कंट्रोल बदलते समय देरी।", "Speed aur torque control badalte samay deri."],
+ "d6-01":["Field weakening: output voltage when the input H1 = 63 is closed (energy saving at light load).", "फ़ील्ड वीकनिंग: इनपुट H1 = 63 बंद होने पर आउटपुट वोल्टेज।", "Field weakening: input H1 = 63 band hone par output voltage."],
+ "d6-02":["Lower frequency limit for field weakening.", "फ़ील्ड वीकनिंग की निचली फ़्रीक्वेंसी।", "Field weakening ki lower frequency."],
+ "d6-03":["Field forcing: faster flux response (vector).", "फ़ील्ड फ़ोर्सिंग: तेज़ फ़्लक्स रिस्पॉन्स (वेक्टर)।", "Field forcing: fast flux response (vector)."],
+ "d6-06":["Upper limit of field forcing, % of no-load current.", "फ़ील्ड फ़ोर्सिंग की ऊपरी सीमा, नो-लोड करंट का %।", "Field forcing ki upper limit, no-load current ka %."],
+ "E2-07":["Motor iron-core saturation coefficient at 50 % flux (set by rotating auto-tuning).", "50 % फ़्लक्स पर मोटर कोर सैचुरेशन गुणांक (घूमने वाली ऑटो-ट्यूनिंग से)।", "50 % flux par motor core saturation coefficient (rotating auto-tuning se)."],
+ "E2-08":["Saturation coefficient at 75 % flux.", "75 % फ़्लक्स पर सैचुरेशन गुणांक।", "75 % flux par saturation coefficient."],
+ "E2-09":["Motor mechanical loss, % of rated power (flux vector).", "मोटर मैकेनिकल लॉस, रेटेड पावर का % (फ़्लक्स वेक्टर)।", "Motor mechanical loss, rated power ka % (flux vector)."],
+ "E2-10":["Motor iron loss used for torque compensation (V/f).", "टॉर्क कंपनसेशन में उपयोग मोटर आयरन लॉस (V/f)।", "Torque compensation me use motor iron loss (V/f)."],
+ "E3-01":["Control method of motor 2 (selected by input H1 = 16).", "मोटर 2 की कंट्रोल मेथड (इनपुट H1 = 16 से चुनी)।", "Motor 2 ki control method (input H1 = 16 se chuni)."],
+ "E4-01":["Motor 2 V/f pattern: max frequency.", "मोटर 2 V/f पैटर्न: max frequency।", "Motor 2 V/f pattern: max frequency."],
+ "E4-02":["Motor 2 V/f pattern: max voltage.", "मोटर 2 V/f पैटर्न: max voltage।", "Motor 2 V/f pattern: max voltage."],
+ "E4-03":["Motor 2 V/f pattern: base frequency.", "मोटर 2 V/f पैटर्न: base frequency।", "Motor 2 V/f pattern: base frequency."],
+ "E4-04":["Motor 2 V/f pattern: mid frequency.", "मोटर 2 V/f पैटर्न: mid frequency।", "Motor 2 V/f pattern: mid frequency."],
+ "E4-05":["Motor 2 V/f pattern: mid voltage.", "मोटर 2 V/f पैटर्न: mid voltage।", "Motor 2 V/f pattern: mid voltage."],
+ "E4-06":["Motor 2 V/f pattern: min frequency.", "मोटर 2 V/f पैटर्न: min frequency।", "Motor 2 V/f pattern: min frequency."],
+ "E4-07":["Motor 2 V/f pattern: min voltage.", "मोटर 2 V/f पैटर्न: min voltage।", "Motor 2 V/f pattern: min voltage."],
+ "E5-01":["Motor 2 data: motor rated fla (same meaning as E2 for motor 1).", "मोटर 2 डेटा: motor rated fla (मोटर 1 के E2 जैसा)।", "Motor 2 data: motor rated fla (motor 1 ke E2 jaisa)."],
+ "E5-02":["Motor 2 data: motor rated slip (same meaning as E2 for motor 1).", "मोटर 2 डेटा: motor rated slip (मोटर 1 के E2 जैसा)।", "Motor 2 data: motor rated slip (motor 1 ke E2 jaisa)."],
+ "E5-03":["Motor 2 data: no-load current (same meaning as E2 for motor 1).", "मोटर 2 डेटा: no-load current (मोटर 1 के E2 जैसा)।", "Motor 2 data: no-load current (motor 1 ke E2 jaisa)."],
+ "E5-04":["Motor 2 data: number of poles (same meaning as E2 for motor 1).", "मोटर 2 डेटा: number of poles (मोटर 1 के E2 जैसा)।", "Motor 2 data: number of poles (motor 1 ke E2 jaisa)."],
+ "E5-05":["Motor 2 data: term resistance (same meaning as E2 for motor 1).", "मोटर 2 डेटा: term resistance (मोटर 1 के E2 जैसा)।", "Motor 2 data: term resistance (motor 1 ke E2 jaisa)."],
+ "E5-06":["Motor 2 data: leak inductance (same meaning as E2 for motor 1).", "मोटर 2 डेटा: leak inductance (मोटर 1 के E2 जैसा)।", "Motor 2 data: leak inductance (motor 1 ke E2 jaisa)."],
+ "F1-01":["Encoder (PG) pulses per revolution. Needs a PG card (PG-B2 / PG-X2).", "एनकोडर (PG) पल्स प्रति चक्कर। PG कार्ड ज़रूरी।", "Encoder (PG) pulses per revolution. PG card zaroori."],
+ "F1-02":["Action when the encoder signal is lost (PGO).", "एनकोडर सिग्नल जाने (PGO) पर क्रिया।", "Encoder signal jaane (PGO) par action."],
+ "F1-03":["Action at overspeed (oS).", "ओवरस्पीड (oS) पर क्रिया।", "Overspeed (oS) par action."],
+ "F1-04":["Action at speed deviation (dEv).", "स्पीड डेविएशन (dEv) पर क्रिया।", "Speed deviation (dEv) par action."],
+ "F1-05":["Encoder direction. Wrong setting gives overcurrent or dEv at start.", "एनकोडर दिशा। गलत सेटिंग से स्टार्ट पर ओवरकरंट या dEv।", "Encoder direction. Galat setting se start par overcurrent ya dEv."],
+ "F1-06":["Division ratio of the PG pulse monitor output.", "PG पल्स मॉनिटर आउटपुट का विभाजन अनुपात।", "PG pulse monitor output ka division ratio."],
+ "F1-08":["Overspeed detection level, % of max frequency.", "ओवरस्पीड डिटेक्शन स्तर, अधिकतम फ़्रीक्वेंसी का %।", "Overspeed detection level, max frequency ka %."],
+ "F1-09":["Overspeed detection time.", "ओवरस्पीड डिटेक्शन समय।", "Overspeed detection time."],
+ "F1-10":["Speed deviation detection level.", "स्पीड डेविएशन डिटेक्शन स्तर।", "Speed deviation detection level."],
+ "F1-11":["Speed deviation detection time.", "स्पीड डेविएशन डिटेक्शन समय।", "Speed deviation detection time."],
+ "F1-14":["Time without encoder pulses before PGO.", "PGO से पहले बिना एनकोडर पल्स का समय।", "PGO se pehle bina encoder pulse ka time."],
+ "H3-03":["Terminal A1 bias: value at 0 V input, % of max frequency.", "टर्मिनल A1 बायस: 0 V पर मान, अधिकतम फ़्रीक्वेंसी का %।", "Terminal A1 bias: 0 V par value, max frequency ka %."],
+ "H3-04":["Signal level of terminal A3.", "टर्मिनल A3 का सिग्नल स्तर।", "Terminal A3 ka signal level."],
+ "H3-05":["Function of analog input A3.", "एनालॉग इनपुट A3 का काम।", "Analog input A3 ka kaam."],
+ "H3-06":["Terminal A3 gain: value at 10 V.", "टर्मिनल A3 गेन: 10 V पर मान।", "Terminal A3 gain: 10 V par value."],
+ "H3-07":["Terminal A3 bias: value at 0 V.", "टर्मिनल A3 बायस: 0 V पर मान।", "Terminal A3 bias: 0 V par value."],
+ "H3-09":["Function of analog input A2 (default frequency bias added to A1). E = motor PTC thermistor (L1-03/L1-04).", "एनालॉग इनपुट A2 का काम (डिफ़ॉल्ट A1 में जुड़ने वाला बायस)। E = मोटर PTC थर्मिस्टर।", "Analog input A2 ka kaam (default A1 me judne wala bias). E = motor PTC thermistor."],
+ "H3-10":["Terminal A2 gain: value at 10 V / 20 mA.", "टर्मिनल A2 गेन: 10 V / 20 mA पर मान।", "Terminal A2 gain: 10 V / 20 mA par value."],
+ "H3-11":["Terminal A2 bias: value at 0 V / 4 mA.", "टर्मिनल A2 बायस: 0 V / 4 mA पर मान।", "Terminal A2 bias: 0 V / 4 mA par value."],
+ "H3-12":["Filter time for all analog inputs; raise it if the reference is noisy.", "सभी एनालॉग इनपुट का फ़िल्टर समय; रेफ़ में नॉइज़ हो तो बढ़ाएँ।", "Saare analog input ka filter time; ref me noise ho to badhao."],
+ "H3-13":["Which terminal is the main reference: 0 = A1, 1 = A2 (A1 then takes the A2 function).", "मुख्य रेफ़ किस टर्मिनल से: 0 = A1, 1 = A2।", "Main ref kis terminal se: 0 = A1, 1 = A2."],
+ "H4-03":["FM output bias, % of 10 V.", "FM आउटपुट बायस, 10 V का %।", "FM output bias, 10 V ka %."],
+ "H4-06":["AM output bias, % of 10 V.", "AM आउटपुट बायस, 10 V का %।", "AM output bias, 10 V ka %."],
+ "H4-07":["Signal level of output FM.", "आउटपुट FM का सिग्नल स्तर।", "Output FM ka signal level."],
+ "H4-08":["Signal level of output AM.", "आउटपुट AM का सिग्नल स्तर।", "Output AM ka signal level."],
+ "H5-01":["MEMOBUS/Modbus slave address (terminals R+/R-, S+/S-). Shown in hex on the drive (1F = 31).", "MEMOBUS/Modbus स्लेव पता। ड्राइव पर hex में (1F = 31)।", "MEMOBUS/Modbus slave address. Drive par hex me (1F = 31)."],
+ "H5-02":["Communication speed.", "कम्युनिकेशन स्पीड।", "Communication speed."],
+ "H5-03":["Parity.", "पैरिटी।", "Parity."],
+ "H5-04":["Action at a communication error (CE).", "कम्युनिकेशन एरर (CE) पर क्रिया।", "Communication error (CE) par action."],
+ "H5-05":["Communication timeout detection (2 s).", "कम्युनिकेशन टाइमआउट डिटेक्शन (2 s)।", "Communication timeout detection (2 s)."],
+ "H5-06":["Wait time before the drive replies.", "ड्राइव के जवाब से पहले प्रतीक्षा समय।", "Drive ke jawab se pehle wait time."],
+ "H5-07":["RTS control for RS-485.", "RS-485 के लिए RTS कंट्रोल।", "RS-485 ke liye RTS control."],
+ "H6-01":["Function of pulse train input RP.", "पल्स ट्रेन इनपुट RP का काम।", "Pulse train input RP ka kaam."],
+ "H6-02":["Pulse frequency equal to 100 %.", "100 % के बराबर पल्स फ़्रीक्वेंसी।", "100 % ke barabar pulse frequency."],
+ "H6-03":["Pulse input gain.", "पल्स इनपुट गेन।", "Pulse input gain."],
+ "H6-04":["Pulse input bias.", "पल्स इनपुट बायस।", "Pulse input bias."],
+ "H6-05":["Pulse input filter time.", "पल्स इनपुट फ़िल्टर समय।", "Pulse input filter time."],
+ "H6-06":["Monitor sent to pulse output MP (U1-xx number).", "पल्स आउटपुट MP पर भेजा गया मॉनिटर (U1-xx)।", "Pulse output MP par bheja monitor (U1-xx)."],
+ "H6-07":["Pulse output frequency at 100 %.", "100 % पर पल्स आउटपुट फ़्रीक्वेंसी।", "100 % par pulse output frequency."],
+ "N1-01":["Hunting prevention for light-load motor vibration in V/f.", "V/f में हल्के लोड पर मोटर कंपन (हंटिंग) रोकना।", "V/f me halke load par motor vibration (hunting) rokna."],
+ "N1-02":["Hunting prevention gain; raise if the motor still vibrates.", "हंटिंग रोकथाम गेन; मोटर फिर भी काँपे तो बढ़ाएँ।", "Hunting prevention gain; motor phir bhi kaanpe to badhao."],
+ "N2-01":["Speed feedback detection (AFR) gain, open loop vector. Raise for hunting, lower for slow response.", "स्पीड फ़ीडबैक डिटेक्शन (AFR) गेन, ओपन लूप वेक्टर।", "Speed feedback detection (AFR) gain, open loop vector."],
+ "N2-02":["AFR time constant 1.", "AFR टाइम कॉन्स्टेंट 1।", "AFR time constant 1."],
+ "N2-03":["AFR time constant 2.", "AFR टाइम कॉन्स्टेंट 2।", "AFR time constant 2."],
+ "N3-01":["High-slip braking: frequency step down, % of max frequency (input H1 = 68).", "हाई-स्लिप ब्रेकिंग: फ़्रीक्वेंसी गिराव स्टेप (इनपुट H1 = 68)।", "High-slip braking: frequency down step (input H1 = 68)."],
+ "N3-02":["Current limit during high-slip braking.", "हाई-स्लिप ब्रेकिंग में करंट सीमा।", "High-slip braking me current limit."],
+ "N3-03":["Dwell time at minimum frequency at the end of high-slip braking.", "हाई-स्लिप ब्रेकिंग के अंत में ड्वेल समय।", "High-slip braking ke ant me dwell time."],
+ "N3-04":["Overload time for high-slip braking (OL7).", "हाई-स्लिप ब्रेकिंग ओवरलोड समय (OL7)।", "High-slip braking overload time (OL7)."],
+ "o1-03":["Units for frequency display: 0 = 0.01 Hz, 1 = 0.01 %, 2–39 = rpm (number of poles), 40–39999 = user units.", "फ़्रीक्वेंसी डिस्प्ले इकाई: 0 = 0.01 Hz, 1 = 0.01 %, 2–39 = rpm (पोल), 40+ = यूज़र इकाई।", "Frequency display unit: 0 = 0.01 Hz, 1 = 0.01 %, 2–39 = rpm (poles), 40+ = user unit."],
+ "o1-04":["V/f setting units in flux vector: Hz or rpm.", "फ़्लक्स वेक्टर में V/f सेटिंग इकाई: Hz या rpm।", "Flux vector me V/f setting unit: Hz ya rpm."],
+ "o2-06":["Fault (OPR) if the operator is removed while running.", "चलते समय ऑपरेटर हटाने पर फ़ॉल्ट (OPR)।", "Chalte samay operator hatane par fault (OPR)."],
+ "o2-08":["What U1-13 counts: power-on time or running time.", "U1-13 क्या गिने: पावर-ऑन समय या रनिंग समय।", "U1-13 kya gine: power-on time ya running time."],
+ "o2-10":["Sets the cooling fan run-time counter (after fan replacement).", "कूलिंग फ़ैन रन-टाइम काउंटर सेट (फ़ैन बदलने के बाद)।", "Cooling fan run-time counter set (fan badalne ke baad)."],
+ "o2-12":["1 = clear the fault trace and fault history (U2, U3).", "1 = फ़ॉल्ट ट्रेस और फ़ॉल्ट हिस्ट्री (U2, U3) साफ़।", "1 = fault trace aur fault history (U2, U3) clear."],
+ "o2-14":["1 = reset the kWh monitors.", "1 = kWh मॉनिटर रीसेट।", "1 = kWh monitor reset."],
  'A1-00':['Language for the digital operator. Not reset by A1-03.','डिजिटल ऑपरेटर की भाषा। A1-03 से रीसेट नहीं होती।','Digital operator ki language. A1-03 se reset nahi hoti.'],
  'A1-01':['Selects which parameters are accessible: 0 Operation only, 1 User level (A2), 2 Advanced (all).','कौन से पैरामीटर एक्सेस होंगे: 0 केवल ऑपरेशन, 1 यूज़र लेवल (A2), 2 एडवांस्ड (सभी)।','Kaunse parameters access honge: 0 sirf operation, 1 user level (A2), 2 advanced (sab).'],
  'A1-02':['Control method: 0 V/F, 1 V/F with PG, 2 Open Loop Vector, 3 Flux Vector. Methods 1 and 3 need a PG (encoder) card, otherwise OPE06.','कंट्रोल मेथड: 0 V/F, 1 V/F (PG के साथ), 2 ओपन लूप वेक्टर, 3 फ़्लक्स वेक्टर। 1 और 3 के लिए PG (एनकोडर) कार्ड चाहिए, वरना OPE06।','Control method: 0 V/F, 1 V/F with PG, 2 Open Loop Vector, 3 Flux Vector. 1 aur 3 ke liye PG (encoder) card chahiye, warna OPE06.'],

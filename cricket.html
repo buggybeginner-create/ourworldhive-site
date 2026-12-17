@@ -3197,10 +3197,9 @@ CH.drawMain=function(setCommon,setLight){
    If anything fails the game drops back to the CLASSIC look by itself.
    ===================================================================== */
 try{OPT.toon=localStorage.getItem('wh_cricket_toon')!=='10'}catch(e){}
-/* 2D ART players are the default for everyone; STICKMAN stays as a choice (and the fallback on slow phones) */
-try{OPT.gfx=localStorage.getItem('wh_cricket_gfx4')||'art'}catch(e){OPT.gfx='art'}
-if(OWNER?(OPT.gfx!=='classic'&&OPT.gfx!=='stick'&&OPT.gfx!=='art'):(OPT.gfx!=='stick'&&OPT.gfx!=='art'))OPT.gfx='art';
-if(OPT.gfx==='art')setTimeout(()=>{try{artLoad()}catch(e){}},1200); /* fetch the sprites in the background while the menu shows */
+/* STICKMAN players for everyone; other looks are owner-only tests */
+try{OPT.gfx=localStorage.getItem('wh_cricket_gfx4')||'stick'}catch(e){OPT.gfx='stick'}
+if(!OWNER||(OPT.gfx!=='classic'&&OPT.gfx!=='stick'&&OPT.gfx!=='art'))OPT.gfx='stick';
 OPT.gl=false;
 const GLX={on:false,ready:false,collecting:false,err:null,bgc:null,sph:null,fru:null,ns:0,nf:0,SMS:2048};
 (function(){
@@ -4327,8 +4326,8 @@ function scrHome(T){
   btn('squad',16,430,84,60,'SQUAD',{size:12.5});btn('market',107,430,84,60,'MARKET',{size:12.5});btn('career',198,430,84,60,'CAREER',{size:12.5});btn('ranks',289,430,84,60,'RANKS',{size:12.5,on:true,col:'#c77dff',tc:'#16062a'});btn('profile',380,430,84,60,'PROFILE',{size:12.5,on:true,col:'#ffd23f',tc:'#2a1800'});
   {const q=chOf(PR()).q.length;btn('chests',16,496,448,36,'\uD83C\uDF81 WIN CHESTS'+(q?' ('+q+' to open!)':'')+'  \u25C6'+chOf(PR()).gems,{on:q>0,col:'#ffd23f',tc:'#2a1800',size:13.5,r:14})}
   timeRow(562);
-  btn('gl3d',16,618,224,32,(OPT.gfx==='art'?'PLAYERS: 2D':OPT.gfx==='stick'?'PLAYERS: STICKMAN':'PLAYERS: CLASSIC')+' \u25B6',{on:OPT.gfx!=='classic',col:'#4cc9f0',tc:'#04121c',size:12.5});
-  btn('fx',248,618,216,32,'ULTRA FX: '+(OPT.fx?'ON':'OFF'),{on:OPT.fx,col:'#c77dff',tc:'#16062a',size:12.5});
+  if(OWNER)btn('gl3d',16,618,224,32,(OPT.gfx==='art'?'PLAYERS: 2D':OPT.gfx==='stick'?'PLAYERS: STICKMAN':'PLAYERS: CLASSIC')+' \u25B6',{on:OPT.gfx!=='classic',col:'#4cc9f0',tc:'#04121c',size:12.5});
+  btn('fx',OWNER?248:16,618,OWNER?216:448,32,'ULTRA FX: '+(OPT.fx?'ON':'OFF'),{on:OPT.fx,col:'#c77dff',tc:'#16062a',size:12.5});
   btn('gstore',16,658,220,32,'\uD83D\uDED2 STORE',{size:12,on:true,col:'#e0a81c',tc:'#2b1d00'});btn('ginfo',244,658,220,32,'\u24D8 CONTROLS',{size:11.5}); /* RANKING button removed: same as RANKS above */
   if(H>=740)tx(BRAND,W/2,H-24,11,'rgba(255,255,255,0.45)','center','700');
 }
@@ -5452,7 +5451,7 @@ function handleUI(id,r,x,y){
       break}
     /* in-match */
     case 'toon':OPT.toon=OPT.toon===false;try{localStorage.setItem('wh_cricket_toon','1'+(OPT.toon===false?'0':'1'))}catch(e){}break;
-    case 'gl3d':OPT.gfx=OWNER?(OPT.gfx==='art'?'classic':OPT.gfx==='classic'?'stick':'art'):(OPT.gfx==='art'?'stick':'art');OPT.gl=false;if(OPT.gfx==='art')artLoad();try{localStorage.setItem('wh_cricket_gfx4',OPT.gfx)}catch(e){}break;
+    case 'gl3d':if(!OWNER)break;OPT.gfx=OPT.gfx==='art'?'classic':OPT.gfx==='classic'?'stick':'art';OPT.gl=false;if(OPT.gfx==='art')artLoad();try{localStorage.setItem('wh_cricket_gfx4',OPT.gfx)}catch(e){}break;
     case 'fx':OPT.fx=!OPT.fx;try{localStorage.setItem('wh_cricket_fx',OPT.fx?'1':'0')}catch(e){}break;
     case 'pace':if(G.mode==='aim')G.pace=d;break;
     case 'bwside':if(G.mode==='aim'||G.mode==='dead'||G.mode==='break'){G.bwSide=d;setBowlSide(d);sfx.pop();toast(d==='round'?'ROUND THE WICKET':'OVER THE WICKET',1.6)}break;

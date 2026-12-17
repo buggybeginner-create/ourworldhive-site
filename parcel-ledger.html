@@ -346,7 +346,7 @@ function budgetHtml(po,months){var spend={},tot=0;po.forEach(function(o){var n=n
  if(B.total>0){var p=tot/(B.total*mult);rows+='<div class="r"><span>Overall</span><div class="t"><i class="'+(p>1?'over':'')+'" style="width:'+Math.min(100,p*100)+'%"></i></div><span class="num">'+money(tot)+' / '+money(B.total*mult)+'</span></div>'}
  TYPES.forEach(function(t){var lim=+B.types[t]||0;if(lim>0){any=true;var p=(spend[t]||0)/(lim*mult);rows+='<div class="r"><span>'+esc(t)+'</span><div class="t"><i class="'+(p>1?'over':'')+'" style="width:'+Math.min(100,p*100)+'%"></i></div><span class="num">'+money(spend[t]||0)+' / '+money(lim*mult)+'</span></div>'}});
  return '<div class="card"><h3>Budget<button class="btn sm" type="button" data-a="budget">'+(any?'Edit':'Set Budget')+'</button></h3>'+(any?'<div class="brk">'+rows+'</div><div class="msg" style="margin-top:8px">Monthly budgets, scaled to the period you picked.</div>':'<div class="msg">Set a monthly limit overall and for each item type to see how you are doing.</div>')+'</div>'}
-var PL_VER='2026-12-17.3';
+var PL_VER='2026-12-17.4';
 /* ---------- pages: Orders, Insights, Reminders, Profile ---------- */
 var PAGES=[['orders','Orders','📦'],['watch','Watchlist','🛒'],['stats','Insights','📊'],['rem','Reminders','⏰'],['profile','Profile','👤']];
 var NATIVE=window.PLNative||null,U=null,GUEST=false,CNT={};
@@ -1112,6 +1112,9 @@ var _iu9=itemUpdate;itemUpdate=function(o,x){var nm=x.item||(x.items&&x.items[0]
 var _ru9=rollup;rollup=function(o){_ru9(o);if(!o.items||o.items.length<2)return;var st=o.items.map(function(it){return ist(o,it)});
  if(st.every(function(s){return s==='cancelled'}))o.status='cancelled';else if(st.every(function(s){return s==='cancelled'||s==='returned'}))o.status='returned'};
 var _mi9=mergeInto;mergeInto=function(o,x){var ch=false;if(+o.amount>0&&+o.amount<10&&+x.amount>=10&&!x.trk){o.amount=+x.amount;ch=true}return _mi9(o,x)||ch};
+/* FirstCry sends one mail per shipment with only the product photo (no name): match the item by its product number */
+var _mi10=mergeInto;mergeInto=function(o,x){var ch=false;if(x.fcp&&x.fcp.length&&o.items&&o.items.length>1){x.fcp.forEach(function(p){o.items.forEach(function(it){if(String(it.link||'').indexOf('/'+p+'/')<0&&fcPid(it.img)!==p)return;
+  var cur=IRK[ist(o,it)]||0,nw=IRK[x.status];if(x.status&&nw!=null&&nw>cur){it.st=x.status;if(x.status==='delivered')it.don=x.orderedOn||today();ch=true}})});if(ch)rollup(o)}return _mi10(o,x)||ch};
 function cleanGroups(){var n=0;orders.forEach(function(o){if(!o.items||!o.items.length)return;var L=o.items.filter(function(it){return it.n&&!junkName(it.n)});
   L.forEach(function(it){if(it.p!=null&&+it.p<10){it.p=null;n++}});if(+o.amount>0&&+o.amount<10){o.amount=null;n++}
   if(L.length!==o.items.length){n++;if(L.length>=2){o.items=L;o.item=L[0].n+' + '+(L.length-1)+' more';rollup(o)}else{var a=L[0];delete o.items;if(a){o.item=a.n;o.qty=a.q||1;if(a.img&&!o.img)o.img=a.img;if(a.st)o.status=a.st;if(a.eta)o.eta=a.eta;if(a.don)o.deliveredOn=a.don}}}
@@ -1241,8 +1244,8 @@ function fcPid(u){var m=/brainbees\/images\/products\/[^\/]+\/(\d{5,})[a-z]?\.(?
 /* bigger photo of the same product (438x531 is on FirstCry's photo server for every product) */
 function fcBig(u){var m=/brainbees\/images\/products\/[^\/]+\/(\d{5,}[a-z]?\.(?:jpe?g|webp|png))/i.exec(u||'');return m?'https://cdn.fcglcdn.com/brainbees/images/products/438x531/'+m[1]:u}
 function fcLink(pid){return 'https://www.firstcry.com/x/x/'+pid+'/product-detail'}
-function photoItems(r,ims){if(!r||r.store!=='firstcry'||!ims.length||(r.items&&r.items.length))return;var seen={},L=[];ims.forEach(function(u){var p=fcPid(u);if(p&&!seen[p]){seen[p]=1;L.push({u:fcBig(u),p:p})}});if(!L.length)return;r.item='';
- if(!r.img)r.img=L[0].u;if(L.length===1){if(!r.plink)r.plink=fcLink(L[0].p);return}
+function photoItems(r,ims){if(!r||r.store!=='firstcry'||!ims.length||(r.items&&r.items.length))return;var seen={},L=[];ims.forEach(function(u){var p=fcPid(u);if(p&&!seen[p]){seen[p]=1;L.push({u:fcBig(u),p:p})}});if(!L.length)return;r.item='';r.fcp=L.map(function(x){return x.p});
+ r.img=L[0].u;if(L.length===1){if(!r.plink)r.plink=fcLink(L[0].p);return}
  r.items=L.slice(0,12).map(function(x,k){return{n:'FirstCry item '+(k+1),q:1,p:null,img:x.u,link:fcLink(x.p),nn:1}})}
 /* fill in the real names, photos and prices of such items from their product pages (a few at a time) */
 var PIE=false;async function photoItemNames(max){if(PIE)return 0;PIE=true;var n=0,ch=0;max=max||15;
@@ -1366,4 +1369,5 @@ ib.onclick=function(){if(dp){dp.prompt();dp=null;ib.hidden=true}};window.addEven
 if(/iphone|ipad/i.test(navigator.userAgent)&&!window.navigator.standalone){ib.hidden=false;ib.onclick=function(){toast('Tap Share, then Add to Home Screen')}}
 if(window.matchMedia('(display-mode: standalone)').matches)ib.hidden=true;
 })();
-</script><script>/* content protection note under the Google sign-in button */(function(){var T='© 2026 DukeKrrish. All rights reserved. The design, code and original content of this app may not be copied or republished without permission.',q=0;function put(){q=0;var L=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<L.length;i++){var b=L[i];if(!/(sign in|continue) with google/i.test(b.textContent||'')||!b.offsetParent)continue;var p=b.parentElement;if(!p||(p.nextElementSibling&&p.nextElementSibling.className==='owh-protect')||p.querySelector('.owh-protect'))continue;var d=document.createElement('div');d.className='owh-protect';d.style.cssText='font-size:11px;opacity:.65;text-align:center;margin:10px auto 0;line-height:1.45;max-width:420px;padding:0 8px';d.textContent=T;p.insertAdjacentElement('afterend',d)}}new MutationObserver(function(){if(!q)q=requestAnimationFrame(put)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',put)})()</script></body></html>
+</script><script>/* content protection note under the Google sign-in button */(function(){var T='© 2026 DukeKrrish. All rights reserved. The design, code and original content of this app may not be copied or republished without permission.',q=0;function put(){q=0;var L=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<L.length;i++){var b=L[i];if(!/(sign in|continue) with google/i.test(b.textContent||'')||!b.offsetParent)continue;var p=b.parentElement;if(!p||(p.nextElementSibling&&p.nextElementSibling.className==='owh-protect')||p.querySelector('.owh-protect'))continue;var d=document.createElement('div');d.className='owh-protect';d.style.cssText='font-size:11px;opacity:.65;text-align:center;margin:10px auto 0;line-height:1.45;max-width:420px;padding:0 8px';d.textContent=T;p.insertAdjacentElement('afterend',d)}}new MutationObserver(function(){if(!q)q=requestAnimationFrame(put)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',put)})()
+</script></body></html>

@@ -97,6 +97,9 @@ html.ink-rainbow .blk.textblk:nth-child(6n+4) textarea,html.ink-rainbow .blk.tas
 html.ink-rainbow .blk.textblk:nth-child(6n+5) textarea,html.ink-rainbow .blk.task:nth-child(6n+5) .tt{color:#9c36b5}
 html.ink-rainbow .blk.textblk:nth-child(6n) textarea,html.ink-rainbow .blk.task:nth-child(6n) .tt{color:#d6336c}
 html[data-theme=dark].ink-rainbow .blk:nth-child(n) textarea{filter:brightness(1.35)}
+.dg h3 .gsh{float:right;display:inline-flex;gap:6px;margin-top:-4px}
+.dg h3 .gsh button{min-height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 12px var(--sans);cursor:pointer}
+@media (max-width:480px){.dg h3 .gsh{float:none;display:flex;margin:6px 0 2px}}
 .lkgrid{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .lkgrid button{min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .lkgrid button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--paper))}
@@ -1080,7 +1083,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-17.b4';
+const APP_VER = '2026-12-17.b5';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -4568,10 +4571,19 @@ function dayHTML(m, inter) {
     const cm = t.cm ? `<div class="dm">💬 ${esc(t.cm.x.length > 90 ? t.cm.x.slice(0, 90) + '…' : t.cm.x)}</div>` : '';
     return `<div class="drow${t.done ? ' done' : ''}${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}${cm}</div></div>`;
   };
-  const cards = m.groups.map(g => `<section class="dg g-${g.key}"><h3>${g.icon} ${esc(g.title)} <small>(${g.items.length})</small></h3>${g.items.map(row).join('')}</section>`);
+  /* Pending today / Earlier pending / Overdue: send just that list on WhatsApp or by mail */
+  const shb = g => inter && ['td', 'er', 'od'].includes(g.key) && g.items.length ? `<span class="gsh"><button type="button" data-gsh="wa|${g.key}" aria-label="Send ${esc(g.title)} on WhatsApp">🟢 WhatsApp</button><button type="button" data-gsh="mail|${g.key}" aria-label="Send ${esc(g.title)} by mail">✉️ Mail</button></span>` : '';
+  const cards = m.groups.map(g => `<section class="dg g-${g.key}"><h3>${g.icon} ${esc(g.title)} <small>(${g.items.length})</small>${shb(g)}</h3>${g.items.map(row).join('')}</section>`);
   if (m.missed.length) cards.push(`<section class="dg g-mr"><h3>🔁 Missed repeats <small>(${m.missed.reduce((n, g) => n + g.count, 0)})</small></h3>${m.missed.map(g => `<div class="drow"><span class="cb">☐</span><div class="dt"><span>${esc(g.text)}</span><div class="dm">missed ${g.count} time${g.count === 1 ? '' : 's'}, oldest ${esc(shortDate(g.oldest))}${g.rep ? ' · ' + esc(g.rep) : ''}${g.who ? ' · ' + esc(g.who) : ''}</div></div></div>`).join('')}</section>`);
   if (!cards.length) return stats + '<p class="empty">Nothing to show for this day. Add tasks in the diary and they appear here.</p>';
   return stats + '<div class="dgs">' + cards.join('') + '</div>';
+}
+function groupText(m, g, plain) {
+  const B = t => plain ? t : `*${t}*`;
+  const L = [B(`${g.icon} ${g.title.toUpperCase()} (${g.items.length})`) + ` · ${m.label === 'Today' ? 'Today, ' : ''}${dayShort(m.date)}${m.whoLabel ? ' · ' + m.whoLabel : ''}`, ''];
+  g.items.forEach(t => { const mt = dayMeta(t, m.date).filter(x => !/^sub-task of /.test(x)); L.push(`${t.ind ? '    ◦ ' : '• '}${t.text}${mt.length ? ' — ' + mt.join(' · ') : ''}`); if (t.cm) L.push(`${t.ind ? '       ' : '   '}💬 ${t.cm.x.length > 90 ? t.cm.x.slice(0, 90) + '…' : t.cm.x}`); });
+  L.push('', plain ? `Shared from My Diary · ${dtFull(Date.now())}` : `_Shared from My Diary · ${dtFull(Date.now())}_`);
+  return L.join('\n');
 }
 function waDay(m) {
   const L = [`*${m.label === 'Today' ? 'Today, ' : ''}${dayShort(m.date)}*${m.whoLabel ? ' · ' + m.whoLabel : ''}`,
@@ -4919,6 +4931,13 @@ $('#sumbody').addEventListener('click', e => {
   if (gi && sumModel && sumModel.groups) {
     const g = sumModel.groups[+gi.dataset.gi];
     if (g) { if (openKeys.has(g.key)) openKeys.delete(g.key); else openKeys.add(g.key); renderSumBody(); }
+    return;
+  }
+  const gsh = e.target.closest('[data-gsh]');
+  if (gsh && sumModel && sumModel.groups) {
+    const [how, key] = gsh.dataset.gsh.split('|'), g = sumModel.groups.find(x => x.key === key); if (!g) return;
+    if (how === 'wa') openOut('https://wa.me/?text=' + encodeURIComponent(groupText(sumModel, g)));
+    else openOut('mailto:?subject=' + encodeURIComponent(`${g.title} · ${dayShort(sumModel.date)}${sumModel.whoLabel ? ' · ' + sumModel.whoLabel : ''}`) + '&body=' + encodeURIComponent(groupText(sumModel, g, true)));
     return;
   }
   const tg = e.target.closest('[data-tg]');

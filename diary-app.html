@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved."><script>/* owner test channel: the owner's account opens the beta version of My Diary first */try{if(localStorage.getItem('owh-diary-beta')==='1')location.replace('diary-app-beta.html'+location.search+location.hash)}catch(e){}</script>
+<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved.">
 <meta charset="utf-8"><script src="owh-pwa.js" data-own="1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="owh-loader.js" data-owh="gears"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -802,6 +802,19 @@ body{background:var(--desk)}
 .secblk .scolb{font-size:15px}
 .task.nsec{border-top:2px dashed var(--muted);margin-top:14px;padding-top:8px}
 .textblk.secend textarea,.textblk.secend .cvt,.textblk.secend .tshb{display:none}
+/* Section and template cards: what is inside the card belongs to it; drag a task (hold its tick box) in or out */
+.blk.incard{--sa:var(--accent);margin-left:0;margin-right:0;padding-left:10px;padding-right:8px;border-left:2px solid color-mix(in srgb,var(--sa) 55%,transparent);border-right:2px solid color-mix(in srgb,var(--sa) 55%,transparent);background:color-mix(in srgb,var(--sa) 5%,transparent)}
+.blk.incard.tcard{--sa:#1f8fd6}
+.blk.incard{border-radius:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:3px;padding-bottom:3px}
+.blk.incard .trow{border-radius:8px}
+.secblk.hascard{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
+.textblk.secend{height:12px;min-height:0;padding:0;margin:0 0 14px;--sa:var(--accent);border:2px solid color-mix(in srgb,var(--sa) 55%,transparent);border-top:0;border-radius:0 0 12px 12px;background:color-mix(in srgb,var(--sa) 5%,transparent)}
+.textblk.secend.tcard{--sa:#1f8fd6}
+.textblk.secend .secendl{display:none!important}
+.textblk.tphb.hascard{border:2px solid color-mix(in srgb,#1f8fd6 55%,transparent);border-bottom:0;border-radius:12px 12px 0 0;padding:4px 8px;margin-top:10px;background:color-mix(in srgb,#1f8fd6 8%,transparent)}
+.blk.dragging{opacity:.35}
+.dropline{position:absolute;left:8px;right:8px;height:0;border-top:3px solid var(--accent);border-radius:2px;pointer-events:none;z-index:30;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.dragghost{position:fixed;left:12px;right:12px;z-index:60;pointer-events:none;background:var(--paper);border:2px solid var(--accent);border-radius:10px;padding:8px 12px;font:600 14px var(--sans);box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .secendl{display:none}.textblk.secend .secendl{display:flex;align-items:center;gap:8px;margin:10px 0 12px;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .secendl::before,.secendl::after{content:'';flex:1;border-top:2px dashed var(--muted);opacity:.7}.secendl .ic{font-size:13px;opacity:.7}
 .task.sub .topts [data-act="nosec"]{display:none}
@@ -1038,7 +1051,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-17.4';
+const APP_VER = '2026-12-17.5';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1136,7 +1149,7 @@ function fmtFields(b, o) {
   if (SECC[b.sc]) o.sc = b.sc; if (b.col === true && b.type === 'section') o.col = true;
   if (typeof b.tph === 'string' && b.tph && b.type === 'text') o.tph = b.tph.slice(0, 40);
   if (b.tpp && b.type === 'text') o.tpp = 1;
-  if (b.se && b.type === 'text') o.se = 1;   // section end line
+  if (b.se && b.type === 'text') { o.se = 1; if (b.te) { o.te = 1; if (b.tn) o.tn = String(b.tn).slice(0, 40); } }   // section end line (te: also ends the template above)
   if (b.type === 'section' && typeof b.tpl === 'string' && b.tpl) o.tpl = b.tpl.slice(0, 40);   // section saved as this template: keeps it up to date
   if (b.type === 'section' && Number(b.sp) >= 5 && Number(b.sp) <= 100) o.sp = Math.round(Number(b.sp));
   if (b.type === 'section' && /^\d{2}:\d{2}$/.test(b.dt || '')) { o.dt = b.dt; if (b.da === 'a') o.da = 'a'; }
@@ -1285,6 +1298,40 @@ function isSecEnd(x) { return !!x && ((x.type === 'task' && x.ns && !x.lv) || (x
 function secAt(a, i) { for (let k = i - 1; k >= 0; k--) { const x = a[k]; if (x.type === 'section') return x; if (isSecEnd(x)) return null; } return null; }
 /* undo the copy made on the day a template was added (14 Dec 2026 version): repeats moved under a "📌 main task" line although
    the real main task is on the same page in a section of the same name -> put them back as its sub-tasks, drop the empty copy */
+/* where a new card (section or template) may go: never inside another card, so it is put after that card's end */
+function outsideCard(a, idx) {
+  let k = idx;
+  for (let g = 0; g < 2; g++) {
+    let sec = -1, tpl = -1;
+    for (let q = 0; q < k; q++) { const x = a[q];
+      if (x.type === 'text' && x.tph) { tpl = q; sec = -1; } else if (x.type === 'section') sec = q;
+      else if (x.type === 'text' && x.se) { if (sec >= 0) sec = -1; else tpl = -1; if (x.te) tpl = -1; } else if (isSecEnd(x)) sec = -1; }
+    const open = sec >= 0 ? sec : tpl; if (open < 0) break;
+    let j = k;
+    if (sec >= 0) while (j < a.length && !isSecEnd(a[j]) && a[j].type !== 'section' && !(a[j].type === 'text' && a[j].tph)) j++;
+    else while (j < a.length && !(a[j].type === 'text' && (a[j].te || a[j].tph))) j++;
+    k = j < a.length && a[j].type === 'text' && a[j].se ? j + 1 : j;
+  }
+  return k;
+}
+/* every section and every added template is a card with its own end: older pages get their ends once (nothing is deleted).
+   A section ends below its last task (a note written after its tasks stays outside); "Out Of Section" tasks become an end above them. */
+function cardMigrate(p) {
+  const a = p.blocks; let ch = false;
+  for (let i = 0; i < a.length; i++) { const x = a[i];
+    if (x.type === 'task' && x.ns) { const open = !x.lv && secAt(a, i); delete x.ns; ch = true;
+      if (open && !(a[i - 1] && a[i - 1].type === 'text' && a[i - 1].se)) { a.splice(i, 0, { id: uid(), type: 'text', text: '', se: 1 }); i++; } } }
+  for (let i = 0; i < a.length; i++) { if (a[i].type !== 'section') continue;
+    const P = secEndPos(a, i); if (P.ended) continue;
+    a.splice(P.pos, 0, { id: uid(), type: 'text', text: '', se: 1 }); ch = true; }
+  for (let i = 0; i < a.length; i++) { const h = a[i]; if (!(h.type === 'text' && h.tph)) continue;
+    let e = i + 1; while (e < a.length && !(a[e].type === 'text' && (a[e].tph || a[e].te))) e++;
+    if (e < a.length && a[e].te) continue;
+    while (e - 1 > i && a[e - 1].type === 'text' && !a[e - 1].text.trim() && !a[e - 1].se) e--;
+    a.splice(e, 0, { id: uid(), type: 'text', text: '', se: 1, te: 1, tn: h.text.replace(/^📋\s*/, '').slice(0, 40) }); ch = true; }
+  if (ch && (!a.length || a[a.length - 1].type !== 'text' || a[a.length - 1].text.trim() || a[a.length - 1].se)) a.push({ id: uid(), type: 'text', text: '' });
+  return ch;
+}
 function ctxRepair(p) {
   const a = p.blocks; if (!a.some(x => x.tpp)) return false; let ch = false;
   for (let i = 0; i < a.length; i++) {
@@ -1331,7 +1378,7 @@ function autoCopyRemove(p) {
 }
 function ctxBackfill() {
   const today = todayISO(); let rch = false; const touched = new Set();
-  pages.forEach(p => { if (autoCopyRemove(p)) touched.add(p); if (ctxRepair(p)) touched.add(p); });
+  pages.forEach(p => { if (autoCopyRemove(p)) touched.add(p); if (ctxRepair(p)) touched.add(p); if (cardMigrate(p)) touched.add(p); });
   rules.forEach(r => {
     if (r.ctx || !r.active) return;
     let src = null; pages.forEach(p => { const b = p.blocks.find(x => x.rid === r.id); if (b && (!src || p.date < src.p.date)) src = { p, b }; });
@@ -1368,7 +1415,7 @@ function ctxPlace(a, c, t) {
   let h = -1, hEnd;
   if (c.tid) { h = a.findIndex(x => isHead(x) && x.tph === c.tid);
     if (h < 0) { h = endAt(); a.splice(h, 0, { id: uid(), type: 'text', text: '📋 ' + (c.tn || 'Template'), fb: true, fz: 22, fc: 'blue', tph: c.tid }); } }
-  hEnd = h + 1; while (hEnd < a.length && !(c.tid && isHead(a[hEnd])) && !(hEnd === a.length - 1 && a[hEnd].type === 'text' && !a[hEnd].text.trim())) hEnd++;
+  hEnd = h + 1; while (hEnd < a.length && !(c.tid && isHead(a[hEnd])) && !(c.tid && a[hEnd].te) && !(hEnd === a.length - 1 && a[hEnd].type === 'text' && !a[hEnd].text.trim())) hEnd++;
   let s0 = h, sEnd = hEnd;
   if (c.sec) {
     let si = -1; for (let k = Math.max(h + 1, 0); k < hEnd; k++) if (a[k].type === 'section' && a[k].text.trim() === c.sec) { si = k; break; }
@@ -1745,7 +1792,7 @@ function makeBlockEl(b) {
       '<button class="chk" type="button" role="checkbox" data-act="toggle"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><rect class="box" x="2" y="2" width="22" height="22" rx="7"/><path class="tick" d="M7.5 13.4l3.8 3.8 7.2-7.6"/></svg></button><button class="kfd" type="button" data-act="kfold" aria-label="Hide or show sub-tasks"></button><textarea class="tt" rows="1" data-x="1" aria-label="Task. Type or write with the Pencil" placeholder="New task"></textarea><span class="chipx prog" title="Sub-tasks done"></span><button class="chipx dep" type="button" data-act="details" aria-label="Waits for another task"></button><button class="chipx stt" type="button" data-act="details" aria-label="Stage"></button><button class="chipx due" type="button" data-act="details" aria-label="Due date"></button><button class="rep" type="button" data-act="repeat" aria-label="Repeat settings"><span>🔁</span><span class="rt"> Repeated</span></button><button class="who" type="button" data-act="who" aria-label="Assignee"></button><button class="tgl" type="button" data-act="label" aria-label="Label"></button><span class="tsec" aria-hidden="true"></span><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button><button class="cmt" type="button" data-act="comment" aria-label="Comments">💬<b></b></button>' +
       '</div>' +
       '<div class="topts" role="toolbar" aria-label="Task options">' +
-      '<button type="button" data-act="repeat">🔁 Repeat</button><button type="button" data-act="remind">⏰ Remind</button><button type="button" data-act="who">👤 Assign</button><button type="button" data-act="label">🏷️ Label</button><button type="button" data-act="addsub">＋ Sub-task</button><button type="button" data-act="indent">⇥ Move under…</button><button type="button" data-act="movedate">📅 Change date</button><button type="button" data-act="outdent">⇤ Promote</button><button type="button" data-act="nosec">⤓ Out Of Section</button>' +
+      '<button type="button" data-act="repeat">🔁 Repeat</button><button type="button" data-act="remind">⏰ Remind</button><button type="button" data-act="who">👤 Assign</button><button type="button" data-act="label">🏷️ Label</button><button type="button" data-act="addsub">＋ Sub-task</button><button type="button" data-act="indent">⇥ Move under…</button><button type="button" data-act="movedate">📅 Change date</button><button type="button" data-act="outdent">⇤ Promote</button>' +
       '<button type="button" data-act="up" aria-label="Move up">↑</button><button type="button" data-act="down" aria-label="Move down">↓</button>' +
       '<button type="button" data-act="details">⚙ Details</button><button type="button" data-act="comment">💬 Comment</button>' +
       '<button type="button" class="dh" data-drag="1" aria-label="Drag up or down to move, sideways to make a sub-task" title="Drag to move">⠿ Move</button>' +
@@ -1767,8 +1814,9 @@ function syncBlockEl(el, b) {
   applyFmt(el, b);
   if (b.type === 'text') { el.classList.toggle('secend', !!b.se);
     if (b.se) { let l = el.querySelector('.secendl'); if (!l) { l = document.createElement('div'); l.className = 'secendl'; el.appendChild(l); }
-      const sb = (() => { let s0 = null; for (const x of cur.blocks) { if (x.id === b.id) return s0; if (x.type === 'section') s0 = x; else if (isSecEnd(x)) s0 = null; } return null; })();
-      l.innerHTML = `<span>End Of ${esc(sb ? sb.text.trim().slice(0, 40) || 'Section' : 'Section')}</span><button class="ic" type="button" data-act="del" aria-label="Remove section end line" title="Remove line">✕</button>`; }
+      let sb = null, th = null; for (const x of cur.blocks) { if (x.id === b.id) break; if (x.type === 'section') sb = x; else if (isSecEnd(x)) { sb = null; if (x.te) th = null; } if (x.type === 'text' && x.tph) th = x; }
+      const nm = b.te ? (b.tn || (th ? th.text.replace(/^📋\s*/, '') : '')) : sb ? sb.text : '';
+      l.innerHTML = `<span>End Of ${esc(nm.trim().slice(0, 40) || (b.te ? 'Template' : 'Section'))}</span>`; }
     el.classList.toggle('has', !!(b.text || '').trim()); const sh = el.querySelector('.tshb'); if (sh) sh.hidden = !b.tph; el.classList.toggle('tphb', !!b.tph); }
   if (b.type === 'section') { if (SECC[b.sc]) el.style.setProperty('--sa', SECC[b.sc]); else el.style.removeProperty('--sa'); el.classList.toggle('col', !!b.col);
     if (b.sp) el.style.setProperty('--sp', b.sp + '%'); else el.style.removeProperty('--sp'); el.classList.toggle('solid', (b.sp || 0) >= 55); }
@@ -1933,8 +1981,8 @@ function insertAt() {
 }
 function addSection() {
   begin(); setMode('text');
-  const sct = { id: uid(), type: 'section', text: '' };
-  cur.blocks.splice(insertAt(), 0, sct);
+  const sct = { id: uid(), type: 'section', text: '' }, t1 = { id: uid(), type: 'task', text: '', done: false, at: Date.now() };
+  cur.blocks.splice(outsideCard(cur.blocks, insertAt()), 0, sct, t1, { id: uid(), type: 'text', text: '', se: 1 });
   ensureTrailing(); renderBlocks(true); commit(); focusBlock(sct.id);
 }
 /* a line of text becomes a task (same words, same style) */
@@ -1971,7 +2019,14 @@ function exitTask(id) {
   const i = cur.blocks.findIndex(b => b.id === id);
   if (i < 0) return;
   forgetOcc(cur.blocks[i]); cur.blocks.splice(i, 1);
-  let t = cur.blocks.slice(i).find(b => b.type === 'text');
+  /* Enter on an empty task at the bottom of a card leaves the card: writing goes on just below it */
+  let t = null;
+  if (cur.blocks[i] && cur.blocks[i].type === 'text' && cur.blocks[i].se) {
+    let j = i; while (cur.blocks[j] && cur.blocks[j].type === 'text' && cur.blocks[j].se) j++;
+    const nx = cur.blocks[j];
+    if (nx && nx.type === 'text' && !nx.se && !nx.tph && !nx.text.trim()) t = nx; else { t = { id: uid(), type: 'text', text: '' }; cur.blocks.splice(j, 0, t); }
+  }
+  if (!t) t = cur.blocks.slice(i).find(b => b.type === 'text' && !b.se);
   ensureTrailing();
   if (!t) t = cur.blocks[cur.blocks.length - 1];
   renderBlocks(true); commit(); focusBlock(t.id);
@@ -1982,7 +2037,7 @@ function removeAndFocusPrev(id) {
   if (i < 0) return;
   forgetOcc(cur.blocks[i]); cur.blocks.splice(i, 1);
   ensureTrailing();
-  const vis = b => !(b.type === 'task' && b.done);
+  const vis = b => !(b.type === 'task' && b.done) && !(b.type === 'text' && b.se);
   let t = null;
   for (let j = i - 1; j >= 0; j--) if (vis(cur.blocks[j])) { t = cur.blocks[j]; break; }
   if (!t) t = cur.blocks.find(vis) || cur.blocks[0];
@@ -2749,7 +2804,8 @@ function endDrag(e) {
   }
   if (!moved) { renderBlocks(false); return; }
   fixLevels(); ensureTrailing(); renderBlocks(true); commit();
-  toast(dxl > 0 ? 'Made a sub-task' : dxl < 0 ? 'Now a main task' : 'Moved');
+  const sNow = secAt(cur.blocks, cur.blocks.findIndex(b => b.id === d.id));
+  toast(dxl > 0 ? 'Made a sub-task' : dxl < 0 ? 'Now a main task' : sNow ? `Moved into "${(sNow.text || 'section').trim().slice(0, 30)}"` : 'Moved (outside sections)');
 }
 els.sheet.addEventListener('pointerup', endDrag);
 els.sheet.addEventListener('pointercancel', endDrag);
@@ -3337,11 +3393,19 @@ function secApply() {
   if (!cur) return; const lastId = cur.blocks[cur.blocks.length - 1].id;
   let sec = null, n = 0;
   const flush = () => { if (!sec) return; const el = elMap.get(sec.id); if (el) { const c = el.querySelector('.scnt'); if (c) c.textContent = sec.col && n ? n + ' hidden' : ''; } };
+  let tpl = null;
+  const card = (el, b) => { const inS = !!sec, inT = !!tpl && !inS; el.classList.toggle('incard', (inS || inT) && !(b.type === 'text' && b.se));
+    el.classList.toggle('tcard', inT || (b.type === 'text' && b.se && b.te && !inS));
+    if (inS && SECC[sec.sc]) el.style.setProperty('--sa', SECC[sec.sc]); else if (b.type !== 'section') el.style.removeProperty('--sa'); };
   cur.blocks.forEach(b => {
     const el = elMap.get(b.id);
-    if (b.type === 'section') { flush(); sec = b; n = 0; if (el) el.classList.toggle('col', !!b.col); return; }
+    if (b.type === 'text' && b.tph) { flush(); sec = null; tpl = b; if (el) { el.classList.add('hascard'); el.classList.remove('incard'); } return; }
+    if (b.type === 'section') { flush(); sec = b; n = 0; if (el) { el.classList.toggle('col', !!b.col); el.classList.add('hascard'); el.classList.toggle('incard', false); } return; }
+    if (b.type === 'text' && b.se) { if (el) { el.classList.toggle('tcard', !sec && !!tpl); if (sec && SECC[sec.sc]) el.style.setProperty('--sa', SECC[sec.sc]); else el.style.removeProperty('--sa'); }
+      flush(); if (sec) sec = null; else tpl = null; if (b.te) tpl = null; return; }
     if (isSecEnd(b)) { flush(); sec = null; }
     if (!el) return;
+    card(el, b);
     let fh = false; if (b.type === 'task') { let p = parentOf.get(b.id); while (p) { if (p.fold) { fh = true; break; } p = parentOf.get(p.id); } }
     const hide = (!!(sec && sec.col) || fh) && b.id !== lastId && el.parentNode === els.blocks;
     el.classList.toggle('sechid', hide); if (hide && (b.type === 'task' || (b.text || '').trim())) n++;
@@ -3436,12 +3500,27 @@ function secTplSync(now) {
   });
   if (n) { saveTemplates(); try { renderTemplates(); } catch (_) {} if (!now) toast('📋 Template updated from this section'); }
 }
+function secEndPos(a, i) {
+  /* the section's tasks run until a written note comes after them: that note and what follows are other entries */
+  let j = i + 1, last = i, stop = false;
+  while (j < a.length && a[j].type !== 'section' && !isSecEnd(a[j])) {
+    const x = a[j];
+    if (!stop && x.type === 'task' && (x.text || '').trim()) last = j;
+    else if (!stop && last > i && x.type === 'text' && !x.tph && !x.tpp && (x.text || '').trim()) stop = true;
+    j++; }
+  let pos = last + 1; if (last === i) { pos = j; while (pos - 1 > i && a[pos - 1].type === 'text' && !a[pos - 1].text.trim()) pos--; }
+  /* is anything written between that place and where the section stops today? */
+  const after = a.slice(pos, j).some((x, k) => (x.type === 'task' || x.type === 'section' || (x.text || '').trim()) && pos + k !== a.length - 1);
+  return { pos, end: j, ended: j < a.length && isSecEnd(a[j]), after };
+}
 function secEndAdd(id) {
   const a = cur.blocks, i = a.findIndex(x => x.id === id); if (i < 0) return;
-  let j = i + 1; while (j < a.length && a[j].type !== 'section' && !isSecEnd(a[j])) j++;
-  if (j < a.length && a[j].type === 'text' && a[j].se) { toast('This section already has an end line.'); return; }
-  while (j - 1 > i && a[j - 1].type === 'text' && !a[j - 1].text.trim() && !a[j - 1].se) j--;   // above the empty lines at the bottom
+  const P = secEndPos(a, i);
+  if (P.ended && !P.after) { toast('This section already has an end line.'); return; }
   begin();
+  /* the section already had an end line further down: move it up, below the last task */
+  if (P.ended && a[P.end].type === 'text' && a[P.end].se && !a[P.end].te) a.splice(P.end, 1);
+  const j = P.pos;
   const line = { id: uid(), type: 'text', text: '', se: 1 }, next = { id: uid(), type: 'task', text: '', done: false, at: Date.now() };
   a.splice(j, 0, line, next);
   ensureTrailing(); commit(); renderBlocks(false);
@@ -3461,7 +3540,7 @@ function secColour(id) {
   p.innerHTML = Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
     + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div>`
     + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" aria-label="Alert type"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div></div>`
-    + `<button type="button" class="ssv" data-sst="1">${b.tpl && templates.some(t => t.id === b.tpl) ? '💾 Saved As Template · Updates By Itself' : '💾 Save Section As Template'}</button><button type="button" class="ssv" data-send="1">⤓ End Section Here (Line Below Its Tasks)</button>`;
+    + `<button type="button" class="ssv" data-sst="1">${b.tpl && templates.some(t => t.id === b.tpl) ? '💾 Saved As Template · Updates By Itself' : '💾 Save Section As Template'}</button>`;
   const setSp = (v, save) => { v = clamp(Math.round(v), 5, 100); if (save) begin(); if (v === 13) delete b.sp; else b.sp = v; if (save) commit(); syncBlockEl(el, b);
     const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; p.querySelectorAll('[data-spp]').forEach(x => x.classList.toggle('on', +x.dataset.spp === v)); const rg = p.querySelector('input[type=range]'); if (rg && +rg.value !== v) rg.value = v; };
   p.addEventListener('input', e => { if (e.target.type !== 'range') return; const v = +e.target.value; el.style.setProperty('--sp', v + '%'); el.classList.toggle('solid', v >= 55); const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; });
@@ -3852,7 +3931,7 @@ function applyTemplate(tid, date) {
   /* where each task sits in the template (section, main task): its repeats land in the same place on later days */
   const ctxs = []; { let sec = null, par = ''; t.items.forEach(i => { if (i.k === 's') { sec = i; par = ''; return; } if (i.k !== 't') return; if (i.ns && !i.lv) sec = null; if (!i.lv) par = i.text;
     ctxs.push(Object.assign({ tid: t.id, tn: t.name, sec: sec ? sec.text : '', par: i.lv ? par : '' }, sec && SECC[sec.sc] ? { sc: sec.sc } : {})); }); }
-  if (t.items.some(i => i.k === 't' && i.rp)) blocks.unshift({ id: uid(), type: 'text', text: '📋 ' + t.name, fb: true, fz: 22, fc: 'blue', tph: t.id });
+  blocks.unshift({ id: uid(), type: 'text', text: '📋 ' + t.name, fb: true, fz: 22, fc: 'blue', tph: t.id });
   { let ti = 0; const tItems = t.items.filter(i => i.k !== 's' && i.k !== 'x');
     blocks.forEach(b => { if (b.type !== 'task') return; const cx = ctxs[ti], i = tItems[ti++]; if (!i) return;
       const tm = i.rt || t.dt || '', ra = i.ra || t.da || 'n';
@@ -3862,16 +3941,21 @@ function applyTemplate(tid, date) {
       if (i.rp) { const r = { id: uid(), created: Date.now(), updated: Date.now(), skip: [], start: d0, since: d0 >= today ? d0 : today, gen: d0 >= today ? d0 : addDays(today, -1),
           type: i.rp.type, every: i.rp.every || 1, days: i.rp.type === 'weekly' ? [parseISO(d0).getDay()] : [], end: '', active: true, text: b.text, who: b.who || '', rtime: tm, ra: ra === 'a' ? 'a' : '', rtime2: tm2, ra2: tm2 && ra2 === 'a' ? 'a' : '', ctx: cx };
         rules.set(r.id, r); b.rid = r.id; b.occ = d0; newRules.push([r, b.id]); nRep++; } }); }
-  /* the template ends with a section: put a dashed end line after it, so what is written next does not go into that section */
-  { const ls = t.items.map(i => i.k).lastIndexOf('s');
-    if (ls >= 0 && !t.items.slice(ls + 1).some(i => i.k === 't' && i.ns && !i.lv)) blocks.push({ id: uid(), type: 'text', text: '', se: 1 }); }
-  cur.blocks.splice(insertAt(), 0, ...blocks); fixLevels();
+  /* the template is a card (📋 name … its end); each section inside it is a card of its own */
+  { const out = []; let open = false;
+    blocks.forEach(b => { if (b.type === 'section') { if (open) out.push({ id: uid(), type: 'text', text: '', se: 1 }); open = true; }
+      else if (b.type === 'task' && b.ns && !b.lv) { delete b.ns; if (open) { out.push({ id: uid(), type: 'text', text: '', se: 1 }); open = false; } }
+      out.push(b); });
+    if (open) out.push({ id: uid(), type: 'text', text: '', se: 1 });
+    out.push({ id: uid(), type: 'text', text: '', se: 1, te: 1, tn: t.name });
+    blocks.length = 0; blocks.push(...out); }
+  cur.blocks.splice(outsideCard(cur.blocks, insertAt()), 0, ...blocks); fixLevels();
   ensureTrailing(); renderBlocks(true); commit();
   blocks.forEach(b => { if (b.type === 'section' && (b.dt || b.dt2)) nRem += secDefApply(b.id); });
   if (newRules.length) { saveRules(); newRules.forEach(([r, id]) => purgeFuture(r, id)); catchUp(); }
   if (nRem) syncNativeRem(true);
   const first = elMap.get(blocks[0].id); if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  const n = blocks.filter(b => b.type === 'task').length, nx = blocks.filter(b => b.type === 'text').length;
+  const n = blocks.filter(b => b.type === 'task').length, nx = blocks.filter(b => b.type === 'text' && !b.se && !b.tph).length;
   toast(`Added "${t.name}": ${n} checkbox task${n === 1 ? '' : 's'}${nx ? ` and ${nx} text line${nx === 1 ? '' : 's'}` : ''} on ${dayShort(cur.date)}${nRem ? ` · ${nRem} reminder${nRem === 1 ? '' : 's'}` : ''}${nRep ? ` · ${nRep} repeating` : ''}`);
 }
 function openTemplateEditor(id, prefill, pname, onSaved) {
@@ -6137,7 +6221,6 @@ async function start(){
     if(booted&&booted!==u.uid){ location.reload(); return; }
     if(booted) return;
     booted=u.uid; OWH.uid=u.uid; OWH.name=u.name; OWH.email=u.email||''; $('owhGate').hidden=true;
-    try{ if(String(u.email||'').toLowerCase()===OWNER_EMAIL && localStorage.getItem('owh-diary-beta')!=='0'){ localStorage.setItem('owh-diary-beta','1'); location.replace('diary-app-beta.html'+location.search+location.hash); return; } }catch(_){}
     if(A.mode==='firebase') OWH.cloud=Cloud(A.db,u.uid); else badge('off','Test mode: this device only');
     window.OWH_BOOT(u.uid);
     if(A.mode==='firebase') Admin(A.db,u);

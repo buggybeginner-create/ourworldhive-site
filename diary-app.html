@@ -97,8 +97,8 @@ body.pen #sheet{box-shadow:0 0 0 3px var(--accent),var(--shadow)}
 .chk .tick{fill:none;stroke:var(--accent-ink);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .3s .06s}
 .task.done .chk .box{fill:var(--accent);stroke:var(--accent)}
 .task.done .chk .tick{stroke-dashoffset:0}
-.task .tt{text-decoration-line:line-through;text-decoration-color:transparent;text-decoration-thickness:2px;transition:color .3s,text-decoration-color .3s}
-.task.done .tt{color:var(--muted);text-decoration-color:currentColor}
+.task .tt{text-decoration-line:none;text-decoration-thickness:2px;transition:color .3s}
+.task.done .tt{color:var(--muted);text-decoration-line:line-through;text-decoration-color:currentColor}
 .acts{flex:none;display:flex;margin:-3px -8px -3px 0;opacity:.55;transition:opacity .2s}
 .task:hover .acts,.task:focus-within .acts{opacity:1}
 .ic{width:40px;height:40px;border:0;border-radius:12px;background:transparent;font-size:17px;color:var(--muted);display:grid;place-items:center;padding:0}
@@ -801,6 +801,9 @@ body{background:var(--desk)}
 .secblk .scnt{flex:none;font:600 12px var(--sans);color:var(--muted);white-space:nowrap}
 .secblk .scolb{font-size:15px}
 .task.nsec{border-top:2px dashed var(--muted);margin-top:14px;padding-top:8px}
+.textblk.secend textarea,.textblk.secend .cvt,.textblk.secend .tshb{display:none}
+.secendl{display:none}.textblk.secend .secendl{display:flex;align-items:center;gap:8px;margin:10px 0 12px;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.secendl::before,.secendl::after{content:'';flex:1;border-top:2px dashed var(--muted);opacity:.7}.secendl .ic{font-size:13px;opacity:.7}
 .task.sub .topts [data-act="nosec"]{display:none}
 .scp .sdal{flex-basis:100%;display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--line);font:600 12px var(--sans);color:var(--ink)}
 .scp .sdr{display:flex;gap:6px;flex-wrap:wrap}.scp .sdr input,.scp .sdr select{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 13px var(--sans);padding:0 8px;flex:1 1 90px;min-width:0}
@@ -1035,7 +1038,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-17.1';
+const APP_VER = '2026-12-17.2';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1133,8 +1136,11 @@ function fmtFields(b, o) {
   if (SECC[b.sc]) o.sc = b.sc; if (b.col === true && b.type === 'section') o.col = true;
   if (typeof b.tph === 'string' && b.tph && b.type === 'text') o.tph = b.tph.slice(0, 40);
   if (b.tpp && b.type === 'text') o.tpp = 1;
+  if (b.se && b.type === 'text') o.se = 1;   // section end line
+  if (b.type === 'section' && typeof b.tpl === 'string' && b.tpl) o.tpl = b.tpl.slice(0, 40);   // section saved as this template: keeps it up to date
   if (b.type === 'section' && Number(b.sp) >= 5 && Number(b.sp) <= 100) o.sp = Math.round(Number(b.sp));
   if (b.type === 'section' && /^\d{2}:\d{2}$/.test(b.dt || '')) { o.dt = b.dt; if (b.da === 'a') o.da = 'a'; }
+  if (b.type === 'section' && /^\d{2}:\d{2}$/.test(b.dt2 || '')) { o.dt2 = b.dt2; if (b.da2 === 'a') o.da2 = 'a'; }
   if (Array.isArray(b.hm)) { const L = String(b.text || '').length, hm = b.hm.filter(m => Array.isArray(m) && HLC[m[2]] && m[0] >= 0 && m[1] > m[0] && m[0] < L).slice(0, 60).map(m => [m[0] | 0, Math.min(L, m[1] | 0), m[2]]).filter(m => m[1] > m[0]); if (hm.length) o.hm = hm; }
   return o;
 }
@@ -1164,7 +1170,7 @@ function sanitizePage(p) {
       const lvn = parseInt(b.lv, 10); if (lvn > 0) o.lv = Math.min(2, lvn);
       if (b.ns === true && !o.lv) o.ns = true;
       if (b.fold === true) o.fold = true;
-      if (b.rdef === true) o.rdef = true;
+      if (b.rdef === true) o.rdef = true; if (b.rdef2 === true) o.rdef2 = true;
       if (typeof b.dep === 'string' && b.dep) o.dep = b.dep.slice(0, 40);
       { const pcn = Math.round(Number(b.pc)); if (pcn > 0 && pcn < 100 && !o.done) o.pc = pcn; }
       blocks.push(fmtFields(b, o));
@@ -1274,7 +1280,9 @@ function addOcc(p, r, d) {
 }
 /* repeats made before the template / section / main task was remembered: find it from the page the repeat
    started on, then move today's and later copies (not done) under that heading, section and main task */
-function secAt(a, i) { for (let k = i - 1; k >= 0; k--) { const x = a[k]; if (x.type === 'section') return x; if (x.type === 'task' && x.ns && !x.lv) return null; } return null; }
+/* the section above ends at: a main task marked Out Of Section, or an "End of section" line */
+function isSecEnd(x) { return !!x && ((x.type === 'task' && x.ns && !x.lv) || (x.type === 'text' && x.se)); }
+function secAt(a, i) { for (let k = i - 1; k >= 0; k--) { const x = a[k]; if (x.type === 'section') return x; if (isSecEnd(x)) return null; } return null; }
 /* undo the copy made on the day a template was added (14 Dec 2026 version): repeats moved under a "📌 main task" line although
    the real main task is on the same page in a section of the same name -> put them back as its sub-tasks, drop the empty copy */
 function ctxRepair(p) {
@@ -1329,7 +1337,7 @@ function ctxBackfill() {
     let src = null; pages.forEach(p => { const b = p.blocks.find(x => x.rid === r.id); if (b && (!src || p.date < src.p.date)) src = { p, b }; });
     if (!src) return;
     const { p, b } = src, i = p.blocks.indexOf(b); let sec = null, head = null;
-    for (let k = i - 1; k >= 0; k--) { const x = p.blocks[k]; if (x.type === 'task' && x.ns && !x.lv && !sec) sec = false; if (sec === null && x.type === 'section') sec = x; if (x.type === 'text' && (x.tph || /^📋 /.test(x.text))) { head = x; break; } }
+    for (let k = i - 1; k >= 0; k--) { const x = p.blocks[k]; if (isSecEnd(x) && !sec) sec = false; if (sec === null && x.type === 'section') sec = x; if (x.type === 'text' && (x.tph || /^📋 /.test(x.text))) { head = x; break; } }
     const par = b.lv ? subMaps(p.blocks).parentOf.get(b.id) : null;
     let t = head ? (templates.find(x => x.id === head.tph) || templates.find(x => '📋 ' + x.name === head.text.trim())) : null;
     if (!t) t = templates.find(x => x.items.some(it => it.k === 't' && it.text.trim() === r.text.trim()));
@@ -1365,7 +1373,7 @@ function ctxPlace(a, c, t) {
   if (c.sec) {
     let si = -1; for (let k = Math.max(h + 1, 0); k < hEnd; k++) if (a[k].type === 'section' && a[k].text.trim() === c.sec) { si = k; break; }
     if (si < 0) { si = hEnd; a.splice(si, 0, Object.assign({ id: uid(), type: 'section', text: c.sec }, c.sc ? { sc: c.sc } : {})); hEnd++; }
-    s0 = si; sEnd = si + 1; while (sEnd < hEnd && a[sEnd].type !== 'section') sEnd++;
+    s0 = si; sEnd = si + 1; while (sEnd < hEnd && a[sEnd].type !== 'section' && !isSecEnd(a[sEnd])) sEnd++;
   }
   if (c.par) {
     let pi = -1; for (let k = s0 + 1; k < sEnd; k++) { const x = a[k]; if (((x.type === 'task' && !x.lv) || (x.type === 'text' && x.tpp)) && x.text.replace(/^📌 /, '').trim() === c.par) { pi = k; break; } }
@@ -1612,6 +1620,7 @@ function commit() {
   if (hist.stack.length > 80) hist.stack.shift();
   hist.idx = hist.stack.length - 1;
   touch(); updateUndoUI();
+  if (cur.blocks.some(b => b.type === 'section' && b.tpl)) { clearTimeout(secTplT); secTplT = setTimeout(secTplSync, 1500); }
   return true;
 }
 function begin() { clearTimeout(ct); ct = 0; commit(); }   // flush any pending typing into history
@@ -1642,7 +1651,7 @@ const elMap = new Map();
 
 function ensureTrailing() {
   const last = cur.blocks[cur.blocks.length - 1];
-  if (!last || last.type !== 'text') cur.blocks.push({ id: uid(), type: 'text', text: '' });
+  if (!last || last.type !== 'text' || last.se) cur.blocks.push({ id: uid(), type: 'text', text: '' });
 }
 function autosize(ta) {
   ta.style.height = '0px';
@@ -1660,6 +1669,7 @@ function subMaps(blocks) {
   blocks.forEach(b => {
     if (b.type === 'section') { stack = []; head = ''; return; }
     /* repeats from a template whose main task is not on the page sit under a "📌 main task" line: they belong to it */
+    if (b.type === 'text' && b.se) { stack = []; head = ''; return; }
     if (b.type === 'text') { if (b.tpp) head = b.text.replace(/^📌 /, '').trim(); else if (b.text.trim()) head = ''; return; }
     if (b.type !== 'task') return;
     const lv = b.lv || 0;
@@ -1689,7 +1699,7 @@ function kidIds(id) {
   const lv = cur.blocks[i].lv || 0, out = [];
   for (let j = i + 1; j < cur.blocks.length; j++) {
     const x = cur.blocks[j];
-    if (x.type === 'section') break;
+    if (x.type === 'section' || (x.type === 'text' && x.se)) break;
     if (x.type !== 'task') continue;
     if ((x.lv || 0) > lv) out.push(x.id); else break;
   }
@@ -1698,7 +1708,7 @@ function kidIds(id) {
 function fixLevels() {
   let prev = -1;
   cur.blocks.forEach(b => {
-    if (b.type === 'section') { prev = -1; return; }
+    if (b.type === 'section' || (b.type === 'text' && b.se)) { prev = -1; return; }
     if (b.type !== 'task') return;
     let lv = Math.min(b.lv || 0, prev + 1, 2); if (lv < 0) lv = 0;
     if (lv) b.lv = lv; else delete b.lv;
@@ -1755,7 +1765,11 @@ function syncBlockEl(el, b) {
   const ta = el.querySelector('textarea');
   if (ta.value !== b.text) ta.value = b.text;
   applyFmt(el, b);
-  if (b.type === 'text') { el.classList.toggle('has', !!(b.text || '').trim()); const sh = el.querySelector('.tshb'); if (sh) sh.hidden = !b.tph; el.classList.toggle('tphb', !!b.tph); }
+  if (b.type === 'text') { el.classList.toggle('secend', !!b.se);
+    if (b.se) { let l = el.querySelector('.secendl'); if (!l) { l = document.createElement('div'); l.className = 'secendl'; el.appendChild(l); }
+      const sb = (() => { let s0 = null; for (const x of cur.blocks) { if (x.id === b.id) return s0; if (x.type === 'section') s0 = x; else if (isSecEnd(x)) s0 = null; } return null; })();
+      l.innerHTML = `<span>End Of ${esc(sb ? sb.text.trim().slice(0, 40) || 'Section' : 'Section')}</span><button class="ic" type="button" data-act="del" aria-label="Remove section end line" title="Remove line">✕</button>`; }
+    el.classList.toggle('has', !!(b.text || '').trim()); const sh = el.querySelector('.tshb'); if (sh) sh.hidden = !b.tph; el.classList.toggle('tphb', !!b.tph); }
   if (b.type === 'section') { if (SECC[b.sc]) el.style.setProperty('--sa', SECC[b.sc]); else el.style.removeProperty('--sa'); el.classList.toggle('col', !!b.col);
     if (b.sp) el.style.setProperty('--sp', b.sp + '%'); else el.style.removeProperty('--sp'); el.classList.toggle('solid', (b.sp || 0) >= 55); }
   if (b.type !== 'task') return;
@@ -1812,7 +1826,7 @@ function renderBlocks(animate = true) {
   if (doAnim) elMap.forEach((el, id) => before.set(id, el.getBoundingClientRect().top));
 
   secOf = new Map(); let curSec = '';
-  cur.blocks.forEach(b => { if (b.type === 'section') curSec = b.text.trim(); else if (b.type === 'task') { if (b.ns && !b.lv) curSec = ''; secOf.set(b.id, curSec); } });
+  cur.blocks.forEach(b => { if (b.type === 'section') curSec = b.text.trim(); else if (isSecEnd(b)) curSec = ''; if (b.type === 'task') secOf.set(b.id, curSec); });
   setSubMaps(subMaps(cur.blocks));
   /* a finished sub-task stays where it is written; a task goes down to Completed only when it and the task(s) it belongs to are done.
      Never moved: a task under a "📌 main task" line, and a sub-task whose main task is not found (it would lose whose sub-task it is) */
@@ -2021,7 +2035,7 @@ function kidsIn(arr, id) {
 }
 function fixLv(arr) {
   let prev = -1;
-  arr.forEach(b => { if (b.type === 'section') { prev = -1; return; } if (b.type !== 'task') return; let lv = Math.min(b.lv || 0, prev + 1, 2); if (lv < 0) lv = 0; if (lv) b.lv = lv; else delete b.lv; prev = lv; });
+  arr.forEach(b => { if (b.type === 'section' || (b.type === 'text' && b.se)) { prev = -1; return; } if (b.type !== 'task') return; let lv = Math.min(b.lv || 0, prev + 1, 2); if (lv < 0) lv = 0; if (lv) b.lv = lv; else delete b.lv; prev = lv; });
 }
 /* "＋ Sub-task": a NEW empty sub-task right below this task (below its existing sub-tasks) */
 function addSubTask(id) {
@@ -2846,7 +2860,7 @@ els.sheet.addEventListener('input', e => {
   if (b.hm) hlShift(b, b.text, ta.value);
   b.text = ta.value; autosize(ta); if (b.type === 'text') row.classList.toggle('has', !!b.text.trim()); onEdit();
   if (b.hm) hlPaint(row, b);
-  if (b.type === 'task') { simLater(b.id); if (!b.rem && !b.rdef) { clearTimeout(secDefT); secDefT = setTimeout(() => { if (secDefRem(b)) { commit(); syncNativeRem(true); } }, 900); } }
+  if (b.type === 'task') { simLater(b.id); if ((!b.rem && !b.rdef) || (!b.rem2 && !b.rdef2)) { clearTimeout(secDefT); secDefT = setTimeout(() => { if (secDefRem(b)) { commit(); syncNativeRem(true); } }, 900); } }
 });
 els.sheet.addEventListener('keydown', e => {
   const ta = e.target;
@@ -3326,7 +3340,7 @@ function secApply() {
   cur.blocks.forEach(b => {
     const el = elMap.get(b.id);
     if (b.type === 'section') { flush(); sec = b; n = 0; if (el) el.classList.toggle('col', !!b.col); return; }
-    if (b.type === 'task' && b.ns && !b.lv) { flush(); sec = null; }
+    if (isSecEnd(b)) { flush(); sec = null; }
     if (!el) return;
     let fh = false; if (b.type === 'task') { let p = parentOf.get(b.id); while (p) { if (p.fold) { fh = true; break; } p = parentOf.get(p.id); } }
     const hide = (!!(sec && sec.col) || fh) && b.id !== lastId && el.parentNode === els.blocks;
@@ -3339,10 +3353,17 @@ function secToggle(id) {
   begin(); if (b.col) delete b.col; else b.col = true; commit(); secApply();
   const el = elMap.get(id); if (el) el.querySelector('.stg').setAttribute('aria-expanded', String(!b.col));
 }
+/* diary blocks -> template items; an "End of section" line becomes "Outside Section" on the next main task */
+function blocksToItems(list) {
+  const out = []; let endNext = false;
+  list.forEach(b => { if (b.type === 'text' && b.se) { endNext = true; return; } if (!(b.text || '').trim()) return;
+    const o = blkToItem(b); if (b.type === 'section') endNext = false; else if (endNext && o.k === 't' && !o.lv) { o.ns = 1; endNext = false; } out.push(o); });
+  return out;
+}
 /* one diary block -> one template item (keeps alarm time, alert, repeat, section colour) */
 function blkToItem(b) {
   const o = { k: b.type === 'section' ? 's' : b.type === 'text' ? 'x' : 't', text: b.text.trim(), who: b.type === 'task' ? (b.who || '') : '', lv: b.type === 'task' ? (b.lv || 0) : 0 };
-  if (b.type === 'section') { if (b.sc) o.sc = b.sc; if (b.sp) o.sp = b.sp; }
+  if (b.type === 'section') { if (b.sc) o.sc = b.sc; if (b.sp) o.sp = b.sp; if (b.dt) { o.dt = b.dt; if (b.da === 'a') o.da = 'a'; } if (b.dt2) { o.dt2 = b.dt2; if (b.da2 === 'a') o.da2 = 'a'; } }
   if (b.type === 'task') { if (b.rem) { const d = new Date(b.rem); o.rt = pad(d.getHours()) + ':' + pad(d.getMinutes()); if (b.ra === 'a') o.ra = 'a'; }
     if (b.rem2) { const d2 = new Date(b.rem2); o.rt2 = pad(d2.getHours()) + ':' + pad(d2.getMinutes()); o.ra2 = b.ra2 === 'a' ? 'a' : 'n'; }
     const r = b.rid && rules.get(b.rid); if (r && r.active) o.rp = { type: r.type, every: r.every }; if (b.ns && !b.lv) o.ns = 1; }
@@ -3352,16 +3373,17 @@ function blkToItem(b) {
 function secSaveTpl(id) {
   const i = cur.blocks.findIndex(b => b.id === id); if (i < 0) return;
   const out = [cur.blocks[i]];
-  for (let j = i + 1; j < cur.blocks.length && cur.blocks[j].type !== 'section' && !(cur.blocks[j].type === 'task' && cur.blocks[j].ns && !cur.blocks[j].lv); j++) out.push(cur.blocks[j]);
-  const items = out.filter(b => (b.text || '').trim()).map(blkToItem);
+  for (let j = i + 1; j < cur.blocks.length && cur.blocks[j].type !== 'section' && !(isSecEnd(cur.blocks[j])); j++) out.push(cur.blocks[j]);
+  const sb = cur.blocks[i], items = blocksToItems(out);
+  if (sb.tpl && templates.some(t => t.id === sb.tpl)) { secTplSync(true); openTemplateEditor(sb.tpl); return; }   // already saved: it keeps itself up to date
   if (items.length < 2) { toast('Add tasks or text under this section first.'); return; }
-  openTemplateEditor(null, items, cur.blocks[i].text.trim());
+  openTemplateEditor(null, items, sb.text.trim(), t => { const x = getBlock(id); if (x) { begin(); x.tpl = t.id; commit(); } });
 }
 /* a main task marked ns ends the section above it: it and the lines below it (up to the next section) are outside that section */
 function secOut(id) {
   const b = getBlock(id); if (!b || b.type !== 'task' || b.lv) return;
   const i = cur.blocks.indexOf(b); let sec = null;
-  for (let j = i - 1; j >= 0; j--) { const x = cur.blocks[j]; if (x.type === 'section') { sec = x; break; } if (x.type === 'task' && x.ns && !x.lv) break; }
+  for (let j = i - 1; j >= 0; j--) { const x = cur.blocks[j]; if (x.type === 'section') { sec = x; break; } if (isSecEnd(x)) break; }
   if (!b.ns && !sec) { toast('This task is not under a section.'); return; }
   begin(); if (b.ns) delete b.ns; else b.ns = true; commit(); renderBlocks(false);
   toast(b.ns ? `Moved out of "${(sec.text || 'section').trim().slice(0, 30)}". Tasks below it are outside too.` : 'Back in the section above.');
@@ -3381,19 +3403,54 @@ function tplShare(id) {
 }
 /* the section a task is under (null if none or after an Out Of Section task) */
 function secBlockOf(id) {
-  let sb = null; for (const x of cur.blocks) { if (x.id === id) return sb; if (x.type === 'section') sb = x; else if (x.type === 'task' && x.ns && !x.lv) sb = null; } return null;
+  let sb = null; for (const x of cur.blocks) { if (x.id === id) return sb; if (x.type === 'section') sb = x; else if (isSecEnd(x)) sb = null; } return null;
 }
 /* section default alarm: give a task the section's time once (rdef), if it has no reminder yet and the time is still ahead */
 function secDefRem(b, sb) {
-  if (!b || b.type !== 'task' || b.done || b.rem || b.rdef || !(b.text || '').trim()) return false;
-  sb = sb || secBlockOf(b.id); if (!sb || !sb.dt) return false;
-  const at = remMs(cur.date, sb.dt); if (!(at > Date.now())) return false;
-  b.rem = at; if (sb.da === 'a') b.ra = 'a'; else delete b.ra; b.rdef = true; const el = elMap.get(b.id); if (el) syncBlockEl(el, b);
-  return true;
+  if (!b || b.type !== 'task' || b.done || !(b.text || '').trim()) return false;
+  sb = sb || secBlockOf(b.id); if (!sb || !(sb.dt || sb.dt2)) return false; let ch = false;
+  if (sb.dt && !b.rem && !b.rdef) { const at = remMs(cur.date, sb.dt); if (at > Date.now()) { b.rem = at; if (sb.da === 'a') b.ra = 'a'; else delete b.ra; b.rdef = true; ch = true; } }
+  /* 🏁 second alarm: closing the job / writing its status */
+  if (sb.dt2 && !b.rem2 && !b.rdef2) { const at2 = remMs(cur.date, sb.dt2); if (at2 > Date.now()) { b.rem2 = at2; if (sb.da2 === 'a') b.ra2 = 'a'; else delete b.ra2; b.rdef2 = true; ch = true; } }
+  if (ch) { const el = elMap.get(b.id); if (el) syncBlockEl(el, b); }
+  return ch;
+}
+/* a dashed "End of <section>" line below the section's tasks: anything written below it is outside the section */
+/* a section saved as a template (Save Section As Template) keeps that template up to date: what is written, removed or
+   moved in the section goes into the template by itself. Alarm and repeat settings of tasks already in the template stay. */
+let secTplT = null;
+function secTplSync(now) {
+  clearTimeout(secTplT); secTplT = null;
+  if (!cur) return; const a = cur.blocks; let n = 0;
+  a.forEach((sb, i) => {
+    if (sb.type !== 'section' || !sb.tpl) return; const t = templates.find(x => x.id === sb.tpl); if (!t) return;
+    const seg = [sb]; for (let j = i + 1; j < a.length && a[j].type !== 'section' && !isSecEnd(a[j]); j++) seg.push(a[j]);
+    const fresh = blocksToItems(seg); if (fresh.length < 1) return;
+    const used = new Set();
+    const merged = fresh.map(o => { if (o.k !== 't') return o;
+      const k = t.items.findIndex((x, q) => !used.has(q) && x.k === 't' && x.text.trim() === o.text); if (k < 0) return o; used.add(k);
+      const old = t.items[k], m = Object.assign({}, o); ['rt', 'ra', 'rt2', 'ra2', 'rp'].forEach(f => { if (old[f]) m[f] = old[f]; else delete m[f]; }); return m; });
+    const clean = sanitizeTemplates([{ id: t.id, name: t.name, items: merged }])[0].items;
+    if (JSON.stringify(clean) === JSON.stringify(t.items)) return;
+    t.items = clean; t.updated = Date.now(); n++;
+  });
+  if (n) { saveTemplates(); try { renderTemplates(); } catch (_) {} if (!now) toast('📋 Template updated from this section'); }
+}
+function secEndAdd(id) {
+  const a = cur.blocks, i = a.findIndex(x => x.id === id); if (i < 0) return;
+  let j = i + 1; while (j < a.length && a[j].type !== 'section' && !isSecEnd(a[j])) j++;
+  if (j < a.length && a[j].type === 'text' && a[j].se) { toast('This section already has an end line.'); return; }
+  while (j - 1 > i && a[j - 1].type === 'text' && !a[j - 1].text.trim() && !a[j - 1].se) j--;   // above the empty lines at the bottom
+  begin();
+  const line = { id: uid(), type: 'text', text: '', se: 1 }, next = { id: uid(), type: 'task', text: '', done: false, at: Date.now() };
+  a.splice(j, 0, line, next);
+  ensureTrailing(); commit(); renderBlocks(false);
+  const el = elMap.get(next.id); if (el) { const ta = el.querySelector('textarea'); if (ta) ta.focus(); }
+  toast(`End line added. Tasks below it are outside "${(a[i].text || 'section').trim().slice(0, 30)}".`);
 }
 function secDefApply(id) {
-  const i = cur.blocks.findIndex(x => x.id === id), sb = cur.blocks[i]; if (i < 0 || !sb.dt) return 0; let n = 0; begin();
-  for (let j = i + 1; j < cur.blocks.length; j++) { const x = cur.blocks[j]; if (x.type === 'section' || (x.type === 'task' && x.ns && !x.lv)) break; if (secDefRem(x, sb)) n++; }
+  const i = cur.blocks.findIndex(x => x.id === id), sb = cur.blocks[i]; if (i < 0 || !(sb.dt || sb.dt2)) return 0; let n = 0; begin();
+  for (let j = i + 1; j < cur.blocks.length; j++) { const x = cur.blocks[j]; if (x.type === 'section' || (isSecEnd(x))) break; if (secDefRem(x, sb)) n++; }
   commit(); if (n) syncNativeRem(true); return n;
 }
 let secDefT = null;
@@ -3402,16 +3459,23 @@ function secColour(id) {
   const old = el.querySelector('.scp'); document.querySelectorAll('.scp').forEach(x => x.remove()); if (old) return;
   const p = document.createElement('div'); p.className = 'scp'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Section colour');
   p.innerHTML = Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
-    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div><button type="button" class="ssv" data-sst="1">💾 Save Section As Template</button>`;
+    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div>`
+    + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" aria-label="Alert type"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div></div>`
+    + `<button type="button" class="ssv" data-sst="1">${b.tpl && templates.some(t => t.id === b.tpl) ? '💾 Saved As Template · Updates By Itself' : '💾 Save Section As Template'}</button><button type="button" class="ssv" data-send="1">⤓ End Section Here (Line Below Its Tasks)</button>`;
   const setSp = (v, save) => { v = clamp(Math.round(v), 5, 100); if (save) begin(); if (v === 13) delete b.sp; else b.sp = v; if (save) commit(); syncBlockEl(el, b);
     const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; p.querySelectorAll('[data-spp]').forEach(x => x.classList.toggle('on', +x.dataset.spp === v)); const rg = p.querySelector('input[type=range]'); if (rg && +rg.value !== v) rg.value = v; };
   p.addEventListener('input', e => { if (e.target.type !== 'range') return; const v = +e.target.value; el.style.setProperty('--sp', v + '%'); el.classList.toggle('solid', v >= 55); const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; });
   p.addEventListener('change', e => { if (e.target.type === 'range') setSp(+e.target.value, true);
+    if (e.target.classList.contains('sdt2') || e.target.classList.contains('sda2')) { const tm = p.querySelector('.sdt2').value, al = p.querySelector('.sda2').value;
+      if (!/^\d{2}:\d{2}$/.test(tm)) return; begin(); b.dt2 = tm; if (al === 'a') b.da2 = 'a'; else delete b.da2; commit(); const n = secDefApply(id, true);
+      toast(`🏁 Default closing / status ${al === 'a' ? 'alarm' : 'reminder'} ${fmt12(tm)} for "${(b.text || 'section').trim().slice(0, 24)}"` + (n ? ` · set on ${n} task${n === 1 ? '' : 's'}` : (remMs(cur.date, tm) <= Date.now() ? ' · that time has passed on this page' : ''))); return; }
     if (e.target.classList.contains('sdt') || e.target.classList.contains('sda')) { const tm = p.querySelector('.sdt').value, al = p.querySelector('.sda').value;
       if (!/^\d{2}:\d{2}$/.test(tm)) return; begin(); b.dt = tm; if (al === 'a') b.da = 'a'; else delete b.da; commit(); const n = secDefApply(id, true);
       toast(`Default ${al === 'a' ? 'alarm' : 'reminder'} ${fmt12(tm)} for "${(b.text || 'section').trim().slice(0, 24)}"` + (n ? ` · set on ${n} task${n === 1 ? '' : 's'}` : (remMs(cur.date, tm) <= Date.now() ? ' · that time has passed on this page' : ''))); } });
   p.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-sst]')) { p.remove(); secSaveTpl(id); return; }
     if (e.target.closest('[data-sdx]')) { begin(); delete b.dt; delete b.da; commit(); p.remove(); toast('Default alarm removed. Reminders already set stay.'); return; }
+    if (e.target.closest('[data-sdx2]')) { begin(); delete b.dt2; delete b.da2; commit(); p.remove(); toast('🏁 Default closing alarm removed. Alarms already set stay.'); return; }
+    if (e.target.closest('[data-send]')) { p.remove(); secEndAdd(id); return; }
     if (e.target.closest('.sdal')) return; const sp = e.target.closest('[data-spp]'); if (sp) { setSp(+sp.dataset.spp, true); return; }
     const x = e.target.closest('[data-sc]'); if (!x) return; begin(); if (x.dataset.sc) b.sc = x.dataset.sc; else delete b.sc; commit(); syncBlockEl(el, b); p.remove(); });
   el.appendChild(p);
@@ -3587,7 +3651,7 @@ function renderDue() {
   if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
   let h = `<div class="dbh">📅 Due ${cur.date === todayISO() ? 'Today' : 'On This Day'} (${list.length})</div>`, lastSec = null, lastPar = null, lastP = null;
   list.forEach(({ p, b }) => {
-    let sb = null; for (const x of p.blocks) { if (x.id === b.id) break; if (x.type === 'section') sb = x; else if (x.type === 'task' && x.ns && !x.lv) sb = null; }
+    let sb = null; for (const x of p.blocks) { if (x.id === b.id) break; if (x.type === 'section') sb = x; else if (isSecEnd(x)) sb = null; }
     const par = b.lv ? subMapsCached(p).parentOf.get(b.id) : null;
     if (p !== lastP || sb !== lastSec) { lastP = p; lastSec = sb; lastPar = null;
       if (sb && sb.text.trim()) h += `<div class="dsec" style="--sa:${SECC[sb.sc] || 'var(--accent)'}">${esc(sb.text.trim())}</div>`; }
@@ -3707,7 +3771,8 @@ function tplOpt(i) {
   if (i.ns && !(parseInt(i.lv, 10) > 0)) o.ns = 1;
   return o;
 }
-function secOpt(i) { const o = {}; if (SECC[i.sc]) o.sc = i.sc; const v = parseInt(i.sp, 10); if (v >= 5 && v <= 100 && v !== 13) o.sp = v; return o; }
+function secOpt(i) { const o = {}; if (SECC[i.sc]) o.sc = i.sc; const v = parseInt(i.sp, 10); if (v >= 5 && v <= 100 && v !== 13) o.sp = v;
+  if (/^\d{2}:\d{2}$/.test(i.dt || '')) { o.dt = i.dt; if (i.da === 'a') o.da = 'a'; } if (/^\d{2}:\d{2}$/.test(i.dt2 || '')) { o.dt2 = i.dt2; if (i.da2 === 'a') o.da2 = 'a'; } return o; }
 const tplOptTxt = (i, t) => { const tm = i.rt || (t && t.dt) || '', ra = i.ra || (t && t.da) || 'n', a = [];
   if (tm) a.push((ra === 'a' ? '⏰ ' : '🔔 ') + fmt12(tm));
   { const t2 = i.rt2 || (t && t.dt2) || ''; if (t2) a.push('🏁 ' + fmt12(t2)); }
@@ -3797,19 +3862,23 @@ function applyTemplate(tid, date) {
       if (i.rp) { const r = { id: uid(), created: Date.now(), updated: Date.now(), skip: [], start: d0, since: d0 >= today ? d0 : today, gen: d0 >= today ? d0 : addDays(today, -1),
           type: i.rp.type, every: i.rp.every || 1, days: i.rp.type === 'weekly' ? [parseISO(d0).getDay()] : [], end: '', active: true, text: b.text, who: b.who || '', rtime: tm, ra: ra === 'a' ? 'a' : '', rtime2: tm2, ra2: tm2 && ra2 === 'a' ? 'a' : '', ctx: cx };
         rules.set(r.id, r); b.rid = r.id; b.occ = d0; newRules.push([r, b.id]); nRep++; } }); }
+  /* the template ends with a section: put a dashed end line after it, so what is written next does not go into that section */
+  { const ls = t.items.map(i => i.k).lastIndexOf('s');
+    if (ls >= 0 && !t.items.slice(ls + 1).some(i => i.k === 't' && i.ns && !i.lv)) blocks.push({ id: uid(), type: 'text', text: '', se: 1 }); }
   cur.blocks.splice(insertAt(), 0, ...blocks); fixLevels();
   ensureTrailing(); renderBlocks(true); commit();
+  blocks.forEach(b => { if (b.type === 'section' && (b.dt || b.dt2)) nRem += secDefApply(b.id); });
   if (newRules.length) { saveRules(); newRules.forEach(([r, id]) => purgeFuture(r, id)); catchUp(); }
   if (nRem) syncNativeRem(true);
   const first = elMap.get(blocks[0].id); if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
   const n = blocks.filter(b => b.type === 'task').length, nx = blocks.filter(b => b.type === 'text').length;
   toast(`Added "${t.name}": ${n} checkbox task${n === 1 ? '' : 's'}${nx ? ` and ${nx} text line${nx === 1 ? '' : 's'}` : ''} on ${dayShort(cur.date)}${nRem ? ` · ${nRem} reminder${nRem === 1 ? '' : 's'}` : ''}${nRep ? ` · ${nRep} repeating` : ''}`);
 }
-function openTemplateEditor(id, prefill, pname) {
-  const ex = id ? templates.find(t => t.id === id) : null;
+function openTemplateEditor(id, prefill, pname, onSaved) {
+  let ex = id ? templates.find(t => t.id === id) : null;
   let items = (ex ? ex.items : (prefill || [])).map(i => Object.assign({}, i));
   if (!items.length) items = [{ k: 't', text: '', who: '' }];
-  openModal(`<h2>${ex ? 'Edit template' : 'New template'}</h2>
+  openModal(`<h2>${ex ? 'Edit Template' : 'New Template'} <small id="tAuto" style="font:600 12px var(--sans);color:var(--muted)">${ex ? '· saves by itself' : ''}</small></h2>
     <div class="fld"><label class="dl" for="tName">Template name</label><input id="tName" class="qin" type="text" maxlength="80" placeholder="e.g. Morning round"></div>
     <div class="fld tdef"><span class="dl">Default Reminder For All Tasks (optional)</span>
       <div class="trow2"><input id="tDt" class="qin sm" type="time" aria-label="Default reminder time"><select id="tDa" class="qin sm" aria-label="Default alert type"><option value="n">🔔 Notification</option><option value="a">⏰ Alarm</option></select><button class="btn" type="button" id="tDtX">Clear</button></div>
@@ -3822,7 +3891,7 @@ function openTemplateEditor(id, prefill, pname) {
         <textarea id="tBulk" class="qin" rows="5" style="height:auto;padding:10px 14px;font:15px/1.5 var(--sans)" placeholder="# Section heading&#10;- Plain text line&#10;Main task @Ravi&#10;&gt; Sub-task"></textarea>
         <p class="hint"># makes a section heading, - makes a plain text line, anything else becomes a checkbox task. Start with &gt; for a sub-task (&gt;&gt; for a sub-sub-task). @Name at the end sets who is responsible.</p>
         <button class="btn" type="button" data-ta2="bulk">Add these lines</button></details></div>
-    <div class="btns">${ex ? '<button class="btn" type="button" data-te="del">Delete</button>' : ''}<button class="btn" type="button" data-te="x">Cancel</button><button class="btn primary" type="button" data-te="ok">Save template</button></div>`);
+    <div class="btns">${ex ? '<button class="btn" type="button" data-te="del">Delete</button>' : ''}<button class="btn" type="button" data-te="x">${ex ? 'Close' : 'Cancel'}</button><button class="btn primary" type="button" data-te="ok">${ex ? 'Done' : 'Save Template'}</button></div>`);
   const P = $('.panel', modal), rows = $('#tRows', P);
   $('#tName', P).value = ex ? ex.name : (pname || '');
   $('#tDt', P).value = ex && ex.dt ? ex.dt : ''; $('#tDa', P).value = ex && ex.da === 'a' ? 'a' : 'n';
@@ -3891,25 +3960,38 @@ function openTemplateEditor(id, prefill, pname) {
       }
       return;
     }
+    if (!saveTpl(false)) return;
+    closeModal();
+  });
+  /* an already saved template saves itself a moment after every change (and when the editor is closed) */
+  let autoT = null;
+  const autoSave = () => { if (!ex) return; clearTimeout(autoT); autoT = setTimeout(() => { autoT = null; if (saveTpl(true)) { const m = $('#tAuto', P); if (m) m.textContent = '· ✓ saved'; } }, 700); };
+  if (ex) { P.addEventListener('input', autoSave); P.addEventListener('change', autoSave);
+    P.addEventListener('click', e => { if (e.target.closest('[data-ir],[data-ta2]')) autoSave(); });
+    modalOnClose = () => { if (autoT) { clearTimeout(autoT); autoT = null; saveTpl(true); } }; }
+  function saveTpl(silent) {
     const name = $('#tName', P).value.trim() || 'Template';
     const clean = items.map(i => Object.assign({ k: i.k, text: String(i.text || '').trim(), who: i.k === 't' ? String(i.who || '').trim() : '' }, i.k === 't' && i.lv ? { lv: i.lv } : {}, i.k === 't' ? tplOpt(i) : {}, i.k === 's' ? secOpt(i) : {})).filter(i => i.text);
     const dt = /^\d{2}:\d{2}$/.test($('#tDt', P).value) ? $('#tDt', P).value : '', da = $('#tDa', P).value === 'a' ? 'a' : '';
     const dt2 = /^\d{2}:\d{2}$/.test($('#tDt2', P).value) ? $('#tDt2', P).value : '', da2 = $('#tDa2', P).value === 'n' ? 'n' : 'a';
     { let prev = -1; clean.forEach(i => { if (i.k === 's') { prev = -1; return; } if (i.k !== 't') return; const v = Math.max(0, Math.min(i.lv || 0, prev + 1, 2)); if (v) i.lv = v; else delete i.lv; prev = v; }); }
-    if (!clean.length) { toast('Add at least one line.'); return; }
+    if (!clean.length) { if (!silent) toast('Add at least one line.'); return false; }
+    const isNew = !ex;
     if (ex) { Object.assign(ex, { name, items: clean, updated: Date.now() }); if (dt) ex.dt = dt; else delete ex.dt; if (da && dt) ex.da = da; else delete ex.da; if (dt2) { ex.dt2 = dt2; ex.da2 = da2; } else { delete ex.dt2; delete ex.da2; } delete ex.auto; }
-    else templates.push(Object.assign({ id: uid(), name, items: clean, created: Date.now(), updated: Date.now() }, dt ? { dt } : {}, da && dt ? { da } : {}, dt2 ? { dt2, da2 } : {}));
-    saveTemplates(); closeModal(); renderTemplates();
-    const nUp = ex ? retimeTemplateRepeats(ex) : 0;
-    toast(`Template "${name}" saved` + (nUp ? ` · alarm times updated on ${nUp} repeating job${nUp > 1 ? 's' : ''}` : ''));
-  });
+    else { ex = Object.assign({ id: uid(), name, items: clean, created: Date.now(), updated: Date.now() }, dt ? { dt } : {}, da && dt ? { da } : {}, dt2 ? { dt2, da2 } : {}); templates.push(ex); }
+    saveTemplates(); renderTemplates();
+    const nUp = isNew ? 0 : retimeTemplateRepeats(ex);
+    if (isNew && onSaved) { try { onSaved(ex); } catch (_) {} }
+    if (!silent || nUp) toast(`Template "${name}" saved` + (nUp ? ` · alarm times updated on ${nUp} repeating job${nUp > 1 ? 's' : ''}` : '') + (isNew && onSaved ? ' · it updates by itself when you change this section' : ''));
+    return true;
+  }
   $('#tName', P).focus();
 }
 $('#bTpl').onclick = openTemplates;
 $('#tBack').onclick = closeTemplates;
 $('#tNew').onclick = () => openTemplateEditor(null);
 $('#tSave').onclick = () => {
-  const items = cur.blocks.filter(b => b.text.trim()).map(blkToItem);
+  const items = blocksToItems(cur.blocks);
   if (!items.length) { toast('This page has nothing to save yet. Add tasks or text first.'); return; }
   openTemplateEditor(null, items);
 };
@@ -4096,7 +4178,7 @@ const dtFull = ts => `${dayFull(isoOf(new Date(ts)))}, ${clock(ts)}`;
 
 function secOfPage(p, bid) {
   let sec = '';
-  for (const x of p.blocks) { if (x.type === 'section') sec = x.text.trim(); else { if (x.type === 'task' && x.ns && !x.lv) sec = ''; if (x.id === bid) return sec; } }
+  for (const x of p.blocks) { if (x.type === 'section') sec = x.text.trim(); else { if (isSecEnd(x)) sec = ''; if (x.id === bid) return sec; } }
   return '';
 }
 const smCache = new Map();

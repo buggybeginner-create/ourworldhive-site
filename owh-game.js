@@ -170,7 +170,8 @@ function openHelp(){
 function isKeyStr(id,k){var a=HP.keys.filter(function(x){return x.id===id})[0],o=jget(keyCfgKey(),{})[id];return o?o===k:a.def.some(function(d){return d.toLowerCase()===k})}
 /* short hint before a game starts (every time until "don't show again") */
 function hint(force){
-  if(!HP)return;if(!force&&jget('owh_hint_'+C.game,0))return;css();var o=$('#ogHint');if(o)o.remove();
+  if(!HP)return;if(!force&&jget('owh_hint_'+C.game,0))return;
+  try{if(!force&&matchMedia('(hover: none) and (pointer: coarse)').matches)return}catch(e){} /* phones/tablets have no keyboard: skip the key hint */css();var o=$('#ogHint');if(o)o.remove();
   o=document.createElement('div');o.id='ogHint';o.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:2900;width:min(94vw,520px);background:rgba(12,16,38,.96);border:1px solid #3a4580;border-radius:16px;padding:12px 14px;color:#eef1ff;font:14px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)';
   var top=HP.keys.slice(0,5).map(function(k){return'<b>'+esc(keyLabel(k.id))+'</b> '+esc(k.short||k.label)}).join(' &middot; ');
   o.innerHTML='<div style="margin-bottom:8px">\uD83C\uDFAE <b>Keyboard:</b> '+top+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="og-b pri" id="ogHc">All controls &amp; settings</button><button class="og-b" id="ogHg">Got it</button><label style="font-size:12px;color:#98a3cc"><input type="checkbox" id="ogHn"> Do not show again</label></div>';

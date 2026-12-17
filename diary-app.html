@@ -1035,7 +1035,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-16.2';
+const APP_VER = '2026-12-17.1';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1264,6 +1264,8 @@ function addOcc(p, r, d) {
   const t = { id: uid(), type: 'task', text: r.text, done: false, rid: r.id, occ: d, at: Date.now() };
   if (r.rtime) { t.rem = remMs(d, r.rtime); if (r.ra === 'a') t.ra = 'a'; }
   if (r.rtime2) { t.rem2 = remMs(d, r.rtime2); if (r.ra2 === 'a') t.ra2 = 'a'; }
+  /* Android app: the phone already rang this repeat's alarm in advance (see syncNativeRem), so don't ring it a second time late */
+  if (window.OwhNative && OwhNative.setReminders) { const ago = Date.now() - 60000; if (t.rem && t.rem < ago) t.remOk = true; if (t.rem2 && t.rem2 < ago) t.remOk2 = true; }
   if (r.who) t.who = r.who;
   if (r.ctx && ctxPlace(p.blocks, r.ctx, t)) return;
   const last = p.blocks[p.blocks.length - 1];
@@ -1397,6 +1399,29 @@ function catchUp() {
   if (changed) saveRules();
   if (pagesChanged) queueSave();
   return pagesChanged;
+}
+/* a template's alarm times changed: its repeating jobs (already added) take the new ⏰ start and 🏁 closing / status times,
+   on the rules and on today's and later copies that are not done yet. Nothing is deleted. */
+function retimeTemplateRepeats(t) {
+  const today = todayISO(), now = Date.now(); let n = 0, pagesChanged = false;
+  rules.forEach(r => {
+    if (!r.active || !r.ctx || r.ctx.tid !== t.id) return;
+    const i = t.items.find(x => x.k === 't' && x.text.trim() === String(r.text || '').trim()); if (!i) return;
+    const tm = i.rt || t.dt || '', ra = (i.ra || t.da || 'n') === 'a' ? 'a' : '', tm2 = i.rt2 || t.dt2 || '', ra2 = tm2 && (i.ra2 || t.da2 || 'a') === 'a' ? 'a' : '';
+    if (r.rtime === tm && r.ra === ra && (r.rtime2 || '') === tm2 && (r.ra2 || '') === ra2) return;
+    Object.assign(r, { rtime: tm, ra, rtime2: tm2, ra2, updated: now }); n++;
+    pages.forEach(p => { if (p.date < today) return; const pp = cur && cur.id === p.id ? cur : p; let ch = false;
+      pp.blocks.forEach(b => { if (b.type !== 'task' || b.rid !== r.id || b.done || b.occ !== p.date) return;
+        if (tm) { const at = remMs(p.date, tm); if (at > now && at !== b.rem) { b.rem = at; delete b.remOk; ch = true; } if (ra) b.ra = 'a'; else delete b.ra; }
+        else if (b.rem) { delete b.rem; delete b.remOk; delete b.ra; ch = true; }
+        if (tm2) { const at2 = remMs(p.date, tm2); if (at2 > now && at2 !== b.rem2) { b.rem2 = at2; delete b.remOk2; ch = true; } if (ra2) b.ra2 = 'a'; else delete b.ra2; }
+        else if (b.rem2) { delete b.rem2; delete b.remOk2; delete b.ra2; ch = true; } });
+      if (ch) { pp.updated = now; dirty.add(pp.id); pagesChanged = true; } });
+  });
+  if (n) saveRules();
+  if (pagesChanged) { queueSave(); if (cur) renderBlocks(true); }
+  if (n || pagesChanged) syncNativeRem(true);
+  return n;
 }
 function materializeFuture(p) {
   const today = todayISO();
@@ -2218,24 +2243,17 @@ function openRemind(pid, bid) {
   openSheet(sheetHead('⏰', '#fff0d9', 'Reminder', esc((b.text || 'Task').trim().slice(0, 60))) + `
     <div class="scard"><b>When</b>
       <input id="rmAt" class="qin" type="datetime-local" style="width:100%">
-      <div class="whochips" style="margin-top:8px">${q.map(([l, t]) => `<button class="chip nm" type="button" data-rq="${t}">${l}</button>`).join('')}<button class="chip nm" type="button" data-rq="0">✕ No Start Alarm</button></div></div>
+      <div class="whochips" style="margin-top:8px">${q.map(([l, t]) => `<button class="chip nm" type="button" data-rq="${t}">${l}</button>`).join('')}</div></div>
     <div class="scard"><b style="display:flex;align-items:center;justify-content:space-between">Alert type<button type="button" class="rmhelp" data-rh="1" aria-label="Help: alarm settings" title="Alarm not ringing or not full screen? Tap for steps">?</button></b><div id="rmHelp" hidden></div><div class="rtyp">
       <button type="button" data-rt="n"><i>🔔</i><b>Notification</b><small>${app ? 'Shows with your other notifications' : 'A message with a sound'}</small></button>
       <button type="button" data-rt="a"><i>⏰</i><b>Alarm</b><small>${app ? 'Full screen · rings until you slide to stop' : 'Rings until you stop it'}</small></button></div>
       <p class="hint" id="rmHint">${app ? 'Rings on this phone even when My Diary is closed.' : 'On the website it alerts while My Diary is open. For alerts when it is closed, use the My Diary Android app or 📅 Add to Calendar.'}</p>
       <div id="rmPerm"></div></div>
-    <div class="scard"><b>🏁 Closing / Status Alarm <small style="font-weight:400;opacity:.7">(optional)</small></b>
-      <p class="hint" style="margin:2px 0 6px">A second alarm on the same job, e.g. to close it or write its status.</p>
-      <input id="rmAt2" class="qin" type="datetime-local" style="width:100%">
-      <div class="whochips" style="margin-top:8px"><button class="chip nm" type="button" data-r2t="n">🔔 Notification</button><button class="chip nm" type="button" data-r2t="a">⏰ Alarm</button><button class="chip nm" type="button" data-r2t="x">✕ No 2nd Alarm</button></div></div>
+    ${b.rem2 ? `<p class="hint" style="margin:0 4px">🏁 Closing / status alarm ${esc(remTxt(b.rem2))} comes from the template. "Remove" clears both alarms.</p>` : ''}
     <div class="sbtns">${b.rem || b.rem2 ? '<button class="sbtn" type="button" data-rs="rm">Remove</button>' : '<button class="sbtn" type="button" data-rs="cal">📅 Calendar</button>'}<button class="sbtn pri" type="button" data-rs="ok">Save</button></div>`);
   const P = $('.panel', modal), inp = $('#rmAt', P);
-  inp.value = b.rem && b.rem > Date.now() ? toLocalInput(b.rem) : (b.rem2 ? '' : toLocalInput(at(9, 0, 1)));
-  const inp2 = $('#rmAt2', P); let typ2 = b.ra2 === 'a' ? 'a' : 'n';
-  if (b.rem2 && b.rem2 > Date.now()) inp2.value = toLocalInput(b.rem2);
-  const sync = () => { P.querySelectorAll('[data-rt]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.rt === typ)));
-    P.querySelectorAll('[data-r2t]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.r2t === (inp2.value ? typ2 : 'x')))); };
-  inp2.addEventListener('input', sync);
+  inp.value = toLocalInput(b.rem && b.rem > Date.now() ? b.rem : at(9, 0, 1));
+  const sync = () => P.querySelectorAll('[data-rt]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.rt === typ)));
   sync();
   if (app && OwhNative.alertStatus) { try { const st = JSON.parse(OwhNative.alertStatus()); let h = '';
     if (!st.notif) h += '<button class="sbtn" type="button" data-rp="notif" style="margin-top:8px">🔔 Allow notifications</button>';
@@ -2245,25 +2263,22 @@ function openRemind(pid, bid) {
     $('#rmPerm', P).innerHTML = h; } catch (_) {} }
   P.addEventListener('click', e => {
     let x;
-    if ((x = e.target.closest('[data-rq]'))) { inp.value = +x.dataset.rq ? toLocalInput(+x.dataset.rq) : ''; return; }
+    if ((x = e.target.closest('[data-rq]'))) { inp.value = toLocalInput(+x.dataset.rq); return; }
     if ((x = e.target.closest('[data-rt]'))) { typ = x.dataset.rt; sync(); return; }
-    if ((x = e.target.closest('[data-r2t]'))) { const v = x.dataset.r2t; if (v === 'x') inp2.value = ''; else { typ2 = v; if (!inp2.value) inp2.value = toLocalInput(Math.max(Date.now() + 3600000, (inp.value ? new Date(inp.value).getTime() : 0) + 3600000)); } sync(); return; }
     if ((x = e.target.closest('[data-rh]'))) { const h = $('#rmHelp', P); if (h.hidden) h.innerHTML = remHelpHTML(app); h.hidden = !h.hidden; x.classList.toggle('on', !h.hidden); return; }
     if ((x = e.target.closest('[data-rp]'))) { if (x.dataset.rp === 'notif') OwhNative.askNotify(); else if (x.dataset.rp === 'batt') OwhNative.openBattery(); else if (x.dataset.rp === 'full') OwhNative.openFullScreen(); else OwhNative.openExactSettings(); return; }
     if (!(x = e.target.closest('[data-rs]'))) return;
     const k = x.dataset.rs;
     if (k === 'cal') { const t = inp.value ? new Date(inp.value).getTime() : 0; shareICS(Object.assign({}, b, { rem: t || b.rem }), r.p); return; }
     if (k === 'rm') { closeModal(); withTask(pid, bid, tb => { delete tb.rem; delete tb.remOk; delete tb.ra; delete tb.rem2; delete tb.remOk2; delete tb.ra2; }); syncNativeRem(true); toast('Reminders removed'); return; }
-    const t = inp.value ? new Date(inp.value).getTime() : 0, t2 = inp2.value ? new Date(inp2.value).getTime() : 0;
-    if (!t && !t2) { toast('Pick a date and time.'); return; }
-    if ((t && t <= Date.now() && t !== b.rem) || (t2 && t2 <= Date.now() && t2 !== b.rem2)) { toast('Pick a time in the future.'); return; }
+    const t = inp.value ? new Date(inp.value).getTime() : 0;
+    if (!t) { toast('Pick a date and time.'); return; }
+    if (t <= Date.now()) { toast('Pick a time in the future.'); return; }
     closeModal();
-    withTask(pid, bid, tb => {
-      if (t) { if (tb.rem !== t) delete tb.remOk; tb.rem = t; if (typ === 'a') tb.ra = 'a'; else delete tb.ra; } else { delete tb.rem; delete tb.remOk; delete tb.ra; }
-      if (t2) { if (tb.rem2 !== t2) delete tb.remOk2; tb.rem2 = t2; if (typ2 === 'a') tb.ra2 = 'a'; else delete tb.ra2; } else { delete tb.rem2; delete tb.remOk2; delete tb.ra2; } });
+    withTask(pid, bid, tb => { tb.rem = t; delete tb.remOk; if (typ === 'a') tb.ra = 'a'; else delete tb.ra; });
     if (!app && typ === 'n' && 'Notification' in window && Notification.permission === 'default') askNotify();
     syncNativeRem(true);
-    toast((t ? (typ === 'a' ? '⏰ Alarm set for ' : '🔔 Reminder set for ') + remTxt(t) : '') + (t && t2 ? ' · ' : '') + (t2 ? '🏁 Closing alarm ' + remTxt(t2) : ''));
+    toast((typ === 'a' ? '⏰ Alarm set for ' : '🔔 Reminder set for ') + remTxt(t));
   });
 }
 /* help steps for alarm settings, shown inside the Reminder sheet */
@@ -2631,7 +2646,13 @@ function takeNativeEvents() {
   if (!(window.OwhNative && OwhNative.takeEvents) || !pages.size) return;
   let ev = {}; try { ev = JSON.parse(OwhNative.takeEvents() || '{}'); } catch (_) { return; }
   const find = id => { for (const p of pages.values()) if (p.blocks.some(x => x.id === id)) return p.id; return cur && cur.blocks.some(x => x.id === id) ? cur.id : null; };
-  /* the 2nd (closing / status) alarm goes to the phone as "<task id>~2" */
+  /* the 2nd (closing / status) alarm goes to the phone as "<task id>~2"; a repeat's alarm set in advance (its task not made yet) as "r~<rule>~<date>" */
+  const ids = Object.keys(ev.snz || {}).concat(ev.stop || []);
+  if (ids.some(n => /^r~/.test(n))) catchUp();
+  const real = nid => { const m = /^r~(.+)~(\d{4}-\d{2}-\d{2})(~2)?$/.exec(nid); if (!m) return nid;
+    for (const p of pagesOn(m[2])) { const t = p.blocks.find(x => x.rid === m[1] && x.occ === m[2]); if (t) return t.id + (m[3] || ''); } return ''; };
+  ev.stop = (ev.stop || []).map(real).filter(Boolean);
+  { const z = {}; Object.keys(ev.snz || {}).forEach(n => { const r = real(n); if (r) z[r] = ev.snz[n]; }); ev.snz = z; }
   (ev.stop || []).forEach(nid => { const two = /~2$/.test(nid), id = nid.replace(/~2$/, ''), pid = find(id); if (pid) withTask(pid, id, tb => { if (two) tb.remOk2 = true; else tb.remOk = true; }); });
   Object.keys(ev.snz || {}).forEach(nid => { const two = /~2$/.test(nid), id = nid.replace(/~2$/, ''), pid = find(id), at = +ev.snz[nid]; if (pid && at) withTask(pid, id, tb => { if (two) { tb.rem2 = at; delete tb.remOk2; } else { tb.rem = at; delete tb.remOk; } }); });
 }
@@ -2659,7 +2680,17 @@ function syncNativeRem(force) {
       L.push({ id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); }
       if (b.type === 'task' && b.rem2 && !b.done && b.rem2 > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
       L.push({ id: b.id + '~2', at: b.rem2, text: ('🏁 Closing / status: ' + (b.text || 'Task')).slice(0, 600), a: b.ra2 === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); } }); });
-  L.sort((x, y) => x.at - y.at); const out = L.slice(0, 60), sig = JSON.stringify(out);
+  /* repeats are written into the diary only when it is opened on that day, so give the phone their alarms for the next 7 days in advance:
+     they ring even if My Diary is not opened that day */
+  const today = todayISO();
+  rules.forEach(r => { if (!r.active || !(r.rtime || r.rtime2)) return;
+    for (let i = 0; i <= 7; i++) { const d = addDays(today, i);
+      if (d < r.since || (r.end && d > r.end) || r.skip.includes(d) || !occursOn(r, d) || hasOcc(d, r.id)) continue;
+      const base = { who: r.who || '', ph: '', sec: (r.ctx && r.ctx.sec) || '', par: (r.ctx && r.ctx.par) || '' };
+      if (r.rtime) { const at = remMs(d, r.rtime); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d, at, text: (r.text || 'Task').slice(0, 600), a: r.ra === 'a' ? 1 : 0 }, base)); }
+      if (r.rtime2) { const at = remMs(d, r.rtime2); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d + '~2', at, text: ('🏁 Closing / status: ' + (r.text || 'Task')).slice(0, 600), a: r.ra2 === 'a' ? 1 : 0 }, base)); }
+    } });
+  L.sort((x, y) => x.at - y.at); const out = L.slice(0, 100), sig = JSON.stringify(out);
   if (!force && sig === natRemSig) return; natRemSig = sig;
   try { OwhNative.setReminders(sig); } catch (_) {}
 }
@@ -3868,7 +3899,9 @@ function openTemplateEditor(id, prefill, pname) {
     if (!clean.length) { toast('Add at least one line.'); return; }
     if (ex) { Object.assign(ex, { name, items: clean, updated: Date.now() }); if (dt) ex.dt = dt; else delete ex.dt; if (da && dt) ex.da = da; else delete ex.da; if (dt2) { ex.dt2 = dt2; ex.da2 = da2; } else { delete ex.dt2; delete ex.da2; } delete ex.auto; }
     else templates.push(Object.assign({ id: uid(), name, items: clean, created: Date.now(), updated: Date.now() }, dt ? { dt } : {}, da && dt ? { da } : {}, dt2 ? { dt2, da2 } : {}));
-    saveTemplates(); closeModal(); renderTemplates(); toast(`Template "${name}" saved`);
+    saveTemplates(); closeModal(); renderTemplates();
+    const nUp = ex ? retimeTemplateRepeats(ex) : 0;
+    toast(`Template "${name}" saved` + (nUp ? ` · alarm times updated on ${nUp} repeating job${nUp > 1 ? 's' : ''}` : ''));
   });
   $('#tName', P).focus();
 }

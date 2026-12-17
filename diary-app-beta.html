@@ -823,6 +823,12 @@ body{background:var(--desk)}
 .blk.incard{--sa:var(--accent);margin-left:0;margin-right:0;padding-left:10px;padding-right:8px;border-left:2px solid color-mix(in srgb,var(--sa) 55%,transparent);border-right:2px solid color-mix(in srgb,var(--sa) 55%,transparent);background:color-mix(in srgb,var(--sa) 5%,transparent)}
 .blk.incard.tcard{--sa:#1f8fd6}
 .blk.incard{border-radius:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:3px;padding-bottom:3px}
+/* sub-tasks: indented inside the row, so a card's side lines stay straight */
+.blk.task{margin-left:var(--ind,0)}
+.blk.incard.task{margin-left:0!important;padding-left:calc(10px + var(--ind,0px))}
+.blk.incard.task.sub{box-shadow:none}
+.blk.incard{--pshift:0px}
+.blk.incard.task.sub>.trow{box-shadow:inset 2px 0 0 var(--line);padding-left:8px}
 .blk.incard .trow{border-radius:8px}
 .secblk.hascard{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
 .textblk.secend{height:12px;min-height:0;padding:0;margin:0 0 14px;--sa:var(--accent);border:2px solid color-mix(in srgb,var(--sa) 55%,transparent);border-top:0;border-radius:0 0 12px 12px;background:color-mix(in srgb,var(--sa) 5%,transparent)}
@@ -1068,7 +1074,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-17.b2';
+const APP_VER = '2026-12-17.b3';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1903,10 +1909,10 @@ function syncBlockEl(el, b) {
   cb.querySelector('b').textContent = cm.length || '';
   cb.title = cm.length ? 'Latest comment: ' + cm[cm.length - 1].x : 'Add a comment';
   const lv = b.lv || 0, par = parentOf.get(b.id), pg = progOf.get(b.id);
-  el.style.marginLeft = lv * 26 + 'px'; el.classList.toggle('sub', lv > 0);
+  el.style.marginLeft = ''; el.style.setProperty('--ind', lv * 26 + 'px'); el.classList.toggle('sub', lv > 0);
   el.querySelector('.prog').textContent = pg ? `${pg.d}/${pg.t}` : '';
   { const pv = pctMap.has(b.id) ? pctMap.get(b.id) : (done ? 100 : (b.pc || 0)), pe = el.querySelector('.pct'), bar = el.querySelector('.pbar');
-    pe.textContent = ''; pe.dataset.v = pv >= 100 ? '✓' : String(pv); pe.dataset.z = pv <= 0 ? '1' : ''; pe.style.setProperty('--p', pv); pe.style.setProperty('--pc', pv <= 0 ? '' : 'hsl(' + Math.round(pv * 1.25) + ' 68% 42%)'); pe.style.left = 'calc(var(--rl,-54px) - ' + (lv * 26) + 'px)'; pe.classList.toggle('full', pv >= 100);
+    pe.textContent = ''; pe.dataset.v = pv >= 100 ? '✓' : String(pv); pe.dataset.z = pv <= 0 ? '1' : ''; pe.style.setProperty('--p', pv); pe.style.setProperty('--pc', pv <= 0 ? '' : 'hsl(' + Math.round(pv * 1.25) + ' 68% 42%)'); pe.style.left = 'calc(var(--rl,-54px) - var(--pshift,' + (lv * 26) + 'px))'; pe.classList.toggle('full', pv >= 100);
     bar.firstChild.style.width = pv + '%';
     { const pf = el.querySelector('.pfw'); pf.firstChild.style.width = pv + '%'; pf.classList.toggle('z', pv <= 0); } bar.setAttribute('aria-valuenow', String(pv));
     bar.title = pg ? 'Progress follows the sub-tasks (' + pg.d + ' of ' + pg.t + ' done)' : 'First tap the task, then drag here to set how much is done';
@@ -1937,7 +1943,11 @@ function renderBlocks(animate = true) {
   const act = [], don = [];
   const ancDone = b => { let p = parentOf.get(b.id); while (p) { if (!p.done) return false; p = parentOf.get(p.id); } return true; };
   const rootOf = b => { let r = b, p; while ((p = parentOf.get(r.id))) r = p; return r; };
-  const stays = b => { const r = rootOf(b); return pinOf.has(r.id) || (r.lv || 0) > 0; };
+  const inCard = new Set(); { let sec = false, tpl = false;
+    cur.blocks.forEach(x => { if (x.type === 'text' && x.tph) { tpl = true; sec = false; return; } if (x.type === 'section') { sec = true; return; }
+      if (x.type === 'text' && x.se) { if (sec) sec = false; else tpl = false; if (x.te) tpl = false; return; } if (isSecEnd(x)) sec = false; if (sec || tpl) inCard.add(x.id); }); }
+  /* a ticked task inside a section or template card stays in its card, under its main task */
+  const stays = b => { const r = rootOf(b); return pinOf.has(r.id) || (r.lv || 0) > 0 || inCard.has(r.id); };
   cur.blocks.forEach(b => (b.type === 'task' && b.done && ancDone(b) && !stays(b) ? don : act).push(b));
   const ixOf = new Map(cur.blocks.map((b, i) => [b.id, i]));
   don.sort((a, b) => ((rootOf(a).doneAt || 0) - (rootOf(b).doneAt || 0)) || (ixOf.get(a.id) - ixOf.get(b.id)));

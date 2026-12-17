@@ -835,7 +835,13 @@ body{background:var(--desk)}
 .textblk.secend.tcard{--sa:#1f8fd6}
 .textblk.secend .secendl{display:none!important}
 .textblk.tphb.hascard{border:2px solid color-mix(in srgb,#1f8fd6 55%,transparent);border-bottom:0;border-radius:12px 12px 0 0;padding:4px 8px;margin-top:10px;background:color-mix(in srgb,#1f8fd6 8%,transparent)}
-.blk.dragging{opacity:.35}
+.blk.dragging{opacity:1;box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 2px var(--accent);background:var(--paper)!important;border-radius:10px!important;transition:none!important}
+body.dragmode .blk.dragging .topts,body.dragmode .blk.dragging .pbar,body.dragmode .blk.dragging .pct{display:none!important}
+#dropLine{z-index:80;height:0;border-top:4px solid var(--accent);border-radius:3px;pointer-events:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+#dropLine::before{content:'';position:absolute;left:-6px;top:-8px;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.dragmode .blk textarea{pointer-events:none}
+.dh{touch-action:none}
+.blk.justmoved{animation:justmv .9s ease-out}@keyframes justmv{0%{background:color-mix(in srgb,var(--accent) 28%,transparent)}100%{background:transparent}}
 .dropline{position:absolute;left:8px;right:8px;height:0;border-top:3px solid var(--accent);border-radius:2px;pointer-events:none;z-index:30;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
 .dragghost{position:fixed;left:12px;right:12px;z-index:60;pointer-events:none;background:var(--paper);border:2px solid var(--accent);border-radius:10px;padding:8px 12px;font:600 14px var(--sans);box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .secendl{display:none}.textblk.secend .secendl{display:flex;align-items:center;gap:8px;margin:10px 0 12px;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -1074,7 +1080,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-17.b3';
+const APP_VER = '2026-12-17.b4';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1854,10 +1860,10 @@ function makeBlockEl(b) {
       '<button class="chk" type="button" role="checkbox" data-act="toggle"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><rect class="box" x="2" y="2" width="22" height="22" rx="7"/><path class="tick" d="M7.5 13.4l3.8 3.8 7.2-7.6"/></svg></button><button class="kfd" type="button" data-act="kfold" aria-label="Hide or show sub-tasks"></button><textarea class="tt" rows="1" data-x="1" aria-label="Task. Type or write with the Pencil" placeholder="New task"></textarea><span class="chipx prog" title="Sub-tasks done"></span><button class="chipx dep" type="button" data-act="details" aria-label="Waits for another task"></button><button class="chipx stt" type="button" data-act="details" aria-label="Stage"></button><button class="chipx due" type="button" data-act="details" aria-label="Due date"></button><button class="rep" type="button" data-act="repeat" aria-label="Repeat settings"><span>🔁</span><span class="rt"> Repeated</span></button><button class="who" type="button" data-act="who" aria-label="Assignee"></button><button class="tgl" type="button" data-act="label" aria-label="Label"></button><span class="tsec" aria-hidden="true"></span><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button><button class="cmt" type="button" data-act="comment" aria-label="Comments">💬<b></b></button>' +
       '</div>' +
       '<div class="topts" role="toolbar" aria-label="Task options">' +
+      '<button type="button" class="dh" data-drag="1" aria-label="Drag up or down to move, sideways to make a sub-task" title="Drag to move">⠿ Move</button>' +
       '<button type="button" data-act="repeat">🔁 Repeat</button><button type="button" data-act="remind">⏰ Remind</button><button type="button" data-act="who">👤 Assign</button><button type="button" data-act="label">🏷️ Label</button><button type="button" data-act="addsub">＋ Sub-task</button><button type="button" data-act="indent">⇥ Move under…</button><button type="button" data-act="movedate">📅 Change date</button><button type="button" data-act="outdent">⇤ Promote</button>' +
       '<button type="button" data-act="up" aria-label="Move up">↑</button><button type="button" data-act="down" aria-label="Move down">↓</button>' +
       '<button type="button" data-act="details">⚙ Details</button><button type="button" data-act="comment">💬 Comment</button>' +
-      '<button type="button" class="dh" data-drag="1" aria-label="Drag up or down to move, sideways to make a sub-task" title="Drag to move">⠿ Move</button>' +
       '<button type="button" class="tdel" data-act="del">🗑️ Delete</button></div>';
   } else if (b.type === 'section') {
     el.className = 'blk secblk';
@@ -2832,46 +2838,85 @@ function syncNativeRem(force) {
 window.owhResume = () => { syncNativeRem(true); try { checkReminders(); } catch (_) {} };
 setInterval(syncNativeRem, 15000); setTimeout(() => syncNativeRem(true), 4000);
 
-/* ---- drag to reorder ---- */
+/* ---- drag to reorder (⠿ Move): the task moves with its sub-tasks; a blue line shows where it will land.
+   A main task lands only between main tasks (never inside another task's sub-tasks); near the top or bottom of the screen the page scrolls by itself.
+   Drag sideways (without moving up or down) to make it a sub-task or a main task again. ---- */
 let drag = null;
+function dragSlots(d) {
+  /* every place it can land: before a visible block (not before a sub-task when a main task is moving), or after the last one */
+  const out = [], vis = [...els.blocks.children].filter(c => c.dataset.id && !d.gids.includes(c.dataset.id) && c.offsetParent !== null && c.getBoundingClientRect().height > 0);
+  vis.forEach(el => { const b = getBlock(el.dataset.id); if (!b) return;
+    if (!d.sub && b.type === 'task' && (b.lv || 0) > 0) return;          // a main task never lands among another task's sub-tasks
+    if (b.type === 'text' && !b.se && !b.tph && !b.text.trim() && el === vis[vis.length - 1]) { out.push({ id: b.id, y: el.getBoundingClientRect().top }); return; }
+    out.push({ id: b.id, y: el.getBoundingClientRect().top }); });
+  return out;
+}
+function dragLine(y) {
+  let ln = document.getElementById('dropLine'); if (!ln) { ln = document.createElement('div'); ln.id = 'dropLine'; ln.className = 'dropline'; ln.style.position = 'fixed'; document.body.appendChild(ln); }
+  const r = els.blocks.getBoundingClientRect(); ln.style.left = (r.left + 4) + 'px'; ln.style.width = (r.width - 8) + 'px'; ln.style.right = 'auto'; ln.style.top = (y - 1.5) + 'px'; ln.hidden = y == null;
+}
+function dragFrame() {
+  const d = drag; if (!d) return;
+  /* scroll the page when the finger is near the top or bottom */
+  const vh = window.innerHeight, edge = 80; let sp = 0;
+  if (d.cy < edge) sp = -Math.ceil((edge - d.cy) / 6); else if (d.cy > vh - edge) sp = Math.ceil((d.cy - (vh - edge)) / 6);
+  if (sp) { window.scrollBy(0, sp); d.scrolled += sp; }
+  const dy = d.cy - d.y0 + d.scrolled; d.els.forEach(el => { el.style.transform = `translate3d(0,${dy}px,0)`; });
+  /* nearest landing place to the middle of the moving task */
+  /* where the finger holds the task's own row */ const mid = d.cy - d.off + d.rh / 2, slots = dragSlots(d); let best = null, bd = 1e9;
+  slots.forEach(sl => { const dd = Math.abs(sl.y - mid); if (dd < bd) { bd = dd; best = sl; } });
+  const last = [...els.blocks.children].filter(c => c.dataset.id && !d.gids.includes(c.dataset.id) && c.offsetParent !== null).pop();
+  if (last) { const lb = last.getBoundingClientRect().bottom; if (Math.abs(lb - mid) < bd) best = { id: null, y: lb }; }
+  d.slot = best; dragLine(best ? best.y : null);
+  d.raf = requestAnimationFrame(dragFrame);
+}
 els.sheet.addEventListener('pointerdown', e => {
   const h = e.target.closest('[data-drag]'); if (!h) return;
   const row = h.closest('.task'); if (!row || row.parentNode !== els.blocks) return;
-  e.preventDefault(); begin();
+  e.preventDefault();
   try { h.setPointerCapture(e.pointerId); } catch (_) {}
-  const gid = [row.dataset.id].concat(kidIds(row.dataset.id));
-  drag = { row, id: row.dataset.id, x0: e.clientX, y0: e.clientY, top0: row.getBoundingClientRect().top, h: row.querySelector('.trow').offsetHeight, pid: e.pointerId,
-    sibs: [...els.blocks.children].filter(c => c.dataset.id && !gid.includes(c.dataset.id)) };
-  row.classList.add('dragging');
+  const b0 = getBlock(row.dataset.id), gids = [row.dataset.id].concat(kidIds(row.dataset.id));
+  document.body.classList.add('dragmode'); gids.forEach(g => { const x = elMap.get(g); if (x) x.classList.add('dragging'); });
+  const gels = gids.map(g => elMap.get(g)).filter(Boolean), r0 = gels[0].getBoundingClientRect(), r1 = gels[gels.length - 1].getBoundingClientRect();
+  drag = { row, id: row.dataset.id, gids, els: gels, sub: (b0.lv || 0) > 0, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, top0: r0.top, h: r1.bottom - r0.top, pid: e.pointerId, scrolled: 0, slot: null, off: e.clientY - r0.top, rh: r0.height };
+  gels.forEach(el => { el.classList.add('dragging'); el.style.willChange = 'transform'; el.style.position = 'relative'; el.style.zIndex = '40'; });
+  document.body.classList.add('dragmode');
+  try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+  drag.raf = requestAnimationFrame(dragFrame);
 });
-els.sheet.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.pid) return;
-  drag.row.style.transform = `translate(${Math.max(-60, Math.min(90, e.clientX - drag.x0))}px,${e.clientY - drag.y0}px)`;
-});
+els.sheet.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.pid) return; e.preventDefault(); drag.cx = e.clientX; drag.cy = e.clientY; }, { passive: false });
+document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.pid) return;
-  const d = drag; drag = null;
-  d.row.classList.remove('dragging'); d.row.style.transform = '';
-  const cy = d.top0 + (e.clientY - d.y0) + d.h / 2, dxl = Math.round((e.clientX - d.x0) / 40);
-  let target = null, after = false;
-  for (const sb of d.sibs) { const rc = sb.getBoundingClientRect(); target = sb; if (cy < rc.top + rc.height / 2) { after = false; break; } after = true; }
-  const gids = [d.id].concat(kidIds(d.id));
+  const d = drag; drag = null; cancelAnimationFrame(d.raf); dragLine(null);
+  d.els.forEach(el => { el.classList.remove('dragging'); el.style.transform = ''; el.style.willChange = ''; el.style.position = ''; el.style.zIndex = ''; });
+  document.body.classList.remove('dragmode');
+  const dx = e.clientX - d.x0, dyAll = e.clientY - d.y0 + d.scrolled;
+  const side = Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dyAll) ? (dx > 0 ? 1 : -1) : 0;   // sideways only: make sub-task / main task
   let moved = false;
-  if (target && !gids.includes(target.dataset.id) && Math.abs(e.clientY - d.y0) > 6) {
-    const grp = cur.blocks.filter(b => gids.includes(b.id)), tid = target.dataset.id;
-    cur.blocks = cur.blocks.filter(b => !gids.includes(b.id));
-    let ti = cur.blocks.findIndex(b => b.id === tid);
-    if (after && ti < cur.blocks.length - 1) ti++;
+  if (!side && Math.abs(dyAll) > 8 && d.slot) {
+    begin();
+    const grp = cur.blocks.filter(b => d.gids.includes(b.id));
+    cur.blocks = cur.blocks.filter(b => !d.gids.includes(b.id));
+    let ti = d.slot.id ? cur.blocks.findIndex(b => b.id === d.slot.id) : cur.blocks.length;
+    if (ti < 0) ti = cur.blocks.length;
+    /* dropped at the very end: keep the empty writing line last */
+    if (!d.slot.id) { const lb = cur.blocks[cur.blocks.length - 1]; if (lb && lb.type === 'text' && !lb.se && !lb.text.trim()) ti = cur.blocks.length - 1; }
+    /* a sub-task dropped where no task is above it becomes a main task */
+    const prev = cur.blocks[ti - 1];
+    if (d.sub && !(prev && prev.type === 'task')) { const base = grp[0].lv || 0; grp.forEach(g => { const v = (g.lv || 0) - base; if (v) g.lv = v; else delete g.lv; }); }
     cur.blocks.splice(ti, 0, ...grp); moved = true;
-  }
-  if (dxl !== 0) {
-    gids.forEach(g => { const gb = getBlock(g); const v = clamp((gb.lv || 0) + dxl, 0, 2); if (v) gb.lv = v; else delete gb.lv; });
+  } else if (side) {
+    begin();
+    d.gids.forEach(g => { const gb = getBlock(g); const v = clamp((gb.lv || 0) + side, 0, 2); if (v) gb.lv = v; else delete gb.lv; });
     moved = true;
   }
   if (!moved) { renderBlocks(false); return; }
   fixLevels(); ensureTrailing(); renderBlocks(true); commit();
-  const sNow = secAt(cur.blocks, cur.blocks.findIndex(b => b.id === d.id));
-  toast(dxl > 0 ? 'Made a sub-task' : dxl < 0 ? 'Now a main task' : sNow ? `Moved into "${(sNow.text || 'section').trim().slice(0, 30)}"` : 'Moved (outside sections)');
+  const idx = cur.blocks.findIndex(b => b.id === d.id), sNow = secAt(cur.blocks, idx), me = cur.blocks[idx];
+  const par = me && me.lv ? (() => { for (let k = idx - 1; k >= 0; k--) { const x = cur.blocks[k]; if (x.type === 'task' && (x.lv || 0) < me.lv) return x; if (x.type !== 'task') break; } return null; })() : null;
+  toast(side > 0 ? 'Made a sub-task' : side < 0 ? 'Now a main task' : par ? `Moved under "${(par.text || 'task').trim().slice(0, 30)}"` : sNow ? `Moved into "${(sNow.text || 'section').trim().slice(0, 30)}"` : 'Moved');
+  const el = elMap.get(d.id); if (el) { el.classList.add('justmoved'); setTimeout(() => el.classList.remove('justmoved'), 900); }
 }
 els.sheet.addEventListener('pointerup', endDrag);
 els.sheet.addEventListener('pointercancel', endDrag);

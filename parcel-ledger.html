@@ -346,7 +346,7 @@ function budgetHtml(po,months){var spend={},tot=0;po.forEach(function(o){var n=n
  if(B.total>0){var p=tot/(B.total*mult);rows+='<div class="r"><span>Overall</span><div class="t"><i class="'+(p>1?'over':'')+'" style="width:'+Math.min(100,p*100)+'%"></i></div><span class="num">'+money(tot)+' / '+money(B.total*mult)+'</span></div>'}
  TYPES.forEach(function(t){var lim=+B.types[t]||0;if(lim>0){any=true;var p=(spend[t]||0)/(lim*mult);rows+='<div class="r"><span>'+esc(t)+'</span><div class="t"><i class="'+(p>1?'over':'')+'" style="width:'+Math.min(100,p*100)+'%"></i></div><span class="num">'+money(spend[t]||0)+' / '+money(lim*mult)+'</span></div>'}});
  return '<div class="card"><h3>Budget<button class="btn sm" type="button" data-a="budget">'+(any?'Edit':'Set Budget')+'</button></h3>'+(any?'<div class="brk">'+rows+'</div><div class="msg" style="margin-top:8px">Monthly budgets, scaled to the period you picked.</div>':'<div class="msg">Set a monthly limit overall and for each item type to see how you are doing.</div>')+'</div>'}
-var PL_VER='2026-12-17.2';
+var PL_VER='2026-12-17.3';
 /* ---------- pages: Orders, Insights, Reminders, Profile ---------- */
 var PAGES=[['orders','Orders','📦'],['watch','Watchlist','🛒'],['stats','Insights','📊'],['rem','Reminders','⏰'],['profile','Profile','👤']];
 var NATIVE=window.PLNative||null,U=null,GUEST=false,CNT={};
@@ -1238,14 +1238,16 @@ function prodImg(h){var re=/<img[^>]+src\s*=\s*["']([^"']+)["'][^>]*>/gi,m,ok=/m
  while((m=re.exec(h||''))){var u=m[1].replace(/&amp;/g,'&').replace(/^http:\/\//,'https://');if(/^https:\/\//.test(u)&&ok.test(u)&&!/logo|sprite|icon|badge|pixel|spacer|transparent|1x1/i.test(u))return u.slice(0,600)}return ''}
 /* FirstCry mails show photos but no names: the photo's file name is the product number, and firstcry.com/x/x/<number>/product-detail is its page */
 function fcPid(u){var m=/brainbees\/images\/products\/[^\/]+\/(\d{5,})[a-z]?\.(?:jpe?g|webp|png)/i.exec(u||'');return m?m[1]:''}
+/* bigger photo of the same product (438x531 is on FirstCry's photo server for every product) */
+function fcBig(u){var m=/brainbees\/images\/products\/[^\/]+\/(\d{5,}[a-z]?\.(?:jpe?g|webp|png))/i.exec(u||'');return m?'https://cdn.fcglcdn.com/brainbees/images/products/438x531/'+m[1]:u}
 function fcLink(pid){return 'https://www.firstcry.com/x/x/'+pid+'/product-detail'}
-function photoItems(r,ims){if(!r||r.store!=='firstcry'||!ims.length||(r.items&&r.items.length))return;var seen={},L=[];ims.forEach(function(u){var p=fcPid(u);if(p&&!seen[p]){seen[p]=1;L.push({u:u,p:p})}});if(!L.length)return;r.item='';
+function photoItems(r,ims){if(!r||r.store!=='firstcry'||!ims.length||(r.items&&r.items.length))return;var seen={},L=[];ims.forEach(function(u){var p=fcPid(u);if(p&&!seen[p]){seen[p]=1;L.push({u:fcBig(u),p:p})}});if(!L.length)return;r.item='';
  if(!r.img)r.img=L[0].u;if(L.length===1){if(!r.plink)r.plink=fcLink(L[0].p);return}
  r.items=L.slice(0,12).map(function(x,k){return{n:'FirstCry item '+(k+1),q:1,p:null,img:x.u,link:fcLink(x.p),nn:1}})}
 /* fill in the real names, photos and prices of such items from their product pages (a few at a time) */
 var PIE=false;async function photoItemNames(max){if(PIE)return 0;PIE=true;var n=0,ch=0;max=max||15;
  try{for(var i=0;i<orders.length&&n<max;i++){var o=orders[i],todo=[];(o.items||[]).forEach(function(it){if(it.nn&&it.link)todo.push(it)});if(!o.items&&o.plink&&(junkName(o.item)||/^FirstCry item/.test(o.item||'')))todo.push(o);
-  for(var j=0;j<todo.length&&n<max;j++){var it=todo[j],m={};n++;try{m=await fetchMeta(it.link||it.plink)}catch(e){}
+  for(var j=0;j<todo.length&&n<max;j++){var it=todo[j],m={};if(!NATIVE&&/firstcry\.com/i.test(it.link||it.plink||''))continue;n++;try{m=await fetchMeta(it.link||it.plink)}catch(e){}
    var t=m&&m.t?String(m.t).replace(/\s*[|\-–]\s*(?:buy online|firstcry)[\s\S]*$/i,'').replace(/^buy\s+/i,'').trim():'';
    if(it===o){if(t){o.item=t.slice(0,140);ch++}if(m&&m.img&&!o.img){o.img=m.img;ch++}continue}
    if(t){it.n=t.slice(0,90);delete it.nn;ch++}if(m&&m.img){it.img=m.img;ch++}if(m&&m.p&&it.p==null){it.p=m.p;ch++}}

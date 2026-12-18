@@ -1083,7 +1083,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-17.b6';
+const APP_VER = '2026-12-18.b7';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1350,17 +1350,49 @@ function hasOcc(date, rid) {
   if (cur && cur.date === date && cur.blocks.some(b => b.rid === rid && b.occ === date)) return true;
   return pagesOn(date).some(p => p.blocks.some(b => b.rid === rid && b.occ === date));
 }
+/* the alarm times of a repeating job: its own, else its section's default alarm, else the template's time for it */
+function secDefaultsByName() {
+  const m = new Map();
+  [...pages.values()].sort((a, b) => a.date < b.date ? -1 : 1).forEach(p => p.blocks.forEach(b => { if (b.type === 'section' && (b.dt || b.dt2)) m.set(b.text.trim().toLowerCase(), b); }));
+  return m;
+}
+/* the alarm times of a repeating job, every day: the template's own time for that task, else its section's default alarm
+   (🎨 menu, as set now), else the time saved with the repeat, else the template's default time */
+function ruleTimes(r, sb, secMap) {
+  const o = { tm: '', ra: '', tm2: '', ra2: '' };
+  const tl = r.ctx && r.ctx.tid ? templates.filter(t => t.id === r.ctx.tid) : [];
+  let it = null, tp = null; for (const t of tl) { const i = t.items.find(x => x.k === 't' && x.text.trim() === String(r.text || '').trim()); if (i) { it = i; tp = t; break; } }
+  if (it && it.rt) { o.tm = it.rt; o.ra = (it.ra || tp.da || 'n') === 'a' ? 'a' : ''; }
+  if (it && it.rt2) { o.tm2 = it.rt2; o.ra2 = (it.ra2 || tp.da2 || 'a') === 'a' ? 'a' : ''; }
+  if ((!sb || !(sb.dt || sb.dt2)) && r.ctx && r.ctx.sec) sb = (secMap || secDefaultsByName()).get(String(r.ctx.sec).trim().toLowerCase()) || sb;
+  if (sb) { if (!o.tm && sb.dt) { o.tm = sb.dt; o.ra = sb.da === 'a' ? 'a' : ''; } if (!o.tm2 && sb.dt2) { o.tm2 = sb.dt2; o.ra2 = sb.da2 === 'a' ? 'a' : ''; } }
+  if (!o.tm && r.rtime) { o.tm = r.rtime; o.ra = r.ra || ''; }
+  if (!o.tm2 && r.rtime2) { o.tm2 = r.rtime2; o.ra2 = r.ra2 || ''; }
+  if (tp) { if (!o.tm && tp.dt) { o.tm = tp.dt; o.ra = tp.da === 'a' ? 'a' : ''; } if (!o.tm2 && tp.dt2) { o.tm2 = tp.dt2; o.ra2 = tp.da2 === 'n' ? '' : 'a'; } }
+  if (!tp && (!o.tm || !o.tm2)) {   // older repeats without a template link: the template that has this task
+    for (const t of templates) { const i = t.items.find(x => x.k === 't' && x.text.trim() === String(r.text || '').trim()); if (!i) continue;
+      if (!o.tm && (i.rt || t.dt)) { o.tm = i.rt || t.dt; o.ra = (i.ra || t.da || 'n') === 'a' ? 'a' : ''; }
+      if (!o.tm2 && (i.rt2 || t.dt2)) { o.tm2 = i.rt2 || t.dt2; o.ra2 = (i.ra2 || t.da2 || 'a') === 'a' ? 'a' : ''; }
+      break; }
+  }
+  return o;
+}
 function addOcc(p, r, d) {
   const t = { id: uid(), type: 'task', text: r.text, done: false, rid: r.id, occ: d, at: Date.now() };
-  if (r.rtime) { t.rem = remMs(d, r.rtime); if (r.ra === 'a') t.ra = 'a'; }
-  if (r.rtime2) { t.rem2 = remMs(d, r.rtime2); if (r.ra2 === 'a') t.ra2 = 'a'; }
+  if (r.who) t.who = r.who;
+  if (!(r.ctx && ctxPlace(p.blocks, r.ctx, t))) {
+    const last = p.blocks[p.blocks.length - 1];
+    if (last && last.type === 'text' && !last.text.trim()) p.blocks.splice(p.blocks.length - 1, 0, t);
+    else { p.blocks.push(t); p.blocks.push({ id: uid(), type: 'text', text: '' }); }
+  }
+  const sbHere = secAt(p.blocks, p.blocks.indexOf(t));
+  /* a section made new on this day takes the default alarms of the same section on earlier days */
+  if (sbHere && !(sbHere.dt || sbHere.dt2)) { const o = secDefaultsByName().get(sbHere.text.trim().toLowerCase()); if (o) ['dt', 'da', 'dt2', 'da2'].forEach(k => { if (o[k]) sbHere[k] = o[k]; }); }
+  const T = ruleTimes(r, sbHere);
+  if (T.tm) { t.rem = remMs(d, T.tm); if (T.ra === 'a') t.ra = 'a'; t.rdef = true; }
+  if (T.tm2) { t.rem2 = remMs(d, T.tm2); if (T.ra2 === 'a') t.ra2 = 'a'; t.rdef2 = true; }
   /* Android app: the phone already rang this repeat's alarm in advance (see syncNativeRem), so don't ring it a second time late */
   if (window.OwhNative && OwhNative.setReminders) { const ago = Date.now() - 60000; if (t.rem && t.rem < ago) t.remOk = true; if (t.rem2 && t.rem2 < ago) t.remOk2 = true; }
-  if (r.who) t.who = r.who;
-  if (r.ctx && ctxPlace(p.blocks, r.ctx, t)) return;
-  const last = p.blocks[p.blocks.length - 1];
-  if (last && last.type === 'text' && !last.text.trim()) p.blocks.splice(p.blocks.length - 1, 0, t);
-  else { p.blocks.push(t); p.blocks.push({ id: uid(), type: 'text', text: '' }); }
 }
 /* repeats made before the template / section / main task was remembered: find it from the page the repeat
    started on, then move today's and later copies (not done) under that heading, section and main task */
@@ -2827,12 +2859,13 @@ function syncNativeRem(force) {
   /* repeats are written into the diary only when it is opened on that day, so give the phone their alarms for the next 7 days in advance:
      they ring even if My Diary is not opened that day */
   const today = todayISO();
-  rules.forEach(r => { if (!r.active || !(r.rtime || r.rtime2)) return;
+  const secMap = secDefaultsByName();
+  rules.forEach(r => { if (!r.active) return; const T = ruleTimes(r, null, secMap); if (!(T.tm || T.tm2)) return;
     for (let i = 0; i <= 7; i++) { const d = addDays(today, i);
       if (d < r.since || (r.end && d > r.end) || r.skip.includes(d) || !occursOn(r, d) || hasOcc(d, r.id)) continue;
       const base = { who: r.who || '', ph: '', sec: (r.ctx && r.ctx.sec) || '', par: (r.ctx && r.ctx.par) || '' };
-      if (r.rtime) { const at = remMs(d, r.rtime); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d, at, text: (r.text || 'Task').slice(0, 600), a: r.ra === 'a' ? 1 : 0 }, base)); }
-      if (r.rtime2) { const at = remMs(d, r.rtime2); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d + '~2', at, text: ('🏁 Closing / status: ' + (r.text || 'Task')).slice(0, 600), a: r.ra2 === 'a' ? 1 : 0 }, base)); }
+      if (T.tm) { const at = remMs(d, T.tm); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d, at, text: (r.text || 'Task').slice(0, 600), a: T.ra === 'a' ? 1 : 0 }, base)); }
+      if (T.tm2) { const at = remMs(d, T.tm2); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d + '~2', at, text: ('🏁 Closing / status: ' + (r.text || 'Task')).slice(0, 600), a: T.ra2 === 'a' ? 1 : 0 }, base)); }
     } });
   L.sort((x, y) => x.at - y.at); const out = L.slice(0, 100), sig = JSON.stringify(out);
   if (!force && sig === natRemSig) return; natRemSig = sig;
@@ -3641,10 +3674,13 @@ function secEndAdd(id) {
   const el = elMap.get(next.id); if (el) { const ta = el.querySelector('textarea'); if (ta) ta.focus(); }
   toast(`End line added. Tasks below it are outside "${(a[i].text || 'section').trim().slice(0, 30)}".`);
 }
-function secDefApply(id) {
+function secDefApply(id, force) {
   const i = cur.blocks.findIndex(x => x.id === id), sb = cur.blocks[i]; if (i < 0 || !(sb.dt || sb.dt2)) return 0; let n = 0; begin();
-  for (let j = i + 1; j < cur.blocks.length; j++) { const x = cur.blocks[j]; if (x.type === 'section' || (isSecEnd(x))) break; if (secDefRem(x, sb)) n++; }
-  commit(); if (n) syncNativeRem(true); return n;
+  for (let j = i + 1; j < cur.blocks.length; j++) { const x = cur.blocks[j]; if (x.type === 'section' || (isSecEnd(x))) break;
+    /* the section's default time was changed: tasks that got the old default (not their own time, not rung yet) take the new one */
+    if (force && x.type === 'task' && !x.done) { if (x.rdef && !x.remOk && sb.dt) { delete x.rem; delete x.rdef; } if (x.rdef2 && !x.remOk2 && sb.dt2) { delete x.rem2; delete x.rdef2; } }
+    if (secDefRem(x, sb)) n++; }
+  commit(); syncNativeRem(true); return n;
 }
 let secDefT = null;
 function secColour(id) {

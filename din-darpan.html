@@ -512,7 +512,7 @@ var VARNA=['Kshatriya','Vaishya','Shudra','Brahmin','Kshatriya','Vaishya','Shudr
 var LORD=['ma','ve','me','mo','su','me','ve','ma','ju','sa','sa','ju'];
 function avakhada(k){var n=k.moon.nak;return {gana:{D:'Deva',M:'Manushya',R:'Rakshasa'}[GANA[n]],nadi:['Adi','Madhya','Antya'][NADI[n]],yoni:YONI[n],varna:VARNA[k.moon.sign],rashiLord:LORD[k.moon.sign],lagnaLord:LORD[k.ascSign]}}
 function manglik(k){var ma=k.ps[2],h1=(ma.sign-k.ascSign+12)%12+1,h2=(ma.sign-k.moon.sign+12)%12+1,bad=[1,2,4,7,8,12];return {lagna:bad.indexOf(h1)>=0,moon:bad.indexOf(h2)>=0,h1:h1,h2:h2}}
-return {planets:planets,make:make,chart:chart,svg:svg,dasha:dasha,avakhada:avakhada,manglik:manglik,KEYS:KEYS,LORD:LORD,trop:trop}
+return {DL:DL,DY:DY,planets:planets,make:make,chart:chart,svg:svg,dasha:dasha,avakhada:avakhada,manglik:manglik,KEYS:KEYS,LORD:LORD,trop:trop}
 })();
 
 </script><script>/* ===== PANCHANG APP ===== Copyright DUKEKRRISH. All rights reserved. */
@@ -1384,6 +1384,44 @@ function gochSheet(i){if(!GS)return;var x=GS.G.list[i],k=GS.k,tt=T(),pk2=x.k,B=[
  sheet('<h2 style="margin-top:0">'+x.ic+' '+esc(x.t)+'</h2><div class="row" style="margin:6px 0 10px"><span class="tag" style="background:var(--'+(x.q=='good'?'grn':x.q=='bad'?'red':'gold')+')">'+(x.q=='good'?LH('GOOD','शुभ'):x.q=='bad'?LH('CAREFUL','सावधान'):LH('MIXED','मिश्र'))+'</span><span class="sm mut">'+esc(x.s)+'</span></div>'
   +blk('📍',LH('STATUS','स्थिति'),[esc(st)],'nt')+blk('📊',LH('IMPACT','प्रभाव'),[esc(imp)],'nt')+blk('✅',LH('BENEFITS','लाभ'),B.map(esc),'')+blk('🛡️',LH('PREVENTION (BE CAREFUL)','सावधानी (बचाव)'),C.map(esc),'rav')+blk('🙏',LH('RECOMMENDATION (WHAT TO DO)','सुझाव (क्या करें)'),R.map(function(z,j){return j==R.length-1?z:esc(z)}),'')
   +'<div class="note">'+LH('Gochar is read from your Moon sign, as in most Hindu calendars. Use it as guidance.','गोचर आपकी चंद्र राशि से देखा जाता है, जैसा अधिकतर पंचांगों में होता है। इसे मार्गदर्शन के रूप में लें।')+'</div>')}
+/* ---------- Dasha periods: tap for results, running-period prediction (DUKEKRRISH) ---------- */
+var KDK=null,DSL=null;var DL=KD.DL,DY=KD.DY;
+function dEval(k,lo){var P0={};k.ps.forEach(function(p){P0[p.k]=p});var np=P0[lo],h=(np.sign-k.ascSign+12)%12+1,dg=dignity(lo,np.sign),own=[];for(var i=0;i<12;i++)if(KD.LORD[(k.ascSign+i)%12]==lo)own.push(i+1);
+ var cb=combust(np,P0.su),q=([6,8,12].indexOf(h)>=0||dg[0]=='Debilitated')?'bad':([1,4,5,7,9,10,11].indexOf(h)>=0&&dg[1]!='bad'&&!cb)?'good':'mid';
+ if(q=='bad'&&(dg[0]=='Exalted'||dg[0]=='Own sign'))q='mid';return {lo:lo,h:h,dg:dg,own:own,q:q,cb:cb}}
+function dTxtPlace(e){return LH(pn(e.lo)+' sits in house '+e.h+' ('+hTopic(e.h)+'), '+dgTxt(e.dg)+(e.cb?', combust':'')+(e.own.length?', and rules house '+e.own.join(' & ')+' ('+e.own.map(hTopic).join('; ')+').':'.'),pn(e.lo)+' '+ordH(e.h,1)+' भाव ('+hTopic(e.h)+') में है, '+dgH(e.dg)+(e.cb?', अस्त':'')+(e.own.length?', और '+e.own.map(function(x){return ordH(x,1)}).join(' व ')+' भाव ('+e.own.map(hTopic).join('; ')+') का स्वामी है।':'।'))}
+function dAntars(md){var out=[],t=md.s,ix=DL.indexOf(md.p);for(var j=0;j<9;j++){var lj=(ix+j)%9,l2=(md.e-md.s)*DY[lj]/120;out.push({p:DL[lj],s:t,e:t+l2});t+=l2}return out}
+function dComb(k,mdp,adp){var a=dEval(k,mdp),b=dEval(k,adp),r=mdp==adp?'Self':rel(adp,mdp),sc=(a.q=='good'?1:a.q=='bad'?-1:0)+(b.q=='good'?1:b.q=='bad'?-1:0)+(r=='Friend'?1:r=='Enemy'?-1:0);return {a:a,b:b,r:r,q:sc>=1?'good':sc<=-1?'bad':'mid'}}
+function dTag(q){return '<span class="tag" style="background:var(--'+(q=='good'?'grn':q=='bad'?'red':'gold')+')">'+(q=='good'?LH('GOOD','शुभ'):q=='bad'?LH('CAREFUL','सावधान'):LH('MIXED','मिश्र'))+'</span>'}
+function dRange(x){var f=function(ms){var d=new Date(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};return f(x.s)+' – '+f(x.e)}
+function dBlocks(e,isAd){var B=[],C=[],R=[];if(e.q!='bad')B.push(LH(PBEN[e.lo][0],PBEN[e.lo][1]));if(e.q!='good')C.push(LH(PCAU[e.lo][0],PCAU[e.lo][1]));
+ if(e.q=='good')B.push(LH('Good time to push the matters of house '+e.h+' ('+hTopic(e.h)+').',ordH(e.h,1)+' भाव ('+hTopic(e.h)+') के कामों को आगे बढ़ाने का अच्छा समय।'));else if(e.q=='bad')C.push(LH('Results come slowly; avoid shortcuts and big risks in '+hTopic(e.h)+'.','परिणाम धीरे मिलेंगे; '+hTopic(e.h)+' में शॉर्टकट और बड़े जोखिम से बचें।'));
+ e.own.forEach(function(x){if([6,8,12].indexOf(x)>=0)C.push(LH('As lord of house '+x+', watch '+hTopic(x)+'.',ordH(x,1)+' भाव के स्वामी होने से '+hTopic(x)+' पर ध्यान दें।'));else B.push(LH('As lord of house '+x+', '+hTopic(x)+' come forward.',ordH(x,1)+' भाव के स्वामी होने से '+hTopic(x)+' आगे आते हैं।'))});
+ R.push(remTxt(e.lo));R.push('<b>'+LH('Mantra','मंत्र')+':</b> '+BEEJ[e.lo][0]+' <span class="mut">('+BEEJ[e.lo][1]+')</span>, '+LH('108 times on '+DAYN[PDAY[e.lo]][0],'108 बार, '+DAYN[PDAY[e.lo]][1]));return {B:B,C:C,R:R}}
+function dBlk(ic,ttl,L,cls,raw){return L.length?'<div class="card" style="margin:0 0 10px"><h2>'+ic+' '+ttl+'</h2>'+L.map(function(z){return '<div class="rec '+cls+'">'+(raw?z:esc(z))+'</div>'}).join('')+'</div>':''}
+function dashaSheet(j){var k=KDK,md=DSL[j];if(!k||!md)return;var e=dEval(k,md.p),bl=dBlocks(e),now=Date.now(),on=now>=md.s&&now<md.e,ads=dAntars(md);
+ var h='<h2 style="margin-top:0">⏳ '+pn(md.p)+LH(' Mahadasha',' महादशा')+'</h2><div class="row" style="margin:6px 0 10px">'+dTag(e.q)+'<b class="g">'+dRange({s:Math.max(md.s,k.ms),e:md.e})+'</b>'+(on?'<span class="tag" style="background:var(--grn)">'+LH('RUNNING NOW','अभी चल रही')+'</span>':now>md.e?'<span class="sm mut">'+LH('over','समाप्त')+'</span>':'')+'</div>'
+  +dBlk('📍',LH('PLACEMENT IN YOUR KUNDLI','आपकी कुंडली में स्थिति'),[dTxtPlace(e)],'nt')
+  +dBlk('📊',LH('RESULT OF THIS PERIOD','इस दशा का फल'),[LH('In these '+DY[DL.indexOf(md.p)]+' years '+PKW[md.p]+' shape your life, mostly through '+hTopic(e.h)+'.','इन '+DY[DL.indexOf(md.p)]+' वर्षों में '+pn(md.p)+' के विषय जीवन को दिशा देते हैं, मुख्य रूप से '+hTopic(e.h)+' के माध्यम से।')],'nt')
+  +dBlk('✅',LH('BENEFITS','लाभ'),bl.B,'')+dBlk('🛡️',LH('BE CAREFUL','सावधानी'),bl.C,'rav')+dBlk('🙏',LH('WHAT TO DO','क्या करें'),bl.R.map(function(z,i){return i==bl.R.length-1?z:esc(z)}),'',1);
+ h+='<div class="card" style="margin:0 0 10px"><h2>🔁 '+LH('ANTARDASHAS IN THIS PERIOD','इस दशा की अंतर्दशाएँ')+'</h2>'+ads.map(function(a,i){var c=dComb(k,md.p,a.p),o2=now>=a.s&&now<a.e;return '<button class="li gli" data-a="kantar" data-i="'+j+'" data-k="'+i+'"><div class="e">'+(o2?'▶️':'•')+'</div><div class="m"><b>'+pn(md.p)+' – '+pn(a.p)+'</b><span>'+dRange(a)+'</span></div>'+dTag(c.q)+'</button>'}).join('')+'<div class="note">'+LH('Tap any Antardasha for its result.','फल देखने के लिए किसी भी अंतर्दशा पर टैप करें।')+'</div></div>';
+ sheet(h+'<div class="note">'+LH('Worked out from your Kundli by classical rules. Use it as guidance.','आपकी कुंडली से शास्त्रीय नियमों पर गणना। इसे मार्गदर्शन मानें।')+'</div>')}
+function antarSheet(j,i){var k=KDK,md=DSL[j];if(!k||!md)return;var a=dAntars(md)[i],c=dComb(k,md.p,a.p),bl=dBlocks(c.b),now=Date.now(),on=now>=a.s&&now<a.e;
+ var rl=c.r=='Self'?LH('the same planet, so its results come in full','एक ही ग्रह, इसलिए फल पूरा मिलता है'):c.r=='Friend'?LH('friends, so they work together','मित्र हैं, इसलिए साथ मिलकर काम करते हैं'):c.r=='Enemy'?LH('enemies, so expect some clashes and mixed results','शत्रु हैं, इसलिए कुछ टकराव और मिले-जुले फल'):LH('neutral to each other','आपस में सम');
+ sheet('<h2 style="margin-top:0">🔁 '+pn(md.p)+' – '+pn(a.p)+'</h2><div class="row" style="margin:6px 0 10px">'+dTag(c.q)+'<b class="g">'+dRange(a)+'</b>'+(on?'<span class="tag" style="background:var(--grn)">'+LH('RUNNING NOW','अभी चल रही')+'</span>':'')+'</div>'
+  +dBlk('📍',LH('STATUS','स्थिति'),[dTxtPlace(c.b),LH(pn(a.p)+' and '+pn(md.p)+' are '+rl+'.',pn(a.p)+' और '+pn(md.p)+' '+rl+'।')],'nt')
+  +dBlk('📊',LH('IMPACT','प्रभाव'),[LH('Inside the '+pn(md.p)+' Mahadasha ('+hTopic(c.a.h)+'), this sub-period brings '+hTopic(c.b.h)+' forward.',pn(md.p)+' महादशा ('+hTopic(c.a.h)+') के भीतर यह अंतर्दशा '+hTopic(c.b.h)+' को आगे लाती है।')],'nt')
+  +dBlk('✅',LH('BENEFITS','लाभ'),bl.B,'')+dBlk('🛡️',LH('BE CAREFUL','सावधानी'),bl.C,'rav')+dBlk('🙏',LH('WHAT TO DO','क्या करें'),bl.R.map(function(z,q){return q==bl.R.length-1?z:esc(z)}),'',1)
+  +'<button class="btn2" data-a="kdasha" data-i="'+j+'" style="width:100%">‹ '+pn(md.p)+LH(' MAHADASHA',' महादशा')+'</button>')}
+function dRunCard(k,ds){var now=Date.now(),j=-1;DSL.forEach(function(x,i){if(now>=x.s&&now<x.e)j=i});if(j<0)return '';var md=DSL[j],ads=dAntars(md),ai=-1;ads.forEach(function(a,i){if(now>=a.s&&now<a.e)ai=i});if(ai<0)return '';
+ var a=ads[ai],c=dComb(k,md.p,a.p),nx=ads[ai+1]||(DSL[j+1]?dAntars(DSL[j+1])[0]:null),nxm=ads[ai+1]?md.p:(DSL[j+1]?DSL[j+1].p:null),bl=dBlocks(c.b),left=Math.round((a.e-now)/86400000);
+ var h='<div class="card"><h2>🔮 '+LH('RUNNING PERIOD PREDICTION','चल रही दशा का फल')+'</h2><div class="row" style="justify-content:space-between;margin-bottom:6px"><b class="g">'+pn(md.p)+' – '+pn(a.p)+'</b>'+dTag(c.q)+'</div><div class="note">'+dRange(a)+' · '+LH(left+' days left',left+' दिन बाकी')+'</div>'
+  +'<div class="pred"><div class="b g">'+LH('MAHADASHA · ','महादशा · ')+pn(md.p).toUpperCase()+'</div><div>'+esc(dTxtPlace(c.a))+'</div></div>'
+  +'<div class="pred"><div class="b g">'+LH('ANTARDASHA · ','अंतर्दशा · ')+pn(a.p).toUpperCase()+'</div><div>'+esc(dTxtPlace(c.b))+'</div></div>'
+  +'<div class="pred"><div class="b g">'+LH('WHAT THIS TIME BRINGS','यह समय क्या लाता है')+'</div>'+bl.B.slice(0,2).map(function(z){return '<div class="rec">'+esc(z)+'</div>'}).join('')+bl.C.slice(0,2).map(function(z){return '<div class="rec rav">'+esc(z)+'</div>'}).join('')+'<div class="rec">'+esc(remTxt(a.p))+'</div></div>'
+  +(nx?'<div class="pred"><div class="b g">'+LH('NEXT','अगली')+'</div><div>'+pn(nxm)+' – '+pn(nx.p)+' · '+LH('from ','')+dRange(nx).split(' – ')[0]+LH('',' से')+' '+dTag(dComb(k,nxm,nx.p).q)+'</div></div>':'')
+  +'<div class="row" style="margin-top:8px"><button class="btn2 sm" data-a="kantar" data-i="'+j+'" data-k="'+ai+'">'+LH('FULL DETAILS ›','पूरा विवरण ›')+'</button><button class="btn2 sm" data-a="kdasha" data-i="'+j+'">'+LH('ALL ANTARDASHAS ›','सभी अंतर्दशाएँ ›')+'</button></div></div>';
+ return h}
 /* ---------- KUNDLI ---------- */
 var KV=null,KE=false,KF=null;
 var PN={en:{su:'Sun',mo:'Moon',ma:'Mars',me:'Mercury',ju:'Jupiter',ve:'Venus',sa:'Saturn',ra:'Rahu',ke:'Ketu'},hi:{su:'सूर्य',mo:'चंद्र',ma:'मंगल',me:'बुध',ju:'गुरु',ve:'शुक्र',sa:'शनि',ra:'राहु',ke:'केतु'}};
@@ -1429,7 +1467,9 @@ function rKd(){var h='<div class="card"><h2>🪐 KUNDLI</h2><div class="note">En
  h+='<div class="card"><h2>PLANETS</h2><table class="kv pl"><tr><td>Planet</td><td>Sign</td><td>Degree</td><td>Nakshatra</td><td>House</td></tr>'+k.ps.map(function(p){return '<tr><td><b>'+pn(p.k)+'</b>'+(p.retro&&p.k!='ra'&&p.k!='ke'?' <span class="bad sm">R</span>':'')+'</td><td>'+tt.rashi[p.sign]+'</td><td>'+fmtDeg(p.deg)+'</td><td>'+tt.nak[p.nak]+' '+p.pada+'</td><td>'+k.house(p)+'</td></tr>'}).join('')+'</table></div></div>';
  h+=kPredict(k);
  h+=kExtra(k,KV,o,wd);
- h+='<div class="card"><h2>VIMSHOTTARI DASHA</h2><div class="cg">'+ds.list.slice(0,10).map(function(x){var on=Date.now()>=x.s&&Date.now()<x.e;return '<div class="'+(on?'now':'')+'"><b>'+pn(x.p)+'</b></div><div class="'+(on?'now':'')+'">'+ys(Math.max(x.s,k.ms))+'</div><div class="'+(on?'now':'')+' mut">'+ys(x.e)+'</div>'}).join('')+'</div><div class="note" style="margin-top:8px">Calculated with Lahiri ayanamsa. Use it as guidance.</div></div>';
+ KDK=k;DSL=ds.list.slice(0,10);
+ h+='<div class="card"><h2>VIMSHOTTARI DASHA</h2><div class="cg">'+DSL.map(function(x,j){var on=Date.now()>=x.s&&Date.now()<x.e,at=' data-a="kdasha" data-i="'+j+'" style="cursor:pointer"',q=dEval(k,x.p).q;return '<div class="'+(on?'now':'')+'"'+at+'><b>'+pn(x.p)+'</b> <span class="'+(q=='good'?'good':q=='bad'?'bad':'mid')+'">●</span></div><div class="'+(on?'now':'')+'"'+at+'>'+ys(Math.max(x.s,k.ms))+'</div><div class="'+(on?'now':'')+' mut"'+at+'>'+ys(x.e)+' ›</div>'}).join('')+'</div><div class="note" style="margin-top:8px">'+LH('Tap any period for its result and its Antardashas. ● green = good, yellow = mixed, red = careful. Calculated with Lahiri ayanamsa.','फल और अंतर्दशाएँ देखने के लिए किसी भी दशा पर टैप करें। ● हरा = शुभ, पीला = मिश्र, लाल = सावधान। लाहिरी अयनांश से गणना।')+'</div></div>';
+ h+=dRunCard(k,ds);
  $('kdv').innerHTML=h;var sv=D.querySelector('#kdv .kchart svg');if(sv){sv.style.cursor='pointer';sv.onclick=kChartClick}var gd=$('gdt');if(gd)gd.onchange=function(){GD=this.value||null;rKd()}}
 function kGps(){if(!navigator.geolocation){toast('Location is not available');return}toast('Finding location…',6000);navigator.geolocation.getCurrentPosition(function(p){var la=+p.coords.latitude.toFixed(4),lo=+p.coords.longitude.toFixed(4);$('klat').value=la;$('klon').value=lo;$('ktz').value=-new Date().getTimezoneOffset()/60;KF.pl={n:'My Location',lat:la,lon:lo,tz:-new Date().getTimezoneOffset()/60};toast('📍 Location set');if($('kpn'))$('kpn').innerHTML='Selected: <b>My Location</b> · '+la+', '+lo;revName(la,lo,function(n){if(KF.pl&&KF.pl.lat==la){KF.pl.n=n;if($('kpn'))$('kpn').innerHTML='Selected: <b>'+esc(n)+'</b> · '+la+', '+lo}})},function(){toast('Could not get location')},{timeout:15000})}
 function kMake(){var n=($('kn').value||'').trim(),d=$('kdt').value,t=$('ktm').value,la=parseFloat($('klat').value),lo=parseFloat($('klon').value),tz=parseFloat($('ktz').value);
@@ -1679,6 +1719,8 @@ function act(a,b){var t=todayYMD();
  case 'evic':[].forEach.call(D.querySelectorAll('#eve .chip'),function(c){c.classList.remove('on')});b.classList.add('on');break;
  case 'evy':b.classList.toggle('on');break;
  case 'evrep':D.querySelectorAll('#evr .chip').forEach(function(x){x.classList.toggle('on',x==b)});evTithiNote();break;
+ case 'kdasha':dashaSheet(+b.getAttribute('data-i'));break;
+ case 'kantar':antarSheet(+b.getAttribute('data-i'),+b.getAttribute('data-k'));break;
  case 'gdet':gochSheet(+b.getAttribute('data-i'));break;
  case 'gtoday':GD=null;rKd();break;
  case 'khouse':houseSheet(+b.getAttribute('data-h'));break;

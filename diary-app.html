@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved.">
+<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved."><script>/* owner test channel: the owner's account opens the beta version of My Diary first */try{if(localStorage.getItem('owh-diary-beta')==='1'&&!/[?&]stable=1/.test(location.search))location.replace('diary-app-beta.html'+location.search+location.hash)}catch(e){}</script>
 <meta charset="utf-8"><script src="owh-pwa.js" data-own="1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="owh-loader.js" data-owh="gears"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1085,7 +1085,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.8';
+const APP_VER = '2026-12-21.9';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -6526,6 +6526,7 @@ async function start(){
     if(booted&&booted!==u.uid){ location.reload(); return; }
     if(booted) return;
     booted=u.uid; OWH.uid=u.uid; OWH.name=u.name; OWH.email=u.email||''; $('owhGate').hidden=true;
+    try{ if(String(u.email||'').toLowerCase()===OWNER_EMAIL && !/[?&]stable=1/.test(location.search)){ localStorage.setItem('owh-diary-beta','1'); location.replace('diary-app-beta.html'+location.search+location.hash); return; } }catch(_){}
     if(A.mode==='firebase') OWH.cloud=Cloud(A.db,u.uid); else badge('off','Test mode: this device only');
     window.OWH_BOOT(u.uid);
     if(A.mode==='firebase') Admin(A.db,u);

@@ -824,7 +824,7 @@ body{background:var(--desk)}
 .secblk .stg{flex:none;border:0;background:transparent;color:var(--sa);font-size:18px;width:30px;height:34px;margin-left:-6px;transition:transform .2s}
 .secblk.col .stg{transform:rotate(-90deg)}
 .secblk .scnt{flex:none;font:600 12px var(--sans);color:var(--muted);white-space:nowrap}
-.secblk .scolb{font-size:15px}
+.secblk .scolb,.secblk .sshb{font-size:15px}.secblk .sshb{font-size:13px}
 .task.nsec{border-top:2px dashed var(--muted);margin-top:14px;padding-top:8px}
 .textblk.secend textarea,.textblk.secend .cvt,.textblk.secend .tshb{display:none}
 /* Section and template cards: what is inside the card belongs to it; drag a task (hold its tick box) in or out */
@@ -936,6 +936,15 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
 .tgrid th{white-space:normal}
 .tgrid .thc{min-width:0}.tgrid .thn{flex:1 1 auto;width:100%;text-overflow:ellipsis}
 .tgrid input[type=date],.tgrid input[type=datetime-local]{min-width:0;padding-left:4px;padding-right:2px}
+.tgrid th[data-th]{position:relative}
+.tgrid .trz{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;touch-action:none;z-index:4}
+.tgrid .trz::after{content:"";position:absolute;top:22%;bottom:22%;left:4px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--sa) 35%,transparent);opacity:0;transition:opacity .15s}
+.tgrid th:hover .trz::after,.tblblk.crz .trz::after{opacity:1}
+.tblblk.crz{cursor:col-resize;user-select:none}
+.tgrid th.vh{vertical-align:bottom}
+.tgrid th.vh .thc{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 4px}.tgrid th.vh .thi{display:none}.tgrid th.vh .thv{order:5;margin:0 auto}.tgrid th.vh .thc::after{content:'';order:4;flex-basis:100%}
+.tgrid th.vh .thv{writing-mode:vertical-rl;transform:rotate(180deg);max-height:150px;padding:4px 0;font:700 11.5px var(--sans);letter-spacing:.3px;text-transform:uppercase;color:var(--ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(pointer:coarse){.tgrid .trz{width:18px;right:-9px}.tgrid .trz::after{opacity:.8;left:8px}}
 .tgrid .thg{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--muted);font-size:14px;padding:4px 2px;margin-left:-4px;border-radius:5px}
 .tgrid .thg:active{cursor:grabbing}
 .tblblk.cdrag th[data-th]{transition:box-shadow .1s}
@@ -997,7 +1006,8 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
 .scp.tpop .tctypes button,.scp.tpop .sp3 button{width:auto;height:auto;min-width:0;border-radius:10px;box-shadow:none;outline:0}
 .scp.tpop .tctypes button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;border:1.5px solid var(--line);background:var(--paper);padding:8px}
 .scp.tpop .sp3 button{min-height:36px}
-@media(max-width:600px){.tblblk .tcount{order:5;flex-basis:100%;padding:0 0 4px 34px}}
+@media(max-width:600px){.tblblk .thd{flex-wrap:nowrap;gap:2px}.tblblk .tcount .tcl{display:none}.tblblk .thd .ic{width:30px}.tblblk .tal{display:none}}
+.tblblk .tcount{flex:none}.tblblk .tcount i{font-style:normal;padding:2px 7px;border-radius:9px;background:color-mix(in srgb,var(--sa) 12%,var(--paper));font:700 11px var(--sans);white-space:nowrap}
 .tpop .tctypes button{padding:8px}
 .tpop .tpl{display:flex;flex-direction:column;gap:4px;font:600 12px var(--sans);color:var(--muted);flex-basis:100%;margin-bottom:8px}
 .tpop .tpl select,.tpop .tpl input{min-height:38px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:600 14px var(--sans);background:var(--paper);color:var(--ink)}
@@ -1216,7 +1226,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.b16';
+const APP_VER = '2026-12-21.b17';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -2039,7 +2049,7 @@ function makeBlockEl(b) {
   } else if (b.type === 'section') {
     el.className = 'blk secblk';
     el.innerHTML = '<button class="stg" type="button" data-act="sectog" aria-label="Hide or show the tasks of this section" title="Hide / Show">▾</button><textarea class="sx" rows="1" data-x="1" aria-label="Section heading" placeholder="Section heading, e.g. Electrical"></textarea><span class="scnt" aria-live="polite"></span>' +
-      '<button class="ic scolb" type="button" data-act="seccol" aria-label="Section colour" title="Colour">🎨</button>' +
+      '<button class="ic sshb" type="button" data-act="secshare" aria-label="Share this section on WhatsApp" title="Share on WhatsApp">🟢</button><button class="ic scolb" type="button" data-act="seccol" aria-label="Section colour" title="Colour">🎨</button>' +
       '<button class="ic" type="button" data-act="del" aria-label="Remove section heading" title="Remove heading">✕</button>';
   } else {
     el.className = 'blk textblk';
@@ -3249,6 +3259,7 @@ els.sheet.addEventListener('click', e => {
   else if (a === 'seccol') secColour(id);
   else if (a === 'nosec') secOut(id);
   else if (a === 'tplshare') tplShare(id);
+  else if (a === 'secshare') secShare(id);
   else if (a === 'kfold') { const bb = getBlock(id); if (bb && progOf.has(id)) { begin(); if (bb.fold) delete bb.fold; else bb.fold = true; commit(); syncBlockEl(row, bb); secApply(); } }
 });
 els.sheet.addEventListener('input', e => {
@@ -3800,6 +3811,18 @@ function secOut(id) {
   toast(b.ns ? `Moved out of "${(sec.text || 'section').trim().slice(0, 30)}". Tasks below it are outside too.` : 'Back in the section above.');
 }
 /* share the tasks of one template on this page (its heading down to the next template heading) on WhatsApp */
+function secShare(id) {
+  const a = cur.blocks, h = a.findIndex(x => x.id === id); if (h < 0) return;
+  const L = ['*' + (a[h].text.trim() || 'Section').toUpperCase() + '*', '📅 ' + dayShort(cur.date)]; let n = 0, d = 0;
+  for (let k = h + 1; k < a.length; k++) { const x = a[k]; if (x.type === 'section' || isSecEnd(x) || (x.type === 'text' && x.tph)) break; const t = (x.text || '').trim(); if (!t || x.type === 'table') continue;
+    if (x.type === 'text') L.push(x.tpp ? '*' + t + '*' : t);
+    else { n++; if (x.done) d++; L.push('   '.repeat(x.lv || 0) + (x.done ? '✅ ' : '☐ ') + t + (x.who ? ' 👤 ' + x.who.trim() : '') + (x.pc && !x.done ? ' (' + x.pc + '%)' : '')); } }
+  if (!n && L.length <= 2) { toast('This section has nothing to share yet'); return; }
+  L.splice(2, 0, `${n - d} pending · ${d} done`, ''); L.push('', '— My Diary');
+  const msg = L.join('\n');
+  if (msg.length > 3000) { copyText(msg, 'Long list copied. Open WhatsApp and paste it.'); return; }
+  openOut('https://wa.me/?text=' + encodeURIComponent(msg));
+}
 function tplShare(id) {
   const a = cur.blocks, h = a.findIndex(x => x.id === id); if (h < 0) return;
   const L = ['*' + a[h].text.trim() + '*', '📅 ' + dayShort(cur.date)];
@@ -4485,6 +4508,7 @@ function sanTCols(cols) {
     const o = { id, n: String(c.n || TK[c.k][1]).slice(0, 40), k: c.k };
     if (['sel', 'stat', 'pri'].includes(c.k)) { const op = (Array.isArray(c.o) ? c.o : []).map(x => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 20); o.o = op.length ? op : (c.k === 'pri' ? TPRI.slice() : c.k === 'stat' ? TSTAT.slice() : ['Option 1']); }
     if (c.k === 'rem') o.a = c.a === 'n' ? 'n' : 'a';
+    if (c.w >= 40 && c.w <= 900) o.w = Math.round(c.w); if (c.vh) o.vh = 1;
     return o; }).filter(Boolean);
 }
 function sanTRows(rows, cols) {
@@ -4541,9 +4565,9 @@ function tRender(el, b) {
   el.classList.toggle('col', !!b.col); el.classList.toggle('solid', (b.sp || 0) >= 55);
   const al = [b.dt ? (b.da === 'a' ? '⏰ ' : '🔔 ') + fmt12(b.dt) : '', b.dt2 ? '🏁 ' + fmt12(b.dt2) : ''].filter(Boolean).join(' · ');
   el.innerHTML = `<div class="thd"><button class="stg" type="button" data-ta="fold" aria-label="Hide or show the table" title="Hide / Show">▾</button><input class="tnm" data-tn="1" value="${esc(b.text)}" placeholder="Table name, e.g. SHIFT JOBS" aria-label="Table name">
-    <span class="tcount">${nr ? `${nr - nd} pending · ${nd} done` : ''}${al ? `<b class="tal">${al}</b>` : ''}</span>
+    <span class="tcount">${nr ? `<i title="${nr - nd} pending, ${nd} done">${nd}/${nr}<span class="tcl"> done</span></i>` : ''}${al ? `<b class="tal">${al}</b>` : ''}</span>
     <button class="ic" type="button" data-ta="share" aria-label="Share on WhatsApp" title="Share on WhatsApp">🟢</button><button class="ic" type="button" data-ta="opts" aria-label="Colour, alarms and more" title="Colour, alarms, more">🎨</button><button class="ic" type="button" data-ta="del" aria-label="Delete table" title="Delete table">✕</button></div>
-    <div class="tbody"><div class="tscroll"><table class="tgrid" style="min-width:${74 + b.tc.reduce((s, c) => s + TMINW[c.k], 0)}px">${tColgroup(b)}<thead><tr><th class="tno">#</th>${b.tc.map(c => `<th class="k-${c.k}" data-th="${c.id}"><div class="thc"><span class="thg" data-cdrag="1" title="Drag to move this column" aria-label="Drag to move column">⠿</span><span class="thi">${TK[c.k][0]}</span><input class="thn" data-hn="${c.id}" value="${esc(c.n)}" aria-label="Column name" size="4"><button type="button" class="thm" data-ta="cmenu" aria-label="Column options" title="Column options">▾</button></div></th>`).join('')}<th class="tplus"><button type="button" data-ta="cadd" title="Add a column" aria-label="Add a column">＋</button></th></tr></thead>
+    <div class="tbody"><div class="tscroll"><table class="tgrid" style="min-width:${tMinW(b)}px">${tColgroup(b)}<thead><tr><th class="tno">#</th>${b.tc.map(c => `<th class="k-${c.k}${c.vh ? ' vh' : ''}" data-th="${c.id}"><div class="thc"><span class="thg" data-cdrag="1" title="Drag to move this column" aria-label="Drag to move column">⠿</span><span class="trz" data-crz="1" title="Drag to change the column width" aria-hidden="true"></span><span class="thi">${TK[c.k][0]}</span>${c.vh ? `<span class="thv" data-ta="cmenu" title="${esc(c.n)}">${esc(c.n)}</span>` : `<input class="thn" data-hn="${c.id}" value="${esc(c.n)}" aria-label="Column name" size="4">`}<button type="button" class="thm" data-ta="cmenu" aria-label="Column options" title="Column options">▾</button></div></th>`).join('')}<th class="tplus"><button type="button" data-ta="cadd" title="Add a column" aria-label="Add a column">＋</button></th></tr></thead>
     <tbody>${tRowsHtml(b, done)}</tbody></table></div></div>`;
   el._sig = JSON.stringify(b);
   el.querySelectorAll('textarea').forEach(tAuto);
@@ -4552,8 +4576,21 @@ function tRender(el, b) {
 /* the table fits the diary page: each column gets a share of the width by its kind, and only very many columns make it scroll sideways */
 const TW = { txt: 3, who: 2, stat: 1.6, sel: 1.6, pri: 1.3, chk: 0.9, start: 1.9, end: 1.9, date: 1.9, since: 1.3, rem: 2.6, num: 1.1 };
 const TMINW = { txt: 84, who: 72, stat: 74, sel: 74, pri: 64, chk: 44, start: 100, end: 100, date: 100, since: 62, rem: 146, num: 52 };
-function tColgroup(b) { const tot = b.tc.reduce((s, c, i) => s + TW[c.k] * (i === 0 && c.k === 'txt' ? 1.4 : 1), 0);
-  return `<colgroup><col style="width:30px">${b.tc.map((c, i) => `<col style="width:${(TW[c.k] * (i === 0 && c.k === 'txt' ? 1.4 : 1) / tot * 100).toFixed(3)}%">`).join('')}<col style="width:44px"></colgroup>`; }
+function tColgroup(b) { const tot = b.tc.reduce((s, c, i) => s + (c.w ? 0 : TW[c.k] * (i === 0 && c.k === 'txt' ? 1.4 : 1)), 0) || 1;
+  return `<colgroup><col style="width:30px">${b.tc.map((c, i) => `<col style="width:${c.w ? c.w + 'px' : (TW[c.k] * (i === 0 && c.k === 'txt' ? 1.4 : 1) / tot * 100).toFixed(3) + '%'}">`).join('')}<col style="width:44px"></colgroup>`; }
+const tMinW = b => 74 + b.tc.reduce((s, c) => s + (c.w || TMINW[c.k]), 0);
+/* drag the right edge of a column header to make it wider or narrower */
+function tColResize(el, z, e) {
+  const b = tBlock(el); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const th = z.closest('[data-th]'), c = b.tc.find(x => x.id === th.dataset.th); if (!c) return;
+  const ci = b.tc.indexOf(c), col = el.querySelectorAll('colgroup col')[ci + 1], tbl = el.querySelector('.tgrid'), x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+  try { z.setPointerCapture(e.pointerId); } catch (_) {} el.classList.add('crz');
+  let w = w0; const base = tMinW(b) - (c.w || TMINW[c.k]);
+  const mv = ev => { w = Math.round(Math.max(40, Math.min(900, w0 + ev.clientX - x0))); col.style.width = w + 'px'; tbl.style.minWidth = (base + w) + 'px'; };
+  const up = () => { z.removeEventListener('pointermove', mv); z.removeEventListener('pointerup', up); z.removeEventListener('pointercancel', up); el.classList.remove('crz');
+    if (Math.abs(w - w0) < 3) return; begin(); c.w = w; commit(); tRender(el, b); };
+  z.addEventListener('pointermove', mv); z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
+}
 /* there is always one empty row at the bottom: writing in it makes the next one */
 function tTrail(b) { const l = b.tr[b.tr.length - 1]; if (!l || !tIsEmpty(l)) b.tr.push(Object.assign({ id: uid().slice(0, 10), at: Date.now(), v: {} }, l && !l.h && l.lv ? { lv: l.lv } : {})); }
 /* ---- sub-tasks and merged cells inside a table ----
@@ -4578,7 +4615,7 @@ function tRowsHtml(b, done) {
     if (r.h) num.length = 0; else if (!empty) { num.length = lv + 1; for (let k = 0; k < lv; k++) if (!num[k]) num[k] = 1; num[lv] = (num[lv] || 0) + 1; no = num.join('.'); }
     const del = empty ? '' : `<button type="button" data-ta="rdel" aria-label="Delete row" title="Delete row">✕</button>`;
     const kd0 = kids.get(r.id), pg = kd0 ? `<span class="tprog${kd0.every(k => done.has(k.id)) ? ' ok' : ''}">${kd0.filter(k => done.has(k.id)).length}/${kd0.length}</span>` : '';
-    const tno = `<td class="tno"${empty ? '' : ' data-ta="rmenu" title="Row options: sub-task, merge, heading, move" role="button" tabindex="0"'}>${empty ? '＋' : r.h ? '▭' : no}${pg}</td>`;
+    const tno = `<td class="tno"${empty ? ' data-ta="rnew" title="New row" role="button"' : ' data-ta="rmenu" title="Row options: sub-task, merge, heading, move · double tap with the pen: new row below" role="button" tabindex="0"'}>${empty ? '＋' : r.h ? '▭' : no}${pg}</td>`;
     if (r.h) { const c0 = b.tc[0];
       out += `<tr data-tr="${r.id}" class="thrw">${tno}<td class="k-h" colspan="${N}"><textarea rows="1" data-tc="${c0.id}" data-hd="1" placeholder="Heading">${esc(r.v[c0.id] == null ? '' : String(r.v[c0.id]))}</textarea></td><td class="tx">${del}</td></tr>`; return; }
     const kd = kids.get(r.id), isD = done.has(r.id); let cells = '';
@@ -4642,7 +4679,9 @@ function makeTableEl(b) {
   el.addEventListener('focusin', () => tWhoList());
   el.addEventListener('input', e => tInput(el, e.target, false));
   el.addEventListener('change', e => tInput(el, e.target, true));
-  el.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && !e.shiftKey && t.matches('textarea[data-tc],input[data-tc]')) { e.preventDefault(); tNextRow(el, t); }
+  el.addEventListener('keydown', e => { const t = e.target;
+    if (e.key === 'Enter' && (e.altKey || e.shiftKey) && t.matches('textarea[data-tc]')) { e.preventDefault(); const a0 = t.selectionStart, b0 = t.selectionEnd; t.setRangeText('\n', a0, b0, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey && t.matches('textarea[data-tc],input[data-tc]')) { e.preventDefault(); tNextRow(el, t); }
     else if (e.key === 'Enter' && t.matches('.thn,.tnm')) { e.preventDefault(); t.blur(); }
     else if (e.key === 'Tab' && t.matches('[data-tc]') && !t.dataset.hd) { const b = tBlock(el), tr = t.closest('[data-tr]'), i = b ? b.tr.findIndex(x => x.id === tr.dataset.tr) : -1; if (i < 0 || t.dataset.tc !== b.tc[0].id) return;
       const r = b.tr[i], lv = r.lv || 0; let prev = null; for (let k = i - 1; k >= 0; k--) { if (b.tr[k].h) break; prev = b.tr[k]; break; }
@@ -4651,7 +4690,12 @@ function makeTableEl(b) {
       tRender(el, b); commit(); const f = el.querySelector(`[data-tr="${r.id}"] [data-tc="${b.tc[0].id}"]`); if (f) f.focus(); }
     else if (e.key === 'Enter' && e.target.matches('.tno')) { e.preventDefault(); tRowMenu(el, tBlock(el), e.target); } });
   el.addEventListener('click', e => tClick(el, e));
-  el.addEventListener('pointerdown', e => { const g = e.target.closest('[data-cdrag]'); if (g) tColDrag(el, g, e); });
+  el.addEventListener('pointerdown', e => { const g = e.target.closest('[data-cdrag]'); if (g) { tColDrag(el, g, e); return; } const z = e.target.closest('[data-crz]'); if (z) tColResize(el, z, e); });
+  let lastTap = { t: 0, r: '' };
+  el.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; const tr = e.target.closest('tbody tr[data-tr]'); if (!tr) return;
+    if (e.pointerType === 'touch' && !e.target.closest('.tno')) return;
+    const now = Date.now(); if (lastTap.r === tr.dataset.tr && now - lastTap.t < 380) { lastTap = { t: 0, r: '' }; const b = tBlock(el); if (!b) return; const i = b.tr.findIndex(x => x.id === tr.dataset.tr); if (i >= 0 && !tIsEmpty(b.tr[i])) { e.preventDefault(); tAddBelow(el, b, i); } return; }
+    lastTap = { t: now, r: tr.dataset.tr }; });
   return el;
 }
 /* ⠿ drag a column header left or right to put it before / after another column */
@@ -4699,8 +4743,17 @@ function tInput(el, t, changed) {
 }
 function tNextRow(el, t) {
   const b = tBlock(el), tr = t.closest('[data-tr]'); if (!b || !tr) return;
-  const i = b.tr.findIndex(x => x.id === tr.dataset.tr), cid = t.dataset.tc;
-  const nx = el.querySelectorAll('tbody tr')[i + 1]; const f = nx && nx.querySelector(`[data-tc="${cid}"]`); if (f) f.focus();
+  const i = b.tr.findIndex(x => x.id === tr.dataset.tr), cid = t.dataset.tc; if (i < 0) return;
+  const r = b.tr[i]; if (tIsEmpty(r)) return;   // already on the empty bottom row
+  tAddBelow(el, b, i, cid);
+}
+/* a new row right under this row (after its sub-tasks), same level, caret in the same column */
+function tAddBelow(el, b, i, cid) {
+  const r = b.tr[i], [, e] = tSpan(b, i), nx = b.tr[e];
+  let id;
+  if (nx && tIsEmpty(nx) && (nx.lv || 0) === (r.h ? 0 : r.lv || 0)) id = nx.id;
+  else { begin(); const n = Object.assign({ id: uid().slice(0, 10), at: Date.now(), v: {} }, !r.h && r.lv ? { lv: r.lv } : {}); b.tr.splice(e, 0, n); id = n.id; tRender(el, b); commit(); }
+  const f = el.querySelector(`[data-tr="${id}"] [data-tc="${cid || b.tc[0].id}"]`) || el.querySelector(`[data-tr="${id}"] [data-tc]`); if (f) f.focus();
 }
 function tPop(el, anchor, html, onClick) {
   document.querySelectorAll('.tpop').forEach(x => x.remove());
@@ -4718,6 +4771,8 @@ function tPop(el, anchor, html, onClick) {
 function tClick(el, e) {
   const a = e.target.closest('[data-ta]'); if (!a) return; const b = tBlock(el); if (!b) return; const k = a.dataset.ta;
   if (k === 'rmenu') { tRowMenu(el, b, a); return; }
+  if (k === 'rnew') { const f = a.closest('tr').querySelector('[data-tc]'); if (f) f.focus(); return; }
+  if (k === 'vh') { const c = b.tc.find(x => x.id === a.dataset.cid); if (!c) return; begin(); if (c.vh) delete c.vh; else c.vh = 1; commit(); document.querySelectorAll('.tpop').forEach(x => x.remove()); tRender(el, b); return; }
   if (k === 'rfold') { const r = b.tr.find(x => x.id === a.closest('[data-tr]').dataset.tr); if (!r) return; begin(); if (r.fold) delete r.fold; else r.fold = 1; tRender(el, b); commit(); return; }
   if (k === 'fold') { begin(); if (b.col) delete b.col; else b.col = 1; tRender(el, b); commit(); return; }
   if (k === 'rdel') { const rid = a.closest('[data-tr]').dataset.tr, ri = b.tr.findIndex(r => r.id === rid); if (ri < 0) return; begin(); const [s0, e0] = tSpan(b, ri); b.tr.splice(s0, e0 - s0); tRender(el, b); commit(); syncNativeRem(true); toast('Row deleted', 'Undo', undo); return; }
@@ -4730,12 +4785,16 @@ function tClick(el, e) {
     return; }
   if (k === 'cmenu') { const cid = a.closest('[data-th]').dataset.th, c = b.tc.find(x => x.id === cid); if (!c) return; const ci = b.tc.indexOf(c);
     tPop(el, a, `<div class="tph">${TK[c.k][0]} ${esc(c.n).toUpperCase()}</div>
+      <label class="tpl">Name<input data-cnm value="${esc(c.n)}" maxlength="40"></label>
       <label class="tpl">Type<select data-cty>${TK_ORDER.map(k2 => `<option value="${k2}"${k2 === c.k ? ' selected' : ''}>${TK[k2][0]} ${TK[k2][1]}</option>`).join('')}</select></label>
       ${['sel', 'stat', 'pri'].includes(c.k) ? `<label class="tpl">Choices (comma between)<input data-cop value="${esc(c.o.join(', '))}"></label>` : ''}
       ${c.k === 'rem' ? `<div class="sp3"><button type="button" data-cal="a" class="${c.a !== 'n' ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-cal="n" class="${c.a === 'n' ? 'on' : ''}">🔔 Notification</button></div>` : ''}
       <small class="tchint">${esc(TK[c.k][2])}</small>
+      <div class="sp3"><button type="button" data-ta="vh" data-cid="${c.id}" class="${c.vh ? 'on' : ''}">↕ Vertical Name</button>${c.w ? `<button type="button" data-cwr="1">↔ Auto Width</button>` : ''}</div>
       <div class="sp3"><button type="button" data-cmv="-1"${ci ? '' : ' disabled'}>← Left</button><button type="button" data-cmv="1"${ci < b.tc.length - 1 ? '' : ' disabled'}>Right →</button><button type="button" data-cdel class="tdanger">🗑️ Delete</button></div>`, (ev, p) => {
       const x = ev.target.closest('button'); if (!x) return;
+      if (x.dataset.ta === 'vh') { ev.stopPropagation(); begin(); if (c.vh) delete c.vh; else c.vh = 1; commit(); p.remove(); tRender(el, b); return; }
+      if (x.dataset.cwr) { begin(); delete c.w; commit(); p.remove(); tRender(el, b); return; }
       if (x.dataset.cal) { begin(); c.a = x.dataset.cal; commit(); p.remove(); tRender(el, b); syncNativeRem(true); return; }
       if (x.dataset.cmv) { const j = ci + +x.dataset.cmv; begin(); b.tc.splice(ci, 1); b.tc.splice(j, 0, c); commit(); p.remove(); tRender(el, b); return; }
       if (x.hasAttribute('data-cdel')) { if (b.tc.length <= 1) { toast('Keep at least one column'); return; } begin(); b.tc.splice(ci, 1); b.tr.forEach(r => { delete r.v[c.id]; if (r.ok) delete r.ok[c.id]; }); commit(); p.remove(); tRender(el, b); syncNativeRem(true); toast(`Column "${c.n}" deleted`, 'Undo', undo); } });
@@ -4744,6 +4803,7 @@ function tClick(el, e) {
       if (t.hasAttribute('data-cty')) { begin(); const old = c.n === TK[c.k][1], nc = tCol(old ? TK[t.value][1] : c.n, t.value); nc.id = c.id; b.tc[ci] = nc;
         b.tr.forEach(r => { const v = r.v[c.id]; if (v == null) return; const ok = nc.k === 'chk' ? typeof v === 'boolean' : nc.k === 'num' || nc.k === 'rem' ? typeof v === 'number' : typeof v === 'string'; if (!ok) delete r.v[c.id]; });
         commit(); P.remove(); tRender(el, b); syncNativeRem(true); }
+      if (t.hasAttribute('data-cnm')) { const v = t.value.trim().slice(0, 40); if (!v) return; begin(); c.n = v; commit(); tRender(el, b); return; }
       if (t.hasAttribute('data-cop')) { const o = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 20); if (!o.length) return; begin(); c.o = o; commit(); tRender(el, b); } });
     return; }
   if (k === 'opts') { tOpts(el, b, a); return; }

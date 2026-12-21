@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved.">
+<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved."><script>/* owner test channel: the owner's account opens the beta version of My Diary first */try{if(localStorage.getItem('owh-diary-beta')==='1'&&!/[?&]stable=1/.test(location.search))location.replace('diary-app-beta.html'+location.search+location.hash)}catch(e){}</script>
 <meta charset="utf-8"><script src="owh-pwa.js" data-own="1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="owh-loader.js" data-owh="gears"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6587,6 +6587,7 @@ async function start(){
     if(booted&&booted!==u.uid){ location.reload(); return; }
     if(booted) return;
     booted=u.uid; OWH.uid=u.uid; OWH.name=u.name; OWH.email=u.email||''; $('owhGate').hidden=true;
+    try{ if(String(u.email||'').toLowerCase()===OWNER_EMAIL && !/[?&]stable=1/.test(location.search)){ localStorage.setItem('owh-diary-beta','1'); location.replace('diary-app-beta.html'+location.search+location.hash); return; } }catch(_){}
     if(A.mode==='firebase') OWH.cloud=Cloud(A.db,u.uid); else badge('off','Test mode: this device only');
     window.OWH_BOOT(u.uid);
     if(A.mode==='firebase') Admin(A.db,u);

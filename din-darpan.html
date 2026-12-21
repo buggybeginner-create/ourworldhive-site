@@ -27,6 +27,9 @@ nav.tabs button{flex:1;appearance:none;border:0;background:none;padding:8px 2px 
 nav.tabs button b{font-size:19px;line-height:1;filter:grayscale(.5)}
 nav.tabs button.on{color:var(--gold)}nav.tabs button.on b{filter:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
+.fy{padding:0;overflow:hidden}.fyh{display:flex;width:100%;gap:12px;align-items:center;padding:13px 14px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.fyh .e{font-size:26px;flex:none;width:34px;text-align:center}.fyh .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.fyh .m b{font-size:14px;letter-spacing:.06em;color:var(--h2,var(--hd))}.fyh .m span{font-size:13px;color:var(--tx2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.fyh .cv{font-size:24px;color:var(--tx2);transition:transform .2s;flex:none}.fy.open .cv{transform:rotate(90deg)}.fyb{display:none;padding:0 14px 14px;border-top:1px solid var(--line);padding-top:12px}.fy.open .fyb{display:block}
+.fold>h2{cursor:pointer;position:relative;padding-right:28px;user-select:none}.fold>h2:after{content:'▾';position:absolute;right:2px;top:-3px;font-size:18px;color:var(--tx2)}.fold.shut>h2{margin:0}.fold.shut>h2:after{content:'›';font-size:22px;top:-7px}.fold.shut>:not(h2){display:none!important}
+.wfl{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);line-height:1.45;font-size:14px}.wfl:last-child{border-bottom:0}.wfl .i{flex:none}.fyt{border-top-color:var(--grn)}
 .card{border-top:3px solid var(--gold2)}.card h2{font-size:14px;letter-spacing:.08em;margin:0 0 10px;color:var(--h2,var(--hd));font-weight:800}
 .pill{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:600;font-size:14px}
 .g{color:var(--gold)}.r{color:var(--red)}.mut{color:var(--tx2)}.sm{font-size:12.5px}.b{font-weight:700}
@@ -150,10 +153,10 @@ input[type=color]{width:54px;height:34px;padding:2px;flex:none}
 <header><img class="logo" src="din-darpan-icon-192.png" alt=""><h1 id="htitle">DIN DARPAN<small id="hsub"></small></h1><button class="ib" id="locBtn" title="Change location">📍 <span id="locName"></span></button></header>
 <div id="views"><div id="track">
  <section class="view" id="v-home"><div class="wrap" id="home"></div></section>
+ <section class="view" id="v-you"><div class="wrap" id="you"></div></section>
  <section class="view" id="v-cal"><div class="wrap" id="cal"></div></section>
  <section class="view" id="v-fest"><div class="wrap" id="fest"></div></section>
- <section class="view" id="v-cd"><div class="wrap" id="cdv"></div></section>
- <section class="view" id="v-kd"><div class="wrap" id="kdv"></div></section>
+  <section class="view" id="v-kd"><div class="wrap" id="kdv"></div></section>
  <section class="view" id="v-muh"><div class="wrap" id="muh"></div></section>
  <section class="view" id="v-mantra"><div class="wrap" id="mantra"></div></section>
  <section class="view" id="v-more"><div class="wrap" id="more"></div></section>
@@ -727,8 +730,8 @@ function cdPush(f,ser){if(inCd(f.uid))return 0;S.cd.push({uid:f.uid,n:f.n,h:f.h,
 function toggleCd(f){if(inCd(f.uid)){S.cd=S.cd.filter(function(c){return c.uid!=f.uid});toast(LH('Removed from countdown','काउंटडाउन से हटाया गया'))}else{var rl=cdRelated(f),tk=key.apply(null,todayYMD()),n=0;cdPush(f,rl.length);rl.forEach(function(x){if(x.d>=tk)n+=cdPush(x,1)});S.cd.sort(function(a,b){return a.d<b.d?-1:1});
   toast(n?LH('Added to countdown ⏳ with '+n+' related: ','काउंटडाउन में जोड़ा ⏳, साथ में '+n+' जुड़े: ')+rl.filter(function(x){return x.d>=tk}).slice(0,4).map(function(x){return fname(x)}).join(', '):LH('Added to countdown ⏳','काउंटडाउन में जोड़ा गया ⏳'),4500)}save('cd');rerender()}
 /* ---------- tabs & swipe ---------- */
-var TABS=[['home','🏠','HOME'],['cal','📅','CALENDAR'],['fest','🪔','FESTIVALS'],['cd','⏳','COUNTDOWN'],['kd','🪐','KUNDLI'],['muh','🕉️','MUHURAT'],['mantra','📿','MANTRA'],['more','⚙️','MORE']],cur=0;
-function tix(n){for(var i=0;i<TABS.length;i++)if(TABS[i][0]==n)return i;return 0}
+var TABS=[['home','🏠','HOME'],['you','🔮','FOR YOU'],['cal','📅','CALENDAR'],['fest','🪔','FESTIVALS'],['kd','🪐','KUNDLI'],['muh','🕉️','MUHURAT'],['mantra','📿','MANTRA'],['more','⚙️','MORE']],cur=0;
+function tix(n){if(n=='cd'){FV.seg='cd';n='fest'}for(var i=0;i<TABS.length;i++)if(TABS[i][0]==n)return i;return 0}
 function goT(n){go(tix(n))}
 function tabs(){$('tabs').innerHTML=TABS.map(function(t,i){return '<button data-tab="'+i+'" class="'+(i==cur?'on':'')+'"><b>'+t[1]+'</b>'+t[2]+'</button>'}).join('');var on=$('tabs').querySelector('.on');if(on&&on.scrollIntoView&&$('tabs').scrollWidth>$('tabs').clientWidth){try{on.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}}
 function snap(){var tr=$('track');tr.style.transition='';tr.style.transform='translateX('+(-100*cur)+'%)';fixX()}
@@ -748,7 +751,7 @@ function closeSheet(){$('sheet').classList.remove('on')}
 $('sheet').addEventListener('click',function(e){if(e.target.id=='sheet')closeSheet()});
 W.owhBack=function(){if($('sheet').classList.contains('on')){closeSheet();return true}if(cur!=0){go(0);return true}return false};
 /* ---------- render ---------- */
-function render(v){try{({home:rHome,cal:rCal,fest:rFest,cd:rCd,kd:rKd,muh:rMuh,mantra:rMantra,more:rMore})[v]()}catch(e){console.error(e)}}
+function render(v){try{({home:rHome,you:rYou,cal:rCal,fest:rFest,kd:rKd,muh:rMuh,mantra:rMantra,more:rMore})[v]()}catch(e){console.error(e)}}
 function rerender(){render(TABS[cur][0]);hdr()}
 function hdr(){var t=todayYMD(),d=new Date(Date.UTC(t[0],t[1],t[2]));$('hsub').textContent=WD[d.getUTCDay()]+', '+t[2]+' '+MONF[t[1]]+' '+t[0];$('locName').textContent=S.loc.n.length>14?S.loc.n.slice(0,13)+'…':S.loc.n}
 /* current panchang day: before sunrise it is still yesterday's Hindu day */
@@ -775,16 +778,17 @@ function rHome(){var now=Date.now(),p=hinduToday(),tt=T(),nw=lt(now);
  var flags='';if(pan){var pe=PE.nakEnd(now),g=0;while(PE.nakAt(pe+60000)!=0&&g++<6)pe=PE.nakEnd(pe+60000);flags+='<span class="chip"><b class="r">📕 Panchak</b><span class="k">'+left(pe)+' left</span></span>'}
  if(gand){var ge=PE.nakEnd(now);if([0,9,18].indexOf(ni)<0||true){var nn=PE.nakAt(ge+60000);if([0,8,9,17,18,26].indexOf(nn)>=0)ge=PE.nakEnd(ge+60000)}flags+='<span class="chip"><b class="r">📕 Gand Mool</b><span class="k">'+left(ge)+' left</span></span>'}
  if(flags)h+='<div class="chips">'+flags+'</div>';
+ h+='<div style="margin-top:12px">'+youTeaser(p)+'</div>';
  /* upcoming */
- var tk=key(nw.getUTCFullYear(),nw.getUTCMonth(),nw.getUTCDate()),ups=upcoming(tk,6),yg=[];
+ var tk=key(nw.getUTCFullYear(),nw.getUTCMonth(),nw.getUTCDate()),ups=upcoming(tk,4),yg=[];
  for(var i=0;i<3;i++){var dd=addD(p.y,p.m,p.d,i),pp=P(dd[0],dd[1],dd[2]);pp.yogas.forEach(function(y){if(y.e>now)yg.push(y)})}
  h+='<div class="mh">UPCOMING</div><div class="up">';
  yg.slice(0,1).forEach(function(y){h+='<button class="upc" data-tab="muh"><div class="w">'+whenW(y.s)+'</div><div class="n" style="color:var(--grn)">🟩 '+(S.lang!='en'?tr(y.h):y.n)+'</div><div class="sm mut">'+dLabel(y.s).slice(0,3)+' '+hm(y.s)+' – '+dLabel(y.e).slice(0,3)+' '+hm(y.e)+'</div></button>'});
  ups.forEach(function(f){var n=daysBetween(tk,f.d);h+='<button class="upc" data-fu="'+esc(f.uid)+'"><div class="w">'+(n<2?inDays(n).toUpperCase():dayW(f.d))+'</div><div class="n" style="color:'+ccol(f.c)+'">'+f.e+' '+esc(fname(f))+'</div><div class="sm mut">'+(n<2?dayW(f.d):inDays(n))+'</div></button>'});
  h+='</div>';
- h+='<div style="margin-top:12px">'+perCard(p.k,'🕉️ SACRED PERIOD NOW')+horoCard(p)+recCard(p,'🙏 TODAY: DO & AVOID')+todayMantraCard()+'</div>';
- if(S.cd.length){h+='<div class="mh">MY COUNTDOWN</div>';S.cd.slice().sort(cdSort).slice(0,4).forEach(function(c){h+=cdRow(c,tk,true)})}
- h+='<div class="mh">EXPLORE</div><div class="grid2">'+[['cal','📅 Month View','English + Hindu dates'],['kd','🪐 Kundli','Birth chart and details'],['fest','🪔 Festivals','Festival and vrat dates'],['cd','⏳ Countdown','Festivals on your widget'],['muh','⏱️ Muhurat','Choghadiya, Hora, Rahu Kaal'],['mantra','📿 Mantras','By day, god, planet and need'],['more','⚙️ Settings','Location, look, reminders']].map(function(x){return '<button class="tile" data-tab="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('')+'</div>';
+ 
+ if(S.cd.length){h+='<div class="row" style="justify-content:space-between"><div class="mh">MY COUNTDOWN</div><button class="btn2 sm" data-tab="cd">'+LH('ALL ›','सभी ›')+'</button></div>';S.cd.slice().sort(cdSort).slice(0,3).forEach(function(c){h+=cdRow(c,tk,true)})}
+ h+='<div class="mh">EXPLORE</div><div class="grid2">'+[['you','🔮 For You','Your day, Kundli wise'],['cal','📅 Month View','English + Hindu dates'],['kd','🪐 Kundli','Birth chart and details'],['fest','🪔 Festivals','Festival and vrat dates'],['cd','⏳ Countdown','Festivals on your widget'],['muh','⏱️ Muhurat','Choghadiya, Hora, Rahu Kaal'],['mantra','📿 Mantras','By day, god, planet and need'],['more','⚙️ Settings','Location, look, reminders']].map(function(x){return '<button class="tile" data-tab="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('')+'</div>';
  $('home').innerHTML=h}
 function moonIcon(t){if(t==14)return '🌕';if(t==29)return '🌑';return t<15?(t<4?'🌒':t<9?'🌓':'🌔'):(t<19?'🌖':t<24?'🌗':'🌘')}
 function dayW(k){var a=pk(k),d=new Date(Date.UTC(a[0],a[1],a[2]));return (WD[d.getUTCDay()]+' '+a[2]+' '+MON[a[1]]).toUpperCase()}
@@ -845,10 +849,11 @@ function daySheet(k){SEL=k;var a=pk(k),p=P(a[0],a[1],a[2]),tt=T(),fs=festOn(k),p
  sheet(h);var dk=function(){$('dkbox').innerHTML=kChartBlock(kMoment(k,$('dkt').value||'12:00',S.loc),true)};$('dkt').onchange=dk;dk()}
 /* ---------- festivals tab ---------- */
 var FV={y:null,q:'',c:'all',w:LS.get('fw','all')};
-function rFest(){var t=todayYMD(),tk=key(t[0],t[1],t[2]);if(!FV.y)FV.y=t[0];var y=FV.y;
+function fSeg(){return '<div class="seg fseg" style="margin-bottom:12px">'+[['list','🪔 '+LH('FESTIVALS','त्योहार')],['cd','⏳ '+LH('MY COUNTDOWN','मेरा काउंटडाउन')+(S.cd.length?' ('+S.cd.length+')':'')]].map(function(x){return '<button data-a="fseg" data-v="'+x[0]+'" class="'+((FV.seg||'list')==x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'}
+function rFest(){if(FV.seg=='cd'){$('fest').innerHTML=fSeg()+cdHtml();return}var t=todayYMD(),tk=key(t[0],t[1],t[2]);if(!FV.y)FV.y=t[0];var y=FV.y;
  var list=festYear(y).concat(evOn(y)).filter(function(f){return (FV.c=='all'?S.cats[f.c]:f.c==FV.c)&&(!FV.q||(f.n+' '+f.h).toLowerCase().indexOf(FV.q.toLowerCase())>=0)&&(FV.w=='all'||(FV.w=='up'?f.d>=tk:f.d<tk))});
  var cats=[['all','All'],['major','Major'],['vrat','Vrat'],['state',stName()||'State'],['national','Govt Holidays'],['mine','My Events'],['period','🕉️ Periods']];
- var h='<div class="card"><div class="mhead"><button class="ib" data-a="fprev">‹</button><div class="t"><b>'+y+' FESTIVALS</b><span>'+esc(S.loc.n)+' · tap ⏳ to add to countdown</span></div><button class="ib" data-a="fnext">›</button></div>'
+ var h=fSeg()+'<div class="card"><div class="mhead"><button class="ib" data-a="fprev">‹</button><div class="t"><b>'+y+' FESTIVALS</b><span>'+esc(S.loc.n)+' · tap ⏳ to add to countdown</span></div><button class="ib" data-a="fnext">›</button></div>'
   +'<input id="fq" placeholder="Search festival…" value="'+esc(FV.q)+'"><div class="chips" style="margin-top:8px">'+cats.map(function(c){return '<button class="chip'+(FV.c==c[0]?' on':'')+'" data-a="fcat" data-c="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'
   +'<div class="chips">'+[['all','📋 All'],['up','⏭️ Upcoming'],['past','🕘 Old']].map(function(c){return '<button class="chip'+(FV.w==c[0]?' on':'')+'" data-a="fwhen" data-w="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'
   +'<div class="row"><button class="btn2 sm" data-a="stpick">🗺️ STATE: '+esc(stLabel()).toUpperCase()+'</button><button class="btn2 sm" data-a="jumpnow">⬇ GO TO TODAY</button>'+(APP?'<button class="btn2 sm" data-a="phoneadd">📆 ADD ALL TO PHONE CALENDAR</button>':'<button class="btn2 sm" data-a="ics">📆 DOWNLOAD FOR GOOGLE CALENDAR (.ics)</button>')+'</div></div>';
@@ -863,13 +868,14 @@ function rFest(){var t=todayYMD(),tk=key(t[0],t[1],t[2]);if(!FV.y)FV.y=t[0];var 
  if(!list.length)h+='<div class="note" style="padding:10px">Nothing found.</div>';h+='</div>'}
  $('fest').innerHTML=h;if(!rFest.sc&&y==t[0]&&!FV.q){rFest.sc=1;setTimeout(function(){var x=$('fm'+t[1]);scrollToEl(x)},80)}var q=$('fq');q.oninput=function(){FV.q=q.value;clearTimeout(rFest.tm);rFest.tm=setTimeout(function(){rFest();var n=$('fq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)}}
 /* ---------- countdown tab ---------- */
-function rCd(){var t=todayYMD(),tk=key(t[0],t[1],t[2]),l=S.cd.slice().sort(cdSort);
+function rCd(){FV.seg='cd';goT('fest')}
+function cdHtml(){var t=todayYMD(),tk=key(t[0],t[1],t[2]),l=S.cd.slice().sort(cdSort);
  var h='<div class="card"><h2>⏳ MY COUNTDOWN</h2><div class="note">These show on the home-screen widget (4×6) of the Android app, like “Diwali in 9 days”. <b>🔁 EVERY YEAR</b>: after the day it hides and comes back with next year\'s date. <b>ONCE</b>: after the day it is struck out until you delete it.</div>'
   +'<div class="row" style="margin-top:10px"><button class="btn" data-a="cdpick">＋ ADD FESTIVAL</button><button class="btn2" data-a="addev">＋ MY EVENT</button></div></div>';
  h+=l.length?l.map(function(c){return cdRow(c,tk)}).join(''):'<div class="card note">No countdown yet. Tap <b>＋ ADD FESTIVAL</b> or the ⏳ button next to any festival.</div>';
  if(l.some(function(c){return c.d<tk}))h+='<button class="btn2" data-a="cdclear" style="width:100%">🗑 DELETE ALL CROSSED ITEMS</button>';
  h+='<div class="card" style="margin-top:12px"><h2>HOME-SCREEN WIDGET</h2><div class="note">'+(APP?'Long-press an empty spot on your home screen → <b>Widgets</b> → <b>Din Darpan</b>. Choose <b>Festival Countdown</b> (4×6) or <b>Hindu Calendar</b> (month view). The widget updates by itself every day.':'Widgets work in the Android app (Play Store). On the website the countdown is shown here and on the Home tab.')+'</div></div>';
- $('cdv').innerHTML=h}
+ return h}
 function cdPick(){var t=todayYMD(),tk=key(t[0],t[1],t[2]),l=upcoming(tk,80,{major:1,state:1,national:1,vrat:1,mine:1});
  sheet('<h2 style="margin-top:0">ADD FESTIVAL TO COUNTDOWN</h2><input id="cpq" placeholder="Search…"><div id="cpl" style="margin-top:8px"></div>');
  var draw=function(){var q=($('cpq').value||'').toLowerCase();$('cpl').innerHTML=l.filter(function(f){return !q||(f.n+' '+f.h).toLowerCase().indexOf(q)>=0}).map(function(f){return festLi(f,tk)}).join('')};$('cpq').oninput=draw;draw()}
@@ -1267,7 +1273,7 @@ function rMantra(){var h='<div class="card"><h2>📿 MANTRAS</h2><div class="not
 var JP={id:null,n:0};
 function japaSheet(id){JP={id:id,n:LS.get('japa_'+id,0)};var m=MNT[id];sheet('<h2 style="margin-top:0">📿 JAPA COUNTER</h2><div class="dv" style="text-align:center">'+m[2]+'</div><div class="ro" style="text-align:center">'+esc(m[3])+'</div><button class="japa" data-a="jtap" id="jbtn"><b id="jn">'+(JP.n%108)+'</b><span id="jm">Mala '+Math.floor(JP.n/108)+' · tap for each chant</span></button><div class="row" style="justify-content:center"><button class="btn2 sm" data-a="jreset">↺ RESET</button></div>')}
 function japaTap(){JP.n++;LS.set('japa_'+JP.id,JP.n);$('jn').textContent=JP.n%108||'108';$('jm').textContent='Mala '+Math.floor(JP.n/108)+' · tap for each chant';try{if(navigator.vibrate)navigator.vibrate(JP.n%108==0?[60,60,60]:15)}catch(e){}if(JP.n%108==0)toast('🙏 One mala (108) done')}
-function todayMantraCard(){var d=MDAY[new Date().getDay()],id=d[2][0];return '<div class="card"><h2>📿 TODAY\'S MANTRA · '+d[0].toUpperCase()+'</h2><div class="note">'+d[1]+'</div>'+mCard(id)+'<button class="btn2 sm" data-tab="mantra" style="margin-top:8px">MORE MANTRAS ›</button></div>'}
+function todayMantraCard(wd){var d=MDAY[wd==null?new Date().getDay():wd],id=d[2][0];return '<div class="card"><h2>📿 TODAY\'S MANTRA · '+d[0].toUpperCase()+'</h2><div class="note">'+d[1]+'</div>'+mCard(id)+'<button class="btn2 sm" data-tab="mantra" style="margin-top:8px">MORE MANTRAS ›</button></div>'}
 /* ---------- Kundli: house details on tap, planet strength, friend / enemy, yogas, basic predictions, remedies (DUKEKRRISH) ---------- */
 var HOUSE=[['Tanu','Self, body, health, looks, nature'],['Dhana','Money, family, speech, food, savings'],['Sahaja','Courage, younger siblings, short trips, effort, media'],['Sukha','Mother, home, land, vehicles, peace of mind, schooling'],['Putra','Children, intelligence, studies, love, mantra, past merit'],['Ripu','Enemies, debts, disease, service job, competition'],['Kalatra','Marriage, spouse, partners, business deals, public'],['Ayu','Long life, sudden events, secrets, research, inheritance'],['Dharma','Luck, father, guru, religion, higher studies, long travel'],['Karma','Career, status, government, father\'s fame, actions'],['Labha','Income, gains, wishes, elder siblings, friends, networks'],['Vyaya','Expenses, losses, sleep, foreign land, moksha, hospitals']];
 var EXA={su:0,mo:1,ma:9,me:5,ju:3,ve:11,sa:6,ra:1,ke:7},OWNS={su:[4],mo:[3],ma:[0,7],me:[2,5],ju:[8,11],ve:[1,6],sa:[9,10],ra:[10],ke:[7]};
@@ -1496,7 +1502,7 @@ function rKd(){var h='<div class="card"><h2>🪐 KUNDLI</h2><div class="note">En
  var k=kMoment(KV.d,KV.t,KV.pl),tt=T(),av=KD.avakhada(k),mg=KD.manglik(k),ds=KD.dasha(k.moon.lon,k.ms,Date.now()),ys=function(ms){var d=lt(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
  var o=FE.day(+KV.d.slice(0,4),+KV.d.slice(5,7)-1,+KV.d.slice(8,10),k.loc),wd=new Date(Date.UTC(+KV.d.slice(0,4),+KV.d.slice(5,7)-1,+KV.d.slice(8,10))).getUTCDay();if(k.ms<o.sr)wd=(wd+6)%7;
  var kn=function(i){return tt.kar[i==0?10:i>=57?i-50:(i-1)%7]};
- h+='<div class="card"><div class="row" style="justify-content:space-between"><div><b style="font-size:18px">'+esc(KV.n||'Kundli')+'</b><div class="sm mut">'+dayW(KV.d)+' '+KV.d.slice(0,4)+' · '+KV.t+' · '+esc(KV.pl.n)+'</div></div><div class="row">'+(KV.tmp?'':'<button class="btn2 sm'+(S.rec=='kd:'+KV.id?' on':'')+'" data-a="kuse" style="'+(S.rec=='kd:'+KV.id?'background:var(--grn);color:#fff':'')+'">⭐ '+(S.rec=='kd:'+KV.id?'USED FOR MY TIPS':'USE FOR MY DAILY TIPS')+'</button><button class="btn2 sm" data-a="kedit">✏️ EDIT</button>')+'<button class="btn2 sm" data-a="kshare">📤 SHARE</button></div></div>'
+ h+='<div class="card"><div class="row" style="justify-content:space-between"><div><b style="font-size:18px">'+esc(KV.n||'Kundli')+'</b><div class="sm mut">'+dayW(KV.d)+' '+KV.d.slice(0,4)+' · '+KV.t+' · '+esc(KV.pl.n)+'</div></div><div class="row">'+(KV.tmp?'':'<button class="btn2 sm'+(S.rec=='kd:'+KV.id?' on':'')+'" data-a="kuse" style="'+(S.rec=='kd:'+KV.id?'background:var(--grn);color:#fff':'')+'">⭐ '+(S.rec=='kd:'+KV.id?'USED FOR MY TIPS':'USE FOR MY DAILY TIPS')+'</button><button class="btn2 sm" data-a="kedit">✏️ EDIT</button>')+'<button class="btn2 sm" data-a="kimg">📷 IMAGE</button><button class="btn2 sm" data-a="kshare">📤 SHARE</button></div></div>'
   +'<label class="sm b mut" style="display:block;margin:12px 0 4px">CHART STYLE</label><div class="seg">'+[['north','NORTH INDIAN'],['south','SOUTH INDIAN'],['east','EAST (ODISHA/BENGAL)']].map(function(x){return '<button data-a="kst" data-v="'+x[0]+'" class="'+(S.kst==x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'
   +'<label class="sm b mut" style="display:block;margin:10px 0 4px">CHART TYPE</label><div class="seg">'+[['d1','LAGNA'],['moon','CHANDRA'],['d9','NAVAMSA'],['sun','SURYA']].map(function(x){return '<button data-a="kty" data-v="'+x[0]+'" class="'+(S.kty==x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'
   +'<div style="margin-top:12px">'+kChartBlock(k)+'</div><div class="note" style="text-align:center;margin-top:4px">👆 Tap any house in the chart for its results. Numbers are signs (1 = Mesh … 12 = Meen). ᴿ = retrograde.</div>'
@@ -1514,7 +1520,7 @@ function rKd(){var h='<div class="card"><h2>🪐 KUNDLI</h2><div class="note">En
  KDK=k;DSL=ds.list.slice(0,10);
  h+='<div class="card"><h2>VIMSHOTTARI DASHA</h2><div class="cg">'+DSL.map(function(x,j){var on=Date.now()>=x.s&&Date.now()<x.e,at=' data-a="kdasha" data-i="'+j+'" style="cursor:pointer"',q=dEval(k,x.p).q;return '<div class="'+(on?'now':'')+'"'+at+'><b>'+pn(x.p)+'</b> <span class="'+(q=='good'?'good':q=='bad'?'bad':'mid')+'">●</span></div><div class="'+(on?'now':'')+'"'+at+'>'+ys(Math.max(x.s,k.ms))+'</div><div class="'+(on?'now':'')+' mut"'+at+'>'+ys(x.e)+' ›</div>'}).join('')+'</div><div class="note" style="margin-top:8px">'+LH('Tap any period for its result and its Antardashas. ● green = good, yellow = mixed, red = careful. Calculated with Lahiri ayanamsa.','फल और अंतर्दशाएँ देखने के लिए किसी भी दशा पर टैप करें। ● हरा = शुभ, पीला = मिश्र, लाल = सावधान। लाहिरी अयनांश से गणना।')+'</div></div>';
  h+=dRunCard(k,ds);
- $('kdv').innerHTML=h;var sv=D.querySelector('#kdv .kchart svg');if(sv){sv.style.cursor='pointer';sv.onclick=kChartClick}var gd=$('gdt');if(gd)gd.onchange=function(){GD=this.value||null;rKd()}}
+ $('kdv').innerHTML=h;kFold();var sv=D.querySelector('#kdv .kchart svg');if(sv){sv.style.cursor='pointer';sv.onclick=kChartClick}var gd=$('gdt');if(gd)gd.onchange=function(){GD=this.value||null;rKd()}}
 function kGps(){if(!navigator.geolocation){toast('Location is not available');return}toast('Finding location…',6000);navigator.geolocation.getCurrentPosition(function(p){var la=+p.coords.latitude.toFixed(4),lo=+p.coords.longitude.toFixed(4);$('klat').value=la;$('klon').value=lo;$('ktz').value=-new Date().getTimezoneOffset()/60;KF.pl={n:'My Location',lat:la,lon:lo,tz:-new Date().getTimezoneOffset()/60};toast('📍 Location set');if($('kpn'))$('kpn').innerHTML='Selected: <b>My Location</b> · '+la+', '+lo;revName(la,lo,function(n){if(KF.pl&&KF.pl.lat==la){KF.pl.n=n;if($('kpn'))$('kpn').innerHTML='Selected: <b>'+esc(n)+'</b> · '+la+', '+lo}})},function(){toast('Could not get location')},{timeout:15000})}
 function kMake(){var n=($('kn').value||'').trim(),d=$('kdt').value,t=$('ktm').value,la=parseFloat($('klat').value),lo=parseFloat($('klon').value),tz=parseFloat($('ktz').value);
  if(!/^\d{4}-\d\d-\d\d$/.test(d)){toast('Please choose the birth date');return}if(!/^\d\d:\d\d$/.test(t)){toast('Please enter the birth time (use 12:00 if not known)');return}
@@ -1524,12 +1530,135 @@ function kMake(){var n=($('kn').value||'').trim(),d=$('kdt').value,t=$('ktm').va
  S.kd=S.kd.filter(function(z){return z.id!=x.id});S.kd.push(x);save('kd');KV=x;KE=false;rKd();toast('🪐 Kundli ready');var v=$('v-kd');if(v)v.scrollTop=0}
 function kShare(){if(!KV)return;var k=kMoment(KV.d,KV.t,KV.pl),tt=T();var tx='🪐 Kundli: '+(KV.n||'')+'\n'+dayW(KV.d)+' '+KV.d.slice(0,4)+', '+KV.t+', '+KV.pl.n+'\nLagna: '+tt.rashi[k.ascSign]+'\nRashi: '+tt.rashi[k.moon.sign]+'\nNakshatra: '+tt.nak[k.moon.nak]+' (Pada '+k.moon.pada+')\n'+k.ps.map(function(p){return pn(p.k)+': '+tt.rashi[p.sign]+' '+fmtDeg(p.deg)+(p.retro&&p.k!='ra'&&p.k!='ke'?' R':'')}).join('\n')+'\n\nMade with Din Darpan · https://ourworldhive.com/din-darpan.html';
  if(APP&&NV().shareText)NV().shareText('Kundli',tx);else if(navigator.share)navigator.share({title:'Kundli',text:tx}).catch(function(){});else{try{navigator.clipboard.writeText(tx);toast('Copied')}catch(e){}}}
+/* ---------- FOR YOU: all results of one day for one Kundli, in cards that open on tap ---------- */
+var FYD=null,FYK=null,FYP=null,FYO=LS.get('fyo',{sum:1,wear:1}),KFO=LS.get('kfo',{});
+var FCOL={su:['Red, orange or copper','लाल, नारंगी या ताँबा'],mo:['White, silver or cream','सफ़ेद, चाँदी या क्रीम'],ma:['Red or coral','लाल या मूंगा'],me:['Green','हरा'],ju:['Yellow or gold','पीला या सुनहरा'],ve:['White, pink or light blue','सफ़ेद, गुलाबी या हल्का नीला'],sa:['Black, navy or dark blue','काला या गहरा नीला'],ra:['Grey or smoky blue','स्लेटी या धुएँ जैसा नीला'],ke:['Brown or mixed colours','भूरा या मिले-जुले रंग']};
+var FFOOD={su:['wheat, jaggery (gur)','गेहूँ, गुड़'],mo:['milk, rice, curd, kheer','दूध, चावल, दही, खीर'],ma:['red lentils (masoor), jaggery','मसूर दाल, गुड़'],me:['green moong, green vegetables','हरी मूंग, हरी सब्ज़ियाँ'],ju:['chana dal, turmeric, besan','चना दाल, हल्दी, बेसन'],ve:['curd, white sweets, kheer','दही, सफ़ेद मिठाई, खीर'],sa:['black sesame, urad dal, mustard oil','काले तिल, उड़द दाल, सरसों का तेल'],ra:['coconut, urad dal','नारियल, उड़द दाल'],ke:['sesame, mixed grains (saptadhanya)','तिल, सप्तधान्य']};
+var FGEM={su:['Ruby','माणिक्य'],mo:['Pearl','मोती'],ma:['Red Coral','मूंगा'],me:['Emerald','पन्ना'],ju:['Yellow Sapphire','पुखराज'],ve:['Diamond or Opal','हीरा या ओपल'],sa:['Blue Sapphire','नीलम'],ra:['Hessonite (Gomed)','गोमेद'],ke:['Cat\'s Eye','लहसुनिया']};
+var WAVC=[['Black, dark blue','काला, गहरा नीला'],['Black, very dark colours','काला, बहुत गहरे रंग'],['Black','काला'],['Red (some families)','लाल (कुछ परिवारों में)'],['Black','काला'],['Black','काला'],['Red, bright orange','लाल, चटक नारंगी']];
+var WEAT=[['Wheat roti, jaggery, simple food. If you keep the Sunday fast: one meal without salt','गेहूँ की रोटी, गुड़, सादा भोजन। रविवार का व्रत हो तो एक समय बिना नमक'],['Milk, rice, curd, white sweets','दूध, चावल, दही, सफ़ेद मिठाई'],['Jaggery, boondi, gur sweets (Hanuman ji\'s prasad)','गुड़, बूंदी, गुड़ की मिठाई (हनुमान जी का प्रसाद)'],['Green moong, green vegetables','हरी मूंग, हरी सब्ज़ियाँ'],['Chana dal, besan laddoo, yellow food','चना दाल, बेसन लड्डू, पीला भोजन'],['Kheer, curd, white sweets','खीर, दही, सफ़ेद मिठाई'],['Black sesame, urad dal, khichdi','काले तिल, उड़द दाल, खिचड़ी']];
+var WAVF=[['Non-veg and alcohol','मांसाहार और शराब'],['Non-veg and alcohol (Lord Shiva\'s day)','मांसाहार और शराब (भगवान शिव का दिन)'],['Non-veg and alcohol (Hanuman ji\'s day)','मांसाहार और शराब (हनुमान जी का दिन)'],['Too much spicy or stale food','बहुत तीखा या बासी भोजन'],['Non-veg; many do not eat banana today as it is worshipped','मांसाहार; बहुत लोग आज केला नहीं खाते, क्योंकि उसकी पूजा होती है'],['Sour (khatta) food if you keep the Santoshi Maa fast','संतोषी माँ का व्रत हो तो खट्टा भोजन'],['Non-veg and alcohol (Shani Dev\'s day)','मांसाहार और शराब (शनि देव का दिन)']];
+/* foods traditionally not eaten on each tithi (Brahma Vaivarta Purana list, as followed in many homes) */
+var TAVF=[['ash gourd (petha / kumhda)','कुम्हड़ा (पेठा)'],['small brinjal','छोटा बैंगन'],['parwal (pointed gourd)','परवल'],['radish (mooli)','मूली'],['bael fruit','बेल'],['neem leaves','नीम'],['palm fruit (taal)','ताड़ फल'],['coconut','नारियल'],['bottle gourd (lauki)','लौकी'],['kalmi saag','कलमी साग'],['rice, grains and beans','चावल, अनाज और सेम'],['poi saag','पोई साग'],['brinjal','बैंगन']];
+var PFD={navc:['Navratri: satvik food, no onion, garlic or non-veg. Fasting food: kuttu, sabudana, singhara, fruits','नवरात्रि: सात्विक भोजन, प्याज़-लहसुन और मांसाहार नहीं। व्रत में कुट्टू, साबूदाना, सिंघाड़ा, फल'],navs:0,navg:0,
+ pitru:['Pitru Paksha: no non-veg, onion or garlic. Offer food to crows, cows and dogs','पितृ पक्ष: मांसाहार, प्याज़, लहसुन नहीं। कौए, गाय और कुत्ते को भोजन दें'],
+ shravan:['Shravan: no non-veg; many also avoid green leafy saag and kadhi this month','श्रावण: मांसाहार नहीं; बहुत लोग इस महीने साग और कढ़ी भी नहीं खाते'],
+ kartik:['Kartik: no non-veg; in Odisha many eat Habisha (simple satvik food)','कार्तिक: मांसाहार नहीं; ओडिशा में बहुत लोग हबिष्य (सादा सात्विक भोजन) खाते हैं'],
+ chatur:['Chaturmas: simple satvik food. Traditionally saag is left in Shravan, curd in Bhadrapad, milk in Ashwin and urad dal in Kartik','चातुर्मास: सादा सात्विक भोजन। परंपरा से श्रावण में साग, भाद्रपद में दही, आश्विन में दूध और कार्तिक में उड़द दाल छोड़ी जाती है'],
+ magh:['Magh: sesame (til), jaggery and khichdi are good to eat and to donate','माघ: तिल, गुड़ और खिचड़ी खाना और दान करना शुभ']};
+PFD.navs=PFD.navc;PFD.navg=PFD.navc;
+function fyWear(p,k,dk){var wd=p.wd,dl=VLORD[wd],t=p.t0,ti=t%15,tt=T(),X=function(a){return LH(a[0],a[1])},o={w:[],wa:[],e:[],ea:[],n:[],tw:X(FCOL[dl]).split(/,| or | या /)[0],ta:X(WAVC[wd])};
+ o.w.push([LH('Colour of the day','दिन का रंग'),X(FCOL[dl])+' <span class="sm mut">('+tt.vara[wd]+' · '+pn(dl)+')</span>']);o.wa.push(X(WAVC[wd]));
+ o.e.push(X(WEAT[wd]));o.ea.push(X(WAVF[wd]));
+ if(ti==10)o.ea.push(LH('Ekadashi: no rice or grains. If fasting: fruits, milk, sabudana, kuttu','एकादशी: चावल और अनाज नहीं। व्रत हो तो फल, दूध, साबूदाना, कुट्टू'));
+ else if(ti<13&&t!=29)o.ea.push(LH('Traditionally not eaten on '+tName(t)+': ',tName(t)+' को परंपरा से नहीं खाते: ')+X(TAVF[ti]));
+ if(t==14||t==29||ti==13)o.ea.push(LH(tName(t)+': non-veg, alcohol and oil massage are avoided',tName(t)+': मांसाहार, शराब और तेल मालिश से बचें'));
+ var seen={};perOn(dk).forEach(function(z){var f=PFD[z.p.id];if(f&&!seen[f[0]]){seen[f[0]]=1;o.n.push(X(f))}});
+ if(k){var L0=KD.LORD[k.ascSign],ds=KD.dasha(k.moon.lon,k.ms,Date.parse(dk+'T06:00:00Z')),ad=ds.ad||ds.md,q=ad?dEval(k,ad.p).q:'mid',dq=dEval(k,dl).q,mh=(Math.floor(PE.sid(PE.moonLon(p.sr+6*3600000),p.sr)/30)-k.moon.sign+12)%12+1;
+  o.w.push([LH('Your power colour','आपका शक्ति रंग'),X(FCOL[L0])+' <span class="sm mut">('+LH('Lagna lord ','लग्न स्वामी ')+pn(L0)+')</span>']);o.tw=X(FCOL[L0]).split(/,| or | या /)[0]+' / '+o.tw;
+  if(dq=='bad'&&dl!=L0)o.w.push([LH('Today for you','आज आपके लिए'),LH(pn(dl)+', the planet of the day, is weak for you. Wear your power colour more than the day colour.','आज के ग्रह '+pn(dl)+' आपके लिए कमज़ोर हैं। दिन के रंग से ज़्यादा अपना शक्ति रंग पहनें।')]);
+  if(ad){if(q=='good')o.w.push([LH('For your running period','चल रही दशा के लिए'),LH('Wear some ','थोड़ा ')+X(FCOL[ad.p]).toLowerCase()+LH(' to support the '+pn(ad.p)+' period',' पहनें, इससे '+pn(ad.p)+' की दशा को बल मिलेगा')]);
+   else if(q=='bad'){o.wa.push(X(FCOL[ad.p])+LH(' in large amounts (your '+pn(ad.p)+' period needs care)',' ज़्यादा मात्रा में (आपकी '+pn(ad.p)+' दशा में सावधानी चाहिए)'));o.n.push(LH('Donate ','दान करें: ')+X(FFOOD[ad.p])+LH(' for the '+pn(ad.p)+' period. ',' ('+pn(ad.p)+' दशा के लिए)। ')+(REM[ad.p]?LH(REM[ad.p],''):''))}}
+  o.e.push(LH('Good for you: ','आपके लिए अच्छा: ')+X(FFOOD[L0]));
+  if(mh==8)o.n.push(LH('Chandrashtama: the Moon is 8th from your Rashi today. Eat light, stay calm, wear white and avoid big decisions.','चंद्राष्टम: आज चंद्रमा आपकी राशि से 8वें भाव में है। हल्का भोजन करें, शांत रहें, सफ़ेद पहनें और बड़े निर्णय टालें।'))}
+ return o}
+function fyWearHtml(o){var li=function(ic,a,b){return '<div class="wfl"><span class="i">'+ic+'</span><div>'+(b?'<b>'+a+':</b> '+b:a)+'</div></div>'};
+ return '<div class="b good" style="margin:2px 0 4px">👕 '+LH('WEAR','पहनें')+'</div>'+o.w.map(function(x){return li('✅',x[0],x[1])}).join('')+o.wa.map(function(x){return li('🚫',LH('Avoid','बचें'),x)}).join('')
+  +'<div class="b good" style="margin:12px 0 4px">🍲 '+LH('EAT','खाएँ')+'</div>'+o.e.map(function(x){return li('✅',x)}).join('')
+  +'<div class="b bad" style="margin:12px 0 4px">🚫 '+LH('DO NOT EAT','न खाएँ')+'</div>'+o.ea.map(function(x){return li('🚫',x)}).join('')
+  +(o.n.length?'<div class="b" style="margin:12px 0 4px">⭐ '+LH('SPECIAL TODAY','आज विशेष')+'</div>'+o.n.map(function(x){return li('🕉️',x)}).join(''):'')
+  +'<div class="note" style="margin-top:8px">'+LH('Based on Hindu traditions, the day\'s planet and your Kundli. Follow your family\'s custom and your doctor\'s advice.','हिंदू परंपरा, दिन के ग्रह और आपकी कुंडली के आधार पर। अपने परिवार की परंपरा और डॉक्टर की सलाह मानें।')+'</div>'}
+function cardIn(h){return (h||'').replace(/^\s*<div class="card"[^>]*>\s*<h2>[\s\S]*?<\/h2>/,'').replace(/<\/div>\s*$/,'')}
+function fyCard(id,ic,title,teaser,body){if(!body)return '';return '<div class="card fy'+(FYO[id]?' open':'')+'" data-fy="'+id+'"><button class="fyh" data-a="fyt" data-k="'+id+'"><span class="e">'+ic+'</span><span class="m"><b>'+title+'</b><span>'+teaser+'</span></span><span class="cv">›</span></button><div class="fyb">'+body+'</div></div>'}
+function stars(n){return '★★★★★'.slice(0,n)+'<span style="opacity:.25">'+'★★★★★'.slice(0,5-n)+'</span>'}
+function fyScore(p,pf,dk){if(pf&&pf.k){var G=gochar(pf.k,Date.parse(dk+'T06:00:00Z')-L().tz*3600000);return G.pct}if(pf){var x=rashifal(p)[pf.r];return x.sc*20}return null}
+function fyVerdict(sc){return sc==null?'':sc>=60?'<b class="good">'+LH('GOOD DAY','अच्छा दिन')+'</b>':sc<=40?'<b class="bad">'+LH('TAKE CARE','सावधानी रखें')+'</b>':'<b class="g">'+LH('MIXED DAY','मिला-जुला दिन')+'</b>'}
+function fyDay(){var a=pk(FYD||key.apply(null,todayYMD()));return P(a[0],a[1],a[2])}
+function fyShift(n){var a=pk(FYD||key.apply(null,todayYMD())),d=addD(a[0],a[1],a[2],n);FYD=key(d[0],d[1],d[2]);rYou()}
+function rYou(){var t=todayYMD(),tk=key(t[0],t[1],t[2]);if(!FYD)FYD=tk;if(FYK==null)FYK=S.rec||(S.kd[0]?'kd:'+S.kd[0].id:'');if(FYK.indexOf('kd:')==0&&!S.kd.some(function(z){return 'kd:'+z.id==FYK}))FYK=S.kd[0]?'kd:'+S.kd[0].id:'';
+ var a=pk(FYD),p=P(a[0],a[1],a[2]),tt=T(),h='',isT=FYD==tk;FYP=FYK;
+ try{var pf=recProfile(),k=pf&&pf.k?pf.k:null,x=pf?FYK.slice(3):'';
+  h+='<div class="card"><h2>🔮 '+LH('FOR YOU','आपके लिए')+'</h2><div class="note">'+LH('All results of a day in one place. Choose whose Kundli, then tap any card to open it.','एक दिन के सारे फल एक जगह। किसकी कुंडली देखनी है चुनें, फिर किसी भी कार्ड पर टैप करें।')+'</div>'
+   +'<div class="chips" style="margin-top:10px">'+S.kd.map(function(z){return '<button class="chip'+(FYK=='kd:'+z.id?' on':'')+'" data-a="fyk" data-v="kd:'+z.id+'">'+(z.g=='f'?'👩 ':z.g=='m'?'👨 ':'🧒 ')+esc(z.n)+'</button>'}).join('')
+   +'<button class="chip'+(!FYK?' on':'')+'" data-a="fyk" data-v="">🌐 '+LH('GENERAL','सामान्य')+'</button><button class="chip" data-a="fynew">＋ '+LH('KUNDLI','कुंडली')+'</button></div>'
+   +'<select id="fyr" style="margin-top:4px"><option value="">♈ '+LH('Or choose only a Rashi…','या केवल राशि चुनें…')+'</option>'+tt.rashi.map(function(r,i){return '<option value="'+i+'"'+(FYK=='r:'+i?' selected':'')+'>'+r+'</option>'}).join('')+'</select>'
+   +'<div class="mhead" style="margin-top:10px"><button class="ib" data-a="fyprev">‹</button><div class="t"><b>'+(isT?LH('TODAY · ','आज · '):'')+dayW(FYD)+' '+a[0]+'</b><span>'+tLong(p.t0)+' · '+tt.nak[PE.nakAt(p.sr+60000)]+'</span></div><button class="ib" data-a="fynext">›</button></div>'
+   +'<div class="row" style="justify-content:center"><button class="btn2 sm" data-a="fytoday">'+LH('TODAY','आज')+'</button><input type="date" id="fydt" value="'+FYD+'" style="width:auto;padding:7px"><button class="btn2 sm" data-a="fyall">'+LH('OPEN / CLOSE ALL','सब खोलें / बंद')+'</button></div></div>';
+  var sc=fyScore(p,pf,FYD),L2=rashifal(p),hx=pf?L2[pf.r]:null,wf=fyWear(p,k,FYD),pers=perOn(FYD);
+  /* 1. summary */
+  var sm='<table class="kv">'+(pf?'<tr><td>'+LH('For','किसके लिए')+'</td><td><b>'+(pf.n?esc(pf.n)+' · ':'')+tt.rashi[pf.r]+LH(' Rashi',' राशि')+'</b></td></tr>':'')
+   +(sc!=null?'<tr><td>'+LH('Day score','दिन का अंक')+'</td><td>'+fyVerdict(sc)+' · '+sc+'%</td></tr>':'')
+   +'<tr><td>'+LH('Tithi','तिथि')+'</td><td>'+tLong(p.t0)+'</td></tr><tr><td>'+LH('Sunrise / Sunset','सूर्योदय / सूर्यास्त')+'</td><td>'+hm(p.sr)+' / '+hm(p.ss)+'</td></tr>'
+   +'<tr><td>'+LH('Rahu Kaal','राहु काल')+'</td><td class="bad">'+hm(p.rahu[0])+' – '+hm(p.rahu[1])+'</td></tr><tr><td>'+LH('Abhijit Muhurat','अभिजीत मुहूर्त')+'</td><td class="good">'+hm(p.abhi[0])+' – '+hm(p.abhi[1])+'</td></tr>'
+   +'<tr><td>'+LH('Wear','पहनें')+'</td><td>'+wf.tw+' · <span class="sm mut">'+LH('avoid ','बचें ')+wf.ta+'</span></td></tr>'
+   +(hx?'<tr><td>'+LH('Lucky','शुभ')+'</td><td>'+hx.col+' · '+hx.num+'</td></tr>':'')
+   +(pers.length?'<tr><td>'+LH('Sacred period','पवित्र काल')+'</td><td>'+pers.map(function(z){return z.p.e+' '+esc(pname(z.p))}).join(', ')+'</td></tr>':'')+'</table>'
+   +(pf?'':'<button class="btn2 sm" data-a="fynew" style="margin-top:10px">⭐ '+LH('MAKE YOUR KUNDLI FOR PERSONAL RESULTS','निजी फल के लिए अपनी कुंडली बनाएँ')+'</button>');
+  h+=fyCard('sum','⭐',LH('DAY SUMMARY','दिन का सारांश'),(sc!=null?fyVerdict(sc)+' · '+sc+'% · ':'')+tLong(p.t0),sm);
+  h+=fyCard('wear','👕',LH('WEAR & FOOD','पहनावा और भोजन'),LH('Wear ','पहनें ')+wf.tw+' · '+LH('avoid ','बचें ')+wf.ta,fyWearHtml(wf));
+  if(pf)HR=pf.r;var hc=horoCard(p);if(!isT)hc=hc.replace(/TODAY'S RASHIFAL/,'RASHIFAL');var hz=L2[HR];
+  h+=fyCard('horo','🔮',LH('RASHIFAL','राशिफल'),hz.n+' '+'★★★★★'.slice(0,hz.sc)+'☆☆☆☆☆'.slice(0,5-hz.sc)+' · '+esc(hz.t.slice(0,70))+'…',cardIn(hc));
+  var rc=recos(p);h+=fyCard('rec','🙏',LH('DO & AVOID','क्या करें, क्या न करें'),'✅ '+esc((rc.d[0]||'').slice(0,60)),cardIn(recCard(p)));
+  if(k){var g0=GD;GD=FYD;var gc=gocharCard(k);GD=g0;var G=GS.G;gc=gc.replace(/<div class="row"><input type="date" id="gdt"[^>]*><button[^>]*data-a="gtoday"[^>]*>[^<]*<\/button><\/div>/,'');
+   h+=fyCard('goch','📍',LH('GOCHAR & DASHA STATUS','गोचर और दशा की स्थिति'),fyVerdict(G.pct)+' · '+G.pct+'%',cardIn(gc));
+   var ds=KD.dasha(k.moon.lon,k.ms,Date.now());KDK=k;DSL=ds.list.slice(0,10);var dr=dRunCard(k,ds);
+   if(dr)h+=fyCard('dasha','🪐',LH('RUNNING PERIOD (DASHA)','चल रही दशा'),ds.md?pn(ds.md.p)+(ds.ad?' – '+pn(ds.ad.p):'')+LH(' period',' दशा'):'',cardIn(dr)+'<button class="btn2 sm" data-a="fykd" style="margin-top:8px">🪐 '+LH('OPEN FULL KUNDLI','पूरी कुंडली खोलें')+' ›</button>')}
+  else h+=fyCard('goch','📍',LH('GOCHAR & DASHA STATUS','गोचर और दशा की स्थिति'),LH('Needs your Kundli','इसके लिए कुंडली चाहिए'),'<div class="note">'+LH('Make a Kundli with birth date, time and place to see your Gochar (transits), running Dasha, day score and personal wear & food tips.','जन्म तिथि, समय और स्थान से कुंडली बनाएँ, फिर गोचर, चल रही दशा, दिन का अंक और निजी पहनावा-भोजन सुझाव देखें।')+'</div><button class="btn" data-a="fynew" style="width:100%;margin-top:10px">🪐 '+LH('MAKE KUNDLI','कुंडली बनाएँ')+'</button>');
+  var pc=perCard(FYD);if(pc)h+=fyCard('per','🕉️',LH('SACRED PERIOD','पवित्र काल'),pers.map(function(z){return z.p.e+' '+esc(pname(z.p))}).join(', '),cardIn(pc));
+  var m0=MV;MV=FYD;var ms=mSummary(p,a);MV=m0;ms=ms.replace(/data-a="mdet"/g,'data-a="mdetd" data-d="'+FYD+'"');
+  h+=fyCard('muh','⏱️',LH('MUHURAT SUMMARY','मुहूर्त सारांश'),LH('Rahu Kaal ','राहु काल ')+hm(p.rahu[0])+'–'+hm(p.rahu[1])+' · '+LH('Abhijit ','अभिजीत ')+hm(p.abhi[0]),cardIn(ms)+'<button class="btn2 sm" data-a="muhday" data-d="'+FYD+'" style="margin-top:8px">⏱️ '+LH('FULL MUHURAT','पूरा मुहूर्त')+' ›</button>');
+  var md=MDAY[p.wd];h+=fyCard('mantra','📿',LH('MANTRA OF THE DAY','दिन का मंत्र'),esc(md[1]),cardIn(todayMantraCard(p.wd)));
+  if(hx||k){var lk='<table class="kv">'+(hx?'<tr><td>'+LH('Lucky colour','शुभ रंग')+'</td><td><b>'+hx.col+'</b></td></tr><tr><td>'+LH('Lucky number','शुभ अंक')+'</td><td><b>'+hx.num+'</b></td></tr>':'');
+   if(k){var L0=KD.LORD[k.ascSign];lk+='<tr><td>'+LH('Lagna lord','लग्न स्वामी')+'</td><td>'+pn(L0)+'</td></tr><tr><td>'+LH('Lucky day','शुभ दिन')+'</td><td>'+tt.vara[PDAY[L0]]+'</td></tr><tr><td>'+LH('Power colour','शक्ति रंग')+'</td><td>'+LH(FCOL[L0][0],FCOL[L0][1])+'</td></tr><tr><td>'+LH('Gem (Lagna lord)','रत्न (लग्न स्वामी)')+'</td><td>'+LH(FGEM[L0][0],FGEM[L0][1])+'</td></tr>'}
+   lk+='</table>'+(k?'<div class="note" style="margin-top:6px">'+LH('Wear a gem only after asking a trusted astrologer.','रत्न किसी भरोसेमंद ज्योतिषी से पूछकर ही पहनें।')+'</div>':'');
+   h+=fyCard('lucky','🍀',LH('LUCKY FOR YOU','आपके लिए शुभ'),hx?hx.col+' · '+hx.num:'',lk)}
+  if(k)h+='<button class="btn2" data-a="fyshare" style="width:100%">📷 '+LH('SHARE KUNDLI AS IMAGE','कुंडली इमेज के रूप में भेजें')+'</button>';
+ }finally{FYP=null}
+ $('you').innerHTML=h;var dp=$('fydt');if(dp)dp.onchange=function(){if(dp.value){FYD=dp.value;rYou()}};var rs=$('fyr');if(rs)rs.onchange=function(){FYK=rs.value===''?'':'r:'+rs.value;rYou()}}
+/* home: one small card that leads to FOR YOU */
+function youTeaser(p){FYP=S.rec||(S.kd[0]?'kd:'+S.kd[0].id:'');try{return youT(p)}finally{FYP=null}}
+function youT(p){var tt=T(),pf=recProfile(),dk=key(p.y,p.m,p.d),sc=fyScore(p,pf,dk),wf=fyWear(p,pf&&pf.k?pf.k:null,dk),L2=rashifal(p),hx=pf?L2[pf.r]:null,pers=perOn(dk);
+ return '<div class="card fyt" data-tab="you" style="cursor:pointer"><h2>🔮 '+LH('FOR YOU TODAY','आज आपके लिए')+(pf&&pf.n?' · '+esc(pf.n).toUpperCase():'')+'</h2>'
+  +(sc!=null?'<div class="wfl"><span class="i">⭐</span><div>'+fyVerdict(sc)+' · '+sc+'%'+(hx?' · '+hx.n+' '+stars(hx.sc):'')+'</div></div>':'')
+  +(hx?'<div class="wfl"><span class="i">🔮</span><div>'+esc(hx.t.slice(0,90))+'…</div></div>':'')
+  +'<div class="wfl"><span class="i">👕</span><div>'+LH('Wear ','पहनें ')+'<b>'+wf.tw+'</b> · '+LH('avoid ','बचें ')+wf.ta+'</div></div>'
+  +'<div class="wfl"><span class="i">🍲</span><div>'+LH('Don\'t eat: ','न खाएँ: ')+wf.ea[0]+'</div></div>'
+  +(pers.length?'<div class="wfl"><span class="i">🕉️</span><div>'+pers.map(function(z){return z.p.e+' '+esc(pname(z.p))}).join(', ')+'</div></div>':'')
+  +'<div class="row" style="justify-content:space-between;margin-top:8px"><span class="sm mut">'+LH('Rashifal, Do & Avoid, Gochar, Dasha, Muhurat, Mantra','राशिफल, क्या करें, गोचर, दशा, मुहूर्त, मंत्र')+'</span><b class="g">'+LH('OPEN ›','खोलें ›')+'</b></div></div>'}
+/* Kundli tab: sections fold; tap a heading to open or close */
+function kFold(){var cs=D.querySelectorAll('#kdv .card');[].forEach.call(cs,function(c,i){if(i<2)return;var h=c.firstElementChild;if(!h||h.tagName!='H2')return;var fk='k'+i,op=KFO[fk]!=null?KFO[fk]:(i<=3);c.classList.add('fold');c.setAttribute('data-fk',fk);if(!op)c.classList.add('shut')})}
+D.addEventListener('click',function(e){var h=e.target.closest('.fold>h2');if(!h||e.target.closest('[data-a],input,select,button'))return;var c=h.parentNode;c.classList.toggle('shut');KFO[c.getAttribute('data-fk')]=c.classList.contains('shut')?0:1;LS.set('kfo',KFO)});
+/* Kundli as an image (PNG) to share */
+var KIMG=null;
+function kImg(id){var x=id?S.kd.filter(function(z){return z.id==id})[0]:KV;if(!x){toast(LH('Make a Kundli first','पहले कुंडली बनाएँ'));return}
+ var k=kMoment(x.d,x.t,x.pl),tt=T(),H=KD.chart(k.ps,k.ascSign,'d1'),ds=KD.dasha(k.moon.lon,k.ms,Date.now()),FN='"Noto Sans Devanagari","Noto Sans",Arial,sans-serif';
+ var sv=KD.svg(H,S.kst,{line:'#7a1f1f',tx:'#3b1d14',sub:'#8a6a55',bg:'#fffaf2',lang:S.lang,title:LH('LAGNA (D1)','लग्न (D1)'),sub2:tt.rashi[k.ascSign]}).replace(/style="[^"]*"/,'width="840" height="840" font-family=\'Noto Sans Devanagari,Noto Sans,Arial,sans-serif\'');
+ var W2=1080,H2=1760,c=D.createElement('canvas');c.width=W2;c.height=H2;var g=c.getContext('2d'),ys=function(ms){var d=lt(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+ var img=new Image();img.onerror=function(){toast(LH('Could not make the image','इमेज नहीं बन सकी'))};
+ img.onload=function(){g.fillStyle='#fff7ea';g.fillRect(0,0,W2,H2);var gr=g.createLinearGradient(0,0,W2,0);gr.addColorStop(0,'#7a1f1f');gr.addColorStop(1,'#c2410c');g.fillStyle=gr;g.fillRect(0,0,W2,210);
+  g.fillStyle='#ffe7b3';g.font='700 30px '+FN;g.textAlign='center';g.fillText('🪐 '+LH('JANAM KUNDLI','जन्म कुंडली'),W2/2,58);g.fillStyle='#fff';g.font='800 60px '+FN;g.fillText((x.n||'Kundli').slice(0,26),W2/2,128);
+  g.font='500 30px '+FN;g.fillStyle='#ffe7b3';g.fillText(dayW(x.d)+' '+x.d.slice(0,4)+' · '+x.t+' · '+(x.pl.n||'').slice(0,28),W2/2,180);
+  g.fillStyle='#fffaf2';g.strokeStyle='#e8cfa8';g.lineWidth=3;g.beginPath();if(g.roundRect)g.roundRect(100,240,880,880,24);else g.rect(100,240,880,880);g.fill();g.stroke();g.drawImage(img,120,260,840,840);
+  var rows=[[LH('Lagna','लग्न'),tt.rashi[k.ascSign]],[LH('Rashi (Moon)','राशि (चंद्र)'),tt.rashi[k.moon.sign]],[LH('Nakshatra','नक्षत्र'),tt.nak[k.moon.nak]+' · '+LH('Pada ','पाद ')+k.moon.pada],[LH('Sun sign','सूर्य राशि'),tt.rashi[k.sun.sign]],[LH('Dasha now','अभी दशा'),ds.md?pn(ds.md.p)+(ds.ad?' – '+pn(ds.ad.p):'')+LH(' till ',' तक ')+ys((ds.ad||ds.md).e):'—']];
+  g.textAlign='left';rows.forEach(function(r,i){var y=1170+i*48;g.fillStyle='#8a6a55';g.font='600 28px '+FN;g.fillText(r[0],110,y);g.fillStyle='#3b1d14';g.font='700 30px '+FN;g.fillText(r[1],420,y)});
+  g.fillStyle='#7a1f1f';g.font='800 28px '+FN;g.fillText(LH('PLANETS','ग्रह'),110,1440);g.font='600 26px '+FN;
+  k.ps.forEach(function(p,i){var cx=110+(i%3)*300,cy=1488+Math.floor(i/3)*44;g.fillStyle='#3b1d14';g.fillText(pn(p.k)+': '+tt.rashi[p.sign]+' '+Math.floor(p.deg)+'°'+(p.retro&&p.k!='ra'&&p.k!='ke'?' R':''),cx,cy)});
+  g.fillStyle='#7a1f1f';g.fillRect(0,H2-90,W2,90);g.fillStyle='#fff';g.textAlign='center';g.font='700 30px '+FN;g.fillText('Din Darpan · ourworldhive.com/din-darpan.html',W2/2,H2-50);g.font='500 22px '+FN;g.fillStyle='#ffe7b3';g.fillText('© DUKEKRRISH',W2/2,H2-18);
+  KIMG={c:c,n:'kundli-'+(x.n||'kundli').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase().slice(0,30)+'.png',t:LH('Kundli: ','कुंडली: ')+(x.n||'')};
+  sheet('<h2 style="margin-top:0">📷 '+LH('KUNDLI IMAGE','कुंडली इमेज')+'</h2><img src="'+c.toDataURL('image/png')+'" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)"><button class="btn" data-a="kimgs" style="width:100%;margin-top:12px">📤 '+LH('SHARE IMAGE','इमेज भेजें')+'</button>'+(APP?'':'<button class="btn2" data-a="kimgd" style="width:100%;margin-top:8px">⬇️ '+LH('DOWNLOAD','डाउनलोड')+'</button>'))};
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sv)}
+function kImgOut(dl){if(!KIMG)return;KIMG.c.toBlob(function(b){if(!b)return;var nm=KIMG.n;
+ if(!dl&&APP&&NV().shareImage){var r=new FileReader();r.onload=function(){NV().shareImage(KIMG.t,String(r.result).split(',')[1],nm)};r.readAsDataURL(b);return}
+ var f=null;try{f=new File([b],nm,{type:'image/png'})}catch(e){}
+ if(!dl&&f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:KIMG.t}).catch(function(){});return}
+ if(!dl&&APP){toast(LH('Update the app from Play Store to share the image. Sharing as text now.','इमेज भेजने के लिए ऐप अपडेट करें। अभी टेक्स्ट भेज रहे हैं।'),4000);kShare();return}
+ var u=URL.createObjectURL(b),a2=D.createElement('a');a2.href=u;a2.download=nm;D.body.appendChild(a2);a2.click();setTimeout(function(){URL.revokeObjectURL(u);a2.remove()},3000);toast(LH('Image saved ⬇️','इमेज सेव हुई ⬇️'))},'image/png')}
 /* ---------- welcome: sign in or guest (once) ---------- */
 function welcome(){if(LS.get('welc',0)||S.wasIn)return;sheet('<div style="text-align:center"><img src="din-darpan-icon-192.png" alt="" style="width:72px;height:72px;border-radius:18px"><h2 style="margin:8px 0 4px">Welcome To Din Darpan</h2><div class="note">Hindu calendar, Panchang, festivals, countdown and Kundli.</div></div><button class="btn" data-a="welg" style="width:100%;margin-top:16px">SIGN IN WITH GOOGLE · SYNC</button><button class="btn2" data-a="welc" style="width:100%;margin-top:8px">CONTINUE AS GUEST</button><div class="note" style="margin-top:10px;text-align:center">Guests can use everything. Signing in only keeps your data safe and the same on all devices.</div><div class="copy">© DUKEKRRISH. All rights reserved.</div>')}
 /* ---------- daily Do / Avoid (traditional beliefs, shown as suggestions) ---------- */
 var REM={su:'Offer water to the Sun at sunrise and donate wheat or jaggery',mo:'Offer milk or water on a Shiva Linga and wear white',ma:'Read Hanuman Chalisa and donate red lentils',me:'Feed green grass to a cow and pray to Lord Ganesha',ju:'Pray to Lord Vishnu and donate yellow things (chana dal, turmeric)',ve:'Pray to Goddess Lakshmi and offer white sweets',sa:'Light a mustard-oil lamp under a peepal tree and help the poor',ra:'Pray to Goddess Durga and feed a stray dog',ke:'Pray to Lord Ganesha and feed a stray dog'};
 var VLORD=['su','mo','ma','me','ju','ve','sa'];
-function recProfile(){var r=S.rec||'';if(r.indexOf('kd:')==0){var x=S.kd.filter(function(z){return z.id==r.slice(3)})[0];if(!x)return null;var k=kMoment(x.d,x.t,x.pl);return {n:x.n,r:k.moon.sign,nak:k.moon.nak,k:k}}
+function recProfile(){var r=FYP!=null?FYP:(S.rec||'');if(r.indexOf('kd:')==0){var x=S.kd.filter(function(z){return z.id==r.slice(3)})[0];if(!x)return null;var k=kMoment(x.d,x.t,x.pl);return {n:x.n,r:k.moon.sign,nak:k.moon.nak,k:k}}
  if(r.indexOf('r:')==0){var ri=+r.slice(2);if(ri>=0&&ri<12)return {n:'',r:ri,nak:null}}return null}
 function recos(p){var D1=[],A1=[],t=p.t0,ti=t%15,wd=p.wd,tt=T(),sp=function(x){return hm(x[0])+' – '+hm(x[1])};
  var tl=p.tithi.map(function(x){return x.i});
@@ -1718,7 +1847,7 @@ D.addEventListener('click',function(e){var fu=e.target.closest('[data-fu]');if(f
 function act(a,b){var t=todayYMD();
  switch(a){
  case 'close':closeSheet();break;
- case 'horo':HR=+b.getAttribute('data-r');if($('rfpop'))rfSheet();else rHome();break;
+ case 'horo':HR=+b.getAttribute('data-r');if($('rfpop'))rfSheet();else if(TABS[cur][0]=='you'){var hb=b.closest('.fyb');if(hb)hb.innerHTML=cardIn(horoCard(fyDay()))}else rHome();break;
  case 'rfon':S.rf.on=S.rf.on?0:1;LS.set('rf',S.rf);b.classList.toggle('on');if(S.rf.on){if(APP&&NV().askNotify)NV().askNotify();else if(W.Notification&&Notification.permission=='default')try{Notification.requestPermission()}catch(e){}LS.set('rfShown','');}pushNative();rfTimer();break;
  case 'rfnow':rfSheet();break;
  case 'rfoff':S.rf.on=0;LS.set('rf',S.rf);pushNative();closeSheet();toast(LH('Daily pop-up turned off','रोज़ का पॉप-अप बंद'));break;
@@ -1735,6 +1864,17 @@ function act(a,b){var t=todayYMD();
  case 'kmake':kMake();break;
  case 'kdel':if(KV&&confirm('Delete this Kundli?')){S.kd=S.kd.filter(function(x){return x.id!=KV.id});save('kd');KV=S.kd[0]||null;KE=!KV;rKd()}break;
  case 'kshare':kShare();break;
+ case 'kimg':kImg();break;case 'kimgs':kImgOut(0);break;case 'kimgd':kImgOut(1);break;
+ case 'fyshare':kImg(FYK.slice(3));break;
+ case 'fseg':FV.seg=b.getAttribute('data-v');rFest();var fv=$('v-fest');if(fv)fv.scrollTop=0;break;
+ case 'fyt':{var fc=b.closest('.fy');fc.classList.toggle('open');FYO[b.getAttribute('data-k')]=fc.classList.contains('open')?1:0;LS.set('fyo',FYO);break}
+ case 'fyall':{var all=[].slice.call(D.querySelectorAll('#you .fy')),op=!all.every(function(z){return z.classList.contains('open')});all.forEach(function(z){z.classList.toggle('open',op);FYO[z.getAttribute('data-fy')]=op?1:0});LS.set('fyo',FYO);break}
+ case 'fyk':FYK=b.getAttribute('data-v');rYou();break;
+ case 'fynew':KV=null;KE=true;goT('kd');break;
+ case 'fykd':{var kx=S.kd.filter(function(z){return 'kd:'+z.id==FYK})[0];if(kx){KV=kx;KE=false}goT('kd');break}
+ case 'fyprev':fyShift(-1);break;
+ case 'fynext':fyShift(1);break;
+ case 'fytoday':FYD=null;rYou();break;
  case 'welg':LS.set('welc',1);closeSheet();login();break;
  case 'welc':LS.set('welc',1);closeSheet();toast('Guest mode: everything works, saved on this phone');break;
  case 'lgps':closeSheet();gps();break;
@@ -1868,12 +2008,12 @@ function remList(){var r=S.rem,out=rfRem();if(!r.on)return out;var t=todayYMD(),
  if(r.cats.cd)S.cd.forEach(function(c){if(c.d>=tk&&daysBetween(tk,c.d)<=60)add(c.d,S.lang!='en'&&c.h?tr(c.h):c.n,c.e||'⭐',c.uid)});
  upcoming(tk,120,{major:r.cats.major,state:r.cats.state,vrat:r.cats.vrat,mine:r.cats.mine}).forEach(function(f){if(daysBetween(tk,f.d)<=60)add(f.d,fname(f),f.e,f.uid)});
  out.sort(function(a,b){return a.at-b.at});return out.slice(0,66)}
-W.owhOpen=function(tab,d){var i=TABS.map(function(x){return x[0]}).indexOf(tab);if(i>=0)go(i,true);if(d&&/^\d{4}-\d\d-\d\d$/.test(d))setTimeout(function(){daySheet(d)},50)};
+W.owhOpen=function(tab,d){var i=tab=='cd'?tix(tab):TABS.map(function(x){return x[0]}).indexOf(tab);if(i>=0)go(i,true);if(d&&/^\d{4}-\d\d-\d\d$/.test(d))setTimeout(function(){daySheet(d)},50)};
 W.owhResume=function(){cdRoll();hdr();rerender();pushNative();rfCheck()};
 /* ---------- start ---------- */
 look();
 cdRoll();hdr();tabs();
-var qs=new URLSearchParams(location.search),h0=(location.hash||'').slice(1),st=qs.get('tab')||h0;var i0=TABS.map(function(x){return x[0]}).indexOf(st);go(i0>=0?i0:0,true);loadHi();setTimeout(rfCheck,2600);rfTimer();setInterval(rfCheck,60000);
+var qs=new URLSearchParams(location.search),h0=(location.hash||'').slice(1),st=qs.get('tab')||h0;var i0=st=='cd'?tix(st):TABS.map(function(x){return x[0]}).indexOf(st);go(i0>=0?i0:0,true);loadHi();setTimeout(rfCheck,2600);rfTimer();setInterval(rfCheck,60000);
 if(qs.get('d'))setTimeout(function(){daySheet(qs.get('d'))},100);
 setInterval(function(){if(D.hidden)return;if(TABS[cur][0]=='home')rHome();hdr()},30000);
 D.addEventListener('visibilitychange',function(){if(!D.hidden){hdr();rerender()}});

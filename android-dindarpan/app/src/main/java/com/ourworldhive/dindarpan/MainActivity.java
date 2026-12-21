@@ -404,6 +404,20 @@ public class MainActivity extends Activity {
             try { Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text); startActivity(Intent.createChooser(i, title)); }
             catch (Exception e) { Toast.makeText(MainActivity.this, "Nothing on this phone can share text.", Toast.LENGTH_SHORT).show(); }
         } }); }
+        @JavascriptInterface public void shareImage(final String title, final String b64, final String name) { ui.post(new Runnable() { public void run() {
+            try {
+                java.io.File d = ShareProvider.dir(MainActivity.this); d.mkdirs();
+                java.io.File[] old = d.listFiles(); if (old != null) for (java.io.File o : old) o.delete();
+                String n = name != null && name.matches("[A-Za-z0-9._-]{1,60}") ? name : "kundli.png";
+                java.io.File f = new java.io.File(d, n);
+                java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+                try { os.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); } finally { os.close(); }
+                Uri u = Uri.parse("content://" + getPackageName() + ".share/" + n);
+                Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(android.content.ClipData.newRawUri(title, u));
+                startActivity(Intent.createChooser(i, title));
+            } catch (Exception e) { Toast.makeText(MainActivity.this, "Could not share the image.", Toast.LENGTH_SHORT).show(); }
+        } }); }
         @JavascriptInterface public void openUri(final String uri) { ui.post(new Runnable() { public void run() { openExternal(Uri.parse(uri)); } }); }
         @JavascriptInterface public void setBars(final boolean dark) { ui.post(new Runnable() { public void run() {
             darkBars = dark; Store.sp(MainActivity.this).edit().putBoolean("dark", dark).apply(); applyBars();

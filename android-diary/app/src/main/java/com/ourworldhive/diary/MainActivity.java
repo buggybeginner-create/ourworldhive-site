@@ -281,6 +281,25 @@ public class MainActivity extends Activity {
         } catch (Exception e) { Toast.makeText(this, "Could not save the file.", Toast.LENGTH_LONG).show(); }
     }
 
+    private void shareImg(String name, String b64, String caption) {
+        try {
+            if (Build.VERSION.SDK_INT < 29) { save(name, "image/jpeg", b64); return; }
+            byte[] data = Base64.decode(b64, Base64.DEFAULT);
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, name == null || name.isEmpty() ? "diary-card.jpg" : name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/My Diary");
+            Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (u == null) throw new Exception("no file");
+            OutputStream o = getContentResolver().openOutputStream(u); if (o == null) throw new Exception("no file");
+            o.write(data); o.close();
+            Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TEXT, caption == null ? "" : caption)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) { try { startActivity(new Intent(i).setPackage(pkg)); return; } catch (Exception ignored) { } }
+            startActivity(Intent.createChooser(i, "Send picture"));
+        } catch (Exception e) { Toast.makeText(this, "Could not share the picture.", Toast.LENGTH_LONG).show(); }
+    }
+
     /* ---- contacts: the phone's own picker gives just the one chosen contact, no contacts permission needed ---- */
     private void contactDone(Uri u) {
         String req = ctReq; ctReq = null; if (web == null || req == null) return;
@@ -358,6 +377,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean isApp() { return true; }
         @JavascriptInterface public void googleToken(final String req, final String kind, final String email) { ui.post(new Runnable() { public void run() { askToken(req, email); } }); }
         @JavascriptInterface public void dropToken(final String token) { try { AccountManager.get(MainActivity.this).invalidateAuthToken("com.google", token); } catch (Exception ignored) { } }
+        /** a Summary card as a picture: saved in Pictures › My Diary and sent straight to WhatsApp (share list if WhatsApp is missing) */
+        @JavascriptInterface public void shareImage(final String name, final String b64, final String caption) { ui.post(new Runnable() { public void run() { shareImg(name, b64, caption); } }); }
         @JavascriptInterface public void saveFile(final String name, final String mime, final String b64) { ui.post(new Runnable() { public void run() { save(name, mime, b64); } }); }
         @JavascriptInterface public void shareText(final String title, final String text) { ui.post(new Runnable() { public void run() {
             try { Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text); startActivity(Intent.createChooser(i, title)); }

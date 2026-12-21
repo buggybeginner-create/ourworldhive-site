@@ -97,6 +97,7 @@ html.ink-rainbow .blk.textblk:nth-child(6n+4) textarea,html.ink-rainbow .blk.tas
 html.ink-rainbow .blk.textblk:nth-child(6n+5) textarea,html.ink-rainbow .blk.task:nth-child(6n+5) .tt{color:#9c36b5}
 html.ink-rainbow .blk.textblk:nth-child(6n) textarea,html.ink-rainbow .blk.task:nth-child(6n) .tt{color:#d6336c}
 html[data-theme=dark].ink-rainbow .blk:nth-child(n) textarea{filter:brightness(1.35)}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .dg h3 .gsh{float:right;display:inline-flex;gap:6px;margin-top:-4px}
 .dg h3 .gsh button{min-height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 12px var(--sans);cursor:pointer}
 @media (max-width:480px){.dg h3 .gsh{float:none;display:flex;margin:6px 0 2px}}
@@ -951,7 +952,7 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
   </div>
   <div id="sumhead">
     <button class="btn" id="sBack" type="button">‹ Diary</button>
-    <span class="seg" id="sTabs"><button type="button" data-t="today">☀️ Today</button><button type="button" data-t="days">📅 Day-wise</button><button type="button" data-t="jobs">🗂️ All jobs</button><button type="button" data-t="sections">📑 Section-wise</button><button type="button" data-t="tasks">🔁 Task-wise</button></span>
+    <span class="seg" id="sTabs"><button type="button" data-t="today">☀️ Today</button><button type="button" data-t="cards">🗃️ Cards</button><button type="button" data-t="days">📅 Day-wise</button><button type="button" data-t="jobs">🗂️ All jobs</button><button type="button" data-t="sections">📑 Section-wise</button><button type="button" data-t="tasks">🔁 Task-wise</button></span>
     <span class="sp"></span>
     <button class="btn primary" id="bWa" type="button">💬 WhatsApp</button>
     <button class="btn primary" id="bImg" type="button">🖼️ Share image</button>
@@ -1084,7 +1085,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.b9';
+const APP_VER = '2026-12-21.b10';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -4430,7 +4431,7 @@ $('#padTask').onclick = () => padInsert(true);
 /* =====================================================================
    Summary: table view, filters, WhatsApp / share
    ===================================================================== */
-const sum = { day: '', sec: '', pri: '', stg: '', sort: '', tab: 'today', r: { days: '7', jobs: 'all', sections: 'all' }, from: '', to: '', filter: 'all', who: '', q: '', year: String(new Date().getFullYear()), early: true };
+const sum = { cardBy: 'who', cardScope: 'all', day: '', sec: '', pri: '', stg: '', sort: '', tab: 'today', r: { days: '7', jobs: 'all', sections: 'all' }, from: '', to: '', filter: 'all', who: '', q: '', year: String(new Date().getFullYear()), early: true };
 const openKeys = new Set();
 let sumModel = null;
 const todayISO = () => isoOf(new Date());
@@ -4650,6 +4651,90 @@ function dayHTML(m, inter) {
   if (!cards.length) return stats + '<p class="empty">Nothing to show for this day. Add tasks in the diary and they appear here.</p>';
   return stats + '<div class="dgs">' + cards.join('') + '</div>';
 }
+/* ---- Cards: pending jobs person-wise (or section / label / priority), each card shared on its own as text or picture ---- */
+const CARD_BY = { who: ['👤', 'Unassigned'], sec: ['📑', 'No section'], st: ['🏷', 'No label'], pri: ['⚑', 'No priority'] };
+const CARD_SCOPE = { today: 'Pending today', earlier: 'Earlier pending', all: 'All pending' };
+function buildCards() {
+  const keepWho = sum.who; sum.who = ''; const day = buildDay(todayISO()); sum.who = keepWho;
+  const today = todayISO(), by = sum.cardBy, sc = sum.cardScope;
+  let pool = []; day.groups.forEach(g => { if (g.key !== 'dn') g.items.forEach(t => pool.push(t)); });
+  pool = pool.filter(t => sc === 'today' ? t.date === today : sc === 'earlier' ? t.date < today : true);
+  const raw = t => by === 'sec' ? t.sec : by === 'st' ? t.st : by === 'pri' ? t.pri : t.who;
+  const byId = new Map(pool.map(t => [t.pid + '|' + t.bid, t]));
+  /* a sub-task with nothing of its own goes with its main task */
+  const keyOf = t => { let x = t, k = raw(x); while (!k && x.parId && byId.get(x.pid + '|' + x.parId)) { x = byId.get(x.pid + '|' + x.parId); k = raw(x); } return k || ''; };
+  const map = new Map(); pool.forEach(t => { const k = keyOf(t); if (!map.has(k)) map.set(k, []); map.get(k).push(t); });
+  const nest = a => { const ids = new Set(a.map(t => t.pid + '|' + t.bid)), kids = new Map(), roots = [];
+    a.forEach(t => { const pk = t.parId ? t.pid + '|' + t.parId : ''; if (pk && ids.has(pk)) { if (!kids.has(pk)) kids.set(pk, []); kids.get(pk).push(t); } else roots.push(t); });
+    const out = [], put = (t, d) => { out.push(Object.assign({}, t, { ind: d })); (kids.get(t.pid + '|' + t.bid) || []).sort((x, y) => x.ix - y.ix).forEach(c => put(c, Math.min(2, d + 1))); };
+    roots.forEach(t => put(t, 0)); return out; };
+  const nm = k => !k ? CARD_BY[by][1] : by === 'pri' ? PRN[k] + ' priority' : k;
+  const ord = { h: 0, m: 1, l: 2 };
+  const cards = [...map.entries()].map(([k, a]) => ({ key: k, title: nm(k), icon: CARD_BY[by][0], items: nest(a), n: a.length }))
+    .sort((x, y) => (!x.key) - (!y.key) || (by === 'pri' ? (ord[x.key] ?? 9) - (ord[y.key] ?? 9) : y.n - x.n || x.title.localeCompare(y.title)));
+  return { kind: 'cards', title: 'Cards · ' + CARD_SCOPE[sc], date: today, by, scope: sc, cards, rows: pool, stat: { pend: pool.length } };
+}
+function cardMeta(m, t) { return dayMeta(t, m.date).filter(x => !(t.ind && /^sub-task of /.test(x)) && !(m.by === 'who' && x === t.who) && !(m.by === 'sec' && x === t.sec) && !(m.by === 'pri' && /priority$/.test(x))); }
+function cardsHTML(m, inter) {
+  const head = `<h2 class="dayh">🗃️ ${esc(CARD_SCOPE[m.scope])} <span class="cnt">${esc(dayFull(m.date))} · ${m.stat.pend} job${m.stat.pend === 1 ? '' : 's'}</span></h2>`;
+  if (!m.cards.length) return head + '<p class="empty">Nothing pending here. 🎉</p>';
+  const row = t => {
+    const cb = inter ? `<button class="cb" type="button" data-tg="${t.pid}|${t.bid}" role="checkbox" aria-checked="false" aria-label="Mark as completed">☐</button>` : '<span class="cb">☐</span>';
+    const txt = inter ? `<button class="jl" type="button" data-open="${t.pid}|${t.bid}">${esc(t.text)}</button>` : `<span>${esc(t.text)}</span>`;
+    const meta = cardMeta(m, t).map(esc).join(' · ');
+    return `<div class="drow${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}</div></div>`;
+  };
+  return head + '<div class="dgs pcards">' + m.cards.map((c, i) => `<section class="dg pcard"><h3>${c.icon} ${esc(c.title)} <small>(${c.n})</small>${inter ? `<span class="gsh"><button type="button" data-csh="txt|${i}" aria-label="Send ${esc(c.title)} as text on WhatsApp">🟢 Text</button><button type="button" data-csh="img|${i}" aria-label="Send ${esc(c.title)} as a picture on WhatsApp">🖼 Image</button></span>` : ''}</h3>${c.items.map(row).join('')}</section>`).join('') + '</div>';
+}
+function cardText(m, c) {
+  const L = [`*${c.icon} ${c.title.toUpperCase()}*  ·  ${CARD_SCOPE[m.scope]} (${c.n})`, dayFull(m.date), ''];
+  c.items.forEach(t => { const mt = cardMeta(m, t); L.push(`${t.ind ? '    ◦ ' : '• '}${t.text}${mt.length ? ' — ' + mt.join(' · ') : ''}`); });
+  L.push('', `_Shared from My Diary · ${dtFull(Date.now())}_`);
+  return L.join('\n');
+}
+/* one card as a picture: portrait, big text, made for WhatsApp */
+function cardCanvas(m, c) {
+  const W = 1080, P = 56, dark = false;
+  const paint = (x, real) => {
+    let y = 0; const wrap = (txt, font, maxW) => { x.font = font; const words = String(txt).split(/\s+/), out = []; let line = '';
+      words.forEach(w => { const tt = line ? line + ' ' + w : w; if (x.measureText(tt).width > maxW && line) { out.push(line); line = w; } else line = tt; }); if (line) out.push(line); return out; };
+    if (real) { x.fillStyle = '#f7f5ef'; x.fillRect(0, 0, W, x.canvas.height); }
+    /* header band */
+    if (real) { const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#4b4fd8'); g.addColorStop(1, '#1f8fd6'); x.fillStyle = g; x.fillRect(0, 0, W, 210); }
+    const tl = wrap(`${c.icon} ${c.title}`, '700 54px system-ui,sans-serif', W - 2 * P);
+    y = 84; tl.forEach(l => { if (real) { x.fillStyle = '#fff'; x.font = '700 54px system-ui,sans-serif'; x.fillText(l, P, y); } y += 62; });
+    if (real) { x.fillStyle = 'rgba(255,255,255,.88)'; x.font = '500 30px system-ui,sans-serif'; x.fillText(`${CARD_SCOPE[m.scope]} · ${c.n} job${c.n === 1 ? '' : 's'} · ${dayShort(m.date)}`, P, y - 6); }
+    y = Math.max(y + 56, 270);
+    c.items.forEach(t => {
+      const ind = (t.ind || 0) * 46, tx = P + ind + 56, maxW = W - tx - P;
+      const lines = wrap(t.text, (t.ind ? '500 ' : '600 ') + '38px system-ui,sans-serif', maxW), mt = cardMeta(m, t).join(' · ');
+      const mlines = mt ? wrap(mt, '400 27px system-ui,sans-serif', maxW) : [];
+      const h = lines.length * 48 + mlines.length * 36 + 30;
+      if (real) {
+        x.strokeStyle = '#9aa0b4'; x.lineWidth = 4; x.strokeRect(P + ind + 2, y - 30, 32, 32);
+        x.fillStyle = '#1c1d2b'; x.font = (t.ind ? '500 ' : '600 ') + '38px system-ui,sans-serif'; lines.forEach((l, i) => x.fillText(l, tx, y + i * 48));
+        x.fillStyle = '#6b6f80'; x.font = '400 27px system-ui,sans-serif'; mlines.forEach((l, i) => x.fillText(l, tx, y + lines.length * 48 + i * 36 - 6));
+        x.strokeStyle = '#e4e1d6'; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y + h - 30); x.lineTo(W - P, y + h - 30); x.stroke();
+      }
+      y += h + 6;
+    });
+    y += 20;
+    if (real) { x.fillStyle = '#8a8ea0'; x.font = '500 26px system-ui,sans-serif'; x.fillText(`My Diary · ${dtFull(Date.now())}`, P, y); }
+    return y + 40;
+  };
+  const sc = document.createElement('canvas').getContext('2d'); const H = paint(sc, false);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = Math.ceil(H); paint(cv.getContext('2d'), true); return cv;
+}
+async function shareCardImage(m, c) {
+  const blob = await new Promise((res, rej) => { try { cardCanvas(m, c).toBlob(b => b ? res(b) : rej(new Error('img')), 'image/jpeg', 0.92); } catch (e) { rej(e); } });
+  const name = `diary-${(c.title || 'card').replace(/[^\w]+/g, '-').slice(0, 30)}-${m.date}.jpg`, cap = `${c.icon} ${c.title} · ${CARD_SCOPE[m.scope]} (${c.n})`;
+  if (window.OwhNative && OwhNative.shareImage) {   /* Android app: straight into WhatsApp */
+    const r = new FileReader(); r.onload = () => { try { OwhNative.shareImage(name, String(r.result).split(',')[1] || '', cap); } catch (_) { download(blob, name); } }; r.readAsDataURL(blob); return;
+  }
+  try { const f = new File([blob], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: cap, text: cap }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  download(blob, name); toast('Picture saved. Send it on WhatsApp from your gallery or downloads.');
+}
 function groupText(m, g, plain) {
   const B = t => plain ? t : `*${t}*`;
   const L = [B(`${g.icon} ${g.title.toUpperCase()} (${g.items.length})`) + ` · ${m.label === 'Today' ? 'Today, ' : ''}${dayShort(m.date)}${m.whoLabel ? ' · ' + m.whoLabel : ''}`, ''];
@@ -4766,6 +4851,7 @@ $('#bDay').onclick = () => { sum.tab = 'today'; sum.day = cur.date === todayISO(
 
 function buildSummary() {
   if (sum.tab === 'today') return buildDay(sum.day || todayISO());
+  if (sum.tab === 'cards') return buildCards();
   if (sum.tab === 'tasks') return buildTaskwise();
   if (sum.tab === 'sections') return buildSections();
   const { out, period } = gather();
@@ -4835,6 +4921,7 @@ function tasksHTML(m, inter) {
 }
 function bodyHTML(m, inter) {
   if (m.kind === 'day') return dayHTML(m, inter);
+  if (m.kind === 'cards') return cardsHTML(m, inter);
   if (m.kind === 'tasks') return tasksHTML(m, inter);
   if (m.kind === 'sections') {
     const st = `<div class="sumstats"><div class="stat"><b>${m.stat.done}</b> completed</div><div class="stat"><b>${m.stat.pend}</b> pending</div>${m.stat.over ? `<div class="stat"><b>${m.stat.over}</b> overdue</div>` : ''}<div class="stat"><b>${m.groups.length}</b> section${m.groups.length === 1 ? '' : 's'}</div><div class="stat per">${esc(m.period)}${m.whoLabel ? ' · ' + esc(m.whoLabel) : ''}</div></div>`;
@@ -4872,6 +4959,7 @@ function waTasks(m) {
 }
 function waText(m) {
   if (m.kind === 'day') return waDay(m);
+  if (m.kind === 'cards') return m.cards.map(c => cardText(m, c)).join('\n\n────────\n\n');
   if (m.kind === 'tasks') return waTasks(m);
   const item = (t, i) => {
     const a = [`${i + 1}. *${t.text}*`];
@@ -4918,6 +5006,12 @@ function renderSumFilters() {
     $('#sumfilters').innerHTML = `<span class="seg"><button type="button" data-dn="-1" aria-label="Previous day">‹</button><button type="button" data-dn="0" aria-pressed="${d === todayISO()}">Today</button><button type="button" data-dn="1" aria-label="Next day">›</button></span>
       <label class="dl">Date <input type="date" id="fDay" value="${esc(d)}"></label>
       <select class="selx" id="fWho" aria-label="Responsibility"><option value="">All people</option><option value="__none"${sum.who === '__none' ? ' selected' : ''}>Unassigned</option>${names.map(n => `<option value="${esc(n)}"${sum.who === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+    return;
+  }
+  if (sum.tab === 'cards') {
+    const c = (k, v, l) => `<button type="button" data-${k}="${v}" aria-pressed="${sum[k === 'cs' ? 'cardScope' : 'cardBy'] === v}">${l}</button>`;
+    $('#sumfilters').innerHTML = `<span class="seg">${c('cs', 'today', '☀️ Today')}${c('cs', 'earlier', '🕓 Earlier')}${c('cs', 'all', '📋 All Pending')}</span>
+      <span class="seg">${c('cb', 'who', '👤 Person')}${c('cb', 'sec', '📑 Section')}${c('cb', 'st', '🏷 Label')}${c('cb', 'pri', '⚑ Priority')}</span>`;
     return;
   }
   if (sum.tab === 'tasks') {
@@ -4973,6 +5067,8 @@ $('#sumfilters').addEventListener('click', e => {
   const dn = e.target.closest('[data-dn]');
   if (dn) { const k = +dn.dataset.dn; sum.day = k === 0 ? '' : addDays(sum.day || todayISO(), k); renderSumFilters(); renderSumBody(); return; }
   if (e.target.closest('#fEarly')) { sum.early = !sum.early; renderSumFilters(); renderSumBody(); return; }
+  const cs = e.target.closest('[data-cs]'), cb = e.target.closest('[data-cb]');
+  if (cs || cb) { if (cs) sum.cardScope = cs.dataset.cs; if (cb) sum.cardBy = cb.dataset.cb; renderSumFilters(); renderSumBody(); return; }
   const f = e.target.closest('[data-f]');
   if (f) { sum.filter = f.dataset.f; renderSumFilters(); renderSumBody(); return; }
   const r = e.target.closest('[data-r]');
@@ -5005,6 +5101,11 @@ $('#sumbody').addEventListener('click', e => {
     if (g) { if (openKeys.has(g.key)) openKeys.delete(g.key); else openKeys.add(g.key); renderSumBody(); }
     return;
   }
+  const csh = e.target.closest('[data-csh]');
+  if (csh && sumModel && sumModel.kind === 'cards') { const [how, i] = csh.dataset.csh.split('|'), c = sumModel.cards[+i]; if (!c) return;
+    if (how === 'txt') openOut('https://wa.me/?text=' + encodeURIComponent(cardText(sumModel, c)));
+    else shareCardImage(sumModel, c).catch(() => toast('Could not make the picture on this device.'));
+    return; }
   const gsh = e.target.closest('[data-gsh]');
   if (gsh && sumModel && sumModel.groups) {
     const [how, key] = gsh.dataset.gsh.split('|'), g = sumModel.groups.find(x => x.key === key); if (!g) return;

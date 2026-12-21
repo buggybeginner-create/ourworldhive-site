@@ -74,6 +74,20 @@ public class RemindReceiver extends BroadcastReceiver {
             sp(c).edit().putString("ev", ev.toString()).apply();
         } catch (Exception ignored) { }
     }
+    /** one job ticked on a group alarm: the page marks it done; the group keeps the rest */
+    static void done(Context c, String gid, String itemId) {
+        try {
+            JSONObject ev = new JSONObject(sp(c).getString("ev", "{}"));
+            JSONArray d = ev.optJSONArray("done"); if (d == null) d = new JSONArray(); d.put(itemId); ev.put("done", d);
+            sp(c).edit().putString("ev", ev.toString()).apply();
+            JSONArray l = new JSONArray(sp(c).getString("rem", "[]"));
+            for (int k = 0; k < l.length(); k++) { JSONObject x = l.optJSONObject(k); if (x == null || !gid.equals(x.optString("id"))) continue;
+                JSONArray it = x.optJSONArray("items"), n = new JSONArray(); if (it == null) break;
+                for (int q = 0; q < it.length(); q++) { JSONObject y = it.optJSONObject(q); if (y != null && !itemId.equals(y.optString("id"))) n.put(y); }
+                x.put("items", n); }
+            sp(c).edit().putString("rem", l.toString()).apply();
+        } catch (Exception ignored) { }
+    }
     static String takeEvents(Context c) { String s = sp(c).getString("ev", "{}"); sp(c).edit().remove("ev").apply(); return s; }
     private static void unring(Context c, String id) {
         java.util.Set<String> r = new java.util.HashSet<>(sp(c).getStringSet("ring", new java.util.HashSet<String>())); r.remove(id); sp(c).edit().putStringSet("ring", r).apply();
@@ -122,9 +136,17 @@ public class RemindReceiver extends BroadcastReceiver {
             String text = o.optString("text", "Task"), who = o.optString("who", ""), ph = o.optString("ph", "");
             PendingIntent open = PendingIntent.getActivity(c, 9, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, alarm ? CH_ALARM : CH) : new Notification.Builder(c);
+            JSONArray items = o.optJSONArray("items");
             b.setSmallIcon(alarm ? android.R.drawable.ic_lock_idle_alarm : android.R.drawable.ic_popup_reminder)
              .setContentTitle(alarm ? "⏰ My Diary alarm" : "🔔 My Diary reminder")
-             .setContentText(text + (who.isEmpty() ? "" : "  ·  👤 " + who)).setStyle(new Notification.BigTextStyle().bigText(text + (who.isEmpty() ? "" : "\n👤 " + who)))
+             .setContentText(text + (who.isEmpty() ? "" : "  ·  👤 " + who)).setStyle(new Notification.BigTextStyle().bigText(text + (who.isEmpty() ? "" : "\n👤 " + who)));
+            if (items != null && items.length() > 0) {   /* a section's jobs at the same time: one alarm listing them all */
+                Notification.InboxStyle ib = new Notification.InboxStyle().setBigContentTitle(text);
+                for (int q = 0; q < items.length() && q < 7; q++) { JSONObject y = items.optJSONObject(q); if (y != null) ib.addLine("☐ " + y.optString("t", "Task") + (y.optString("w", "").isEmpty() ? "" : "  ·  👤 " + y.optString("w", ""))); }
+                if (items.length() > 7) ib.setSummaryText("+" + (items.length() - 7) + " more");
+                b.setContentTitle(text).setContentText(items.length() + " jobs · tap to see them").setStyle(ib);
+            }
+            b
              .setContentIntent(open).setAutoCancel(true).setColor(0xFF4B4FD8)
              .setCategory(alarm ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER);
             Intent st = intent(c, id).putExtra("do", "stop").setAction("stop." + id), sn = intent(c, id).putExtra("do", "snooze").setAction("snooze." + id);
@@ -133,6 +155,9 @@ public class RemindReceiver extends BroadcastReceiver {
             if (!ph.isEmpty()) {
                 Intent call = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + ph.replaceAll("[^0-9+]", "")));
                 b.addAction(new Notification.Action.Builder(null, "Call " + (who.isEmpty() ? "" : who.split(" ")[0]), PendingIntent.getActivity(c, ("c" + id).hashCode(), call, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+            }
+            if (!alarm && items != null && items.length() > 0) {   /* notification: a tap opens the list, to tick or open each job */
+                b.setContentIntent(PendingIntent.getActivity(c, ("l" + id).hashCode(), AlarmActivity.open(c, id).putExtra("quiet", true), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             }
             if (alarm) {
                 /* full screen over the lock screen; while the phone is in use it shows as a banner, and a tap opens the full screen */

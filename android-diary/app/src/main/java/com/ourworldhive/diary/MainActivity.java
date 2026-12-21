@@ -65,8 +65,11 @@ public class MainActivity extends Activity {
     private PlayBilling play;
     private boolean darkBars, asked;
 
+    private void keepOpen(Intent i) { String t = i == null ? null : i.getStringExtra("openTask"); if (t != null && !t.isEmpty()) RemindReceiver.sp(this).edit().putString("open", t).apply(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); keepOpen(i); }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        keepOpen(getIntent());
         Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
@@ -382,6 +385,8 @@ public class MainActivity extends Activity {
             catch (Exception e) { Toast.makeText(MainActivity.this, "Open Settings › Apps › My Diary › Battery.", Toast.LENGTH_LONG).show(); }
         } }); }
         @JavascriptInterface public String takeEvents() { return RemindReceiver.takeEvents(MainActivity.this); }
+        /** a task tapped on the group alarm screen: the page opens it once */
+        @JavascriptInterface public String takeOpen() { String v = RemindReceiver.sp(MainActivity.this).getString("open", ""); RemindReceiver.sp(MainActivity.this).edit().remove("open").apply(); return v; }
         @JavascriptInterface public void openFullScreen() { ui.post(new Runnable() { public void run() {
             if (Build.VERSION.SDK_INT < 34) return;
             try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName()))); }

@@ -1083,7 +1083,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-18.b7';
+const APP_VER = '2026-12-21.b8';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -2823,11 +2823,17 @@ function takeNativeEvents() {
   let ev = {}; try { ev = JSON.parse(OwhNative.takeEvents() || '{}'); } catch (_) { return; }
   const find = id => { for (const p of pages.values()) if (p.blocks.some(x => x.id === id)) return p.id; return cur && cur.blocks.some(x => x.id === id) ? cur.id : null; };
   /* the 2nd (closing / status) alarm goes to the phone as "<task id>~2"; a repeat's alarm set in advance (its task not made yet) as "r~<rule>~<date>" */
-  const ids = Object.keys(ev.snz || {}).concat(ev.stop || []);
+  /* a group alarm (one section's jobs at one time): its stop / snooze is for every job in it; ✓ on one job marks it done */
+  let G = {}; try { G = JSON.parse(localStorage.getItem('owh-dgrp') || '{}'); } catch (_) {}
+  const expand = l => l.flatMap(n => /^g~/.test(n) ? (G[n] || []) : [n]);
+  ev.stop = expand(ev.stop || []);
+  { const z = {}; Object.keys(ev.snz || {}).forEach(n => { (/^g~/.test(n) ? (G[n] || []) : [n]).forEach(i => { z[i] = ev.snz[n]; }); }); ev.snz = z; }
+  const ids = Object.keys(ev.snz || {}).concat(ev.stop || [], ev.done || []);
   if (ids.some(n => /^r~/.test(n))) catchUp();
   const real = nid => { const m = /^r~(.+)~(\d{4}-\d{2}-\d{2})(~2)?$/.exec(nid); if (!m) return nid;
     for (const p of pagesOn(m[2])) { const t = p.blocks.find(x => x.rid === m[1] && x.occ === m[2]); if (t) return t.id + (m[3] || ''); } return ''; };
   ev.stop = (ev.stop || []).map(real).filter(Boolean);
+  (ev.done || []).map(real).filter(Boolean).forEach(nid => { const id = nid.replace(/~2$/, ''), pid = find(id); if (pid) { try { setTaskDone(pid, id, true); } catch (_) {} } });
   { const z = {}; Object.keys(ev.snz || {}).forEach(n => { const r = real(n); if (r) z[r] = ev.snz[n]; }); ev.snz = z; }
   (ev.stop || []).forEach(nid => { const two = /~2$/.test(nid), id = nid.replace(/~2$/, ''), pid = find(id); if (pid) withTask(pid, id, tb => { if (two) tb.remOk2 = true; else tb.remOk = true; }); });
   Object.keys(ev.snz || {}).forEach(nid => { const two = /~2$/.test(nid), id = nid.replace(/~2$/, ''), pid = find(id), at = +ev.snz[nid]; if (pid && at) withTask(pid, id, tb => { if (two) { tb.rem2 = at; delete tb.remOk2; } else { tb.rem = at; delete tb.remOk; } }); });
@@ -2853,9 +2859,9 @@ function syncNativeRem(force) {
   const now = Date.now(), L = [];
   pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; let sm = null;
     pp.blocks.forEach(b => { if (b.type === 'task' && b.rem && !b.done && b.rem > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
-      L.push({ id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); }
+      L.push({ _t: b.text || 'Task', id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); }
       if (b.type === 'task' && b.rem2 && !b.done && b.rem2 > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
-      L.push({ id: b.id + '~2', at: b.rem2, text: ('🏁 Closing / status: ' + (b.text || 'Task')).slice(0, 600), a: b.ra2 === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); } }); });
+      L.push({ _t: b.text || 'Task', _2: 1, id: b.id + '~2', at: b.rem2, text: ('🏁 Closing / status: ' + (b.text || 'Task')).slice(0, 600), a: b.ra2 === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); } }); });
   /* repeats are written into the diary only when it is opened on that day, so give the phone their alarms for the next 7 days in advance:
      they ring even if My Diary is not opened that day */
   const today = todayISO();
@@ -2864,14 +2870,40 @@ function syncNativeRem(force) {
     for (let i = 0; i <= 7; i++) { const d = addDays(today, i);
       if (d < r.since || (r.end && d > r.end) || r.skip.includes(d) || !occursOn(r, d) || hasOcc(d, r.id)) continue;
       const base = { who: r.who || '', ph: '', sec: (r.ctx && r.ctx.sec) || '', par: (r.ctx && r.ctx.par) || '' };
-      if (T.tm) { const at = remMs(d, T.tm); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d, at, text: (r.text || 'Task').slice(0, 600), a: T.ra === 'a' ? 1 : 0 }, base)); }
-      if (T.tm2) { const at = remMs(d, T.tm2); if (at > now) L.push(Object.assign({ id: 'r~' + r.id + '~' + d + '~2', at, text: ('🏁 Closing / status: ' + (r.text || 'Task')).slice(0, 600), a: T.ra2 === 'a' ? 1 : 0 }, base)); }
+      if (T.tm) { const at = remMs(d, T.tm); if (at > now) L.push(Object.assign({ _t: r.text || 'Task', id: 'r~' + r.id + '~' + d, at, text: (r.text || 'Task').slice(0, 600), a: T.ra === 'a' ? 1 : 0 }, base)); }
+      if (T.tm2) { const at = remMs(d, T.tm2); if (at > now) L.push(Object.assign({ _t: r.text || 'Task', _2: 1, id: 'r~' + r.id + '~' + d + '~2', at, text: ('🏁 Closing / status: ' + (r.text || 'Task')).slice(0, 600), a: T.ra2 === 'a' ? 1 : 0 }, base)); }
     } });
-  L.sort((x, y) => x.at - y.at); const out = L.slice(0, 100), sig = JSON.stringify(out);
+  /* a section's jobs ringing at the same time become ONE alarm that lists them all (phone app with the list screen) */
+  let LL = L;
+  if (OwhNative.takeOpen) {
+    const by = new Map(); LL = []; const grp = {};
+    L.forEach(x => { if (!x.sec) { LL.push(x); return; } const k = x.sec.toLowerCase() + '|' + x.at + '|' + (x._2 ? 2 : 1) + '|' + x.a; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    by.forEach(a => {
+      if (a.length < 2) { LL.push(a[0]); return; }
+      const x0 = a[0], two = !!x0._2, gid = 'g~' + new Date(x0.at).toISOString().slice(0, 16) + '~' + (two ? 2 : 1) + '~' + x0.sec.replace(/[^\w]+/g, '').slice(0, 24) + '~' + x0.a;
+      grp[gid] = a.map(x => x.id);
+      LL.push({ id: gid, at: x0.at, a: x0.a, sec: x0.sec, par: '', who: '', ph: '',
+        text: `${two ? '🏁 Closing / status' : '⏰ Start'} · ${x0.sec} — ${a.length} jobs`, head: `${two ? '🏁 CLOSING / STATUS' : '⏰ START'} · ${a.length} jobs`,
+        items: a.map(x => ({ id: x.id, t: String(x._t).slice(0, 200), w: x.who || '' })) });
+    });
+    try { const old = JSON.parse(localStorage.getItem('owh-dgrp') || '{}'); Object.keys(old).forEach(k => { if (!grp[k] && /^g~(\d{4}-\d{2}-\d{2})/.exec(k) && k.slice(2, 12) >= todayISO()) grp[k] = old[k]; }); localStorage.setItem('owh-dgrp', JSON.stringify(grp)); } catch (_) {}
+  }
+  LL.forEach(x => { delete x._t; delete x._2; });
+  LL.sort((x, y) => x.at - y.at); const out = LL.slice(0, 100), sig = JSON.stringify(out);
   if (!force && sig === natRemSig) return; natRemSig = sig;
   try { OwhNative.setReminders(sig); } catch (_) {}
 }
-window.owhResume = () => { syncNativeRem(true); try { checkReminders(); } catch (_) {} };
+window.owhResume = () => { syncNativeRem(true); try { checkReminders(); } catch (_) {} try { owhOpenTask(); } catch (_) {} };
+/* a job tapped on the phone's group alarm screen opens here */
+function owhOpenTask() {
+  if (!(window.OwhNative && OwhNative.takeOpen) || !pages.size) return;
+  let nid = ''; try { nid = OwhNative.takeOpen() || ''; } catch (_) {} if (!nid) return;
+  let m = /^r~(.+)~(\d{4}-\d{2}-\d{2})(~2)?$/.exec(nid), id = nid.replace(/~2$/, '');
+  if (m) { catchUp(); id = ''; for (const p of pagesOn(m[2])) { const t = p.blocks.find(x => x.rid === m[1] && x.occ === m[2]); if (t) { id = t.id; break; } } }
+  if (cur && cur.blocks.some(x => x.id === id)) { gotoPage(cur.id, id); return; }
+  for (const p of pages.values()) if (p.blocks.some(x => x.id === id)) { gotoPage(p.id, id); return; }
+}
+setTimeout(() => { try { owhOpenTask(); } catch (_) {} }, 4500);
 setInterval(syncNativeRem, 15000); setTimeout(() => syncNativeRem(true), 4000);
 
 /* ---- drag to reorder (⠿ Move): the task moves with its sub-tasks; a blue line shows where it will land.
@@ -3688,8 +3720,8 @@ function secColour(id) {
   const old = el.querySelector('.scp'); document.querySelectorAll('.scp').forEach(x => x.remove()); if (old) return;
   const p = document.createElement('div'); p.className = 'scp'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Section colour');
   p.innerHTML = Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
-    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div>`
-    + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" aria-label="Alert type"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div></div>`
+    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div>`
+    + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" aria-label="Alert type"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div></div>`
     + `<button type="button" class="ssv" data-sst="1">${b.tpl && templates.some(t => t.id === b.tpl) ? '💾 Saved As Template · Updates By Itself' : '💾 Save Section As Template'}</button>`;
   const setSp = (v, save) => { v = clamp(Math.round(v), 5, 100); if (save) begin(); if (v === 13) delete b.sp; else b.sp = v; if (save) commit(); syncBlockEl(el, b);
     const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; p.querySelectorAll('[data-spp]').forEach(x => x.classList.toggle('on', +x.dataset.spp === v)); const rg = p.querySelector('input[type=range]'); if (rg && +rg.value !== v) rg.value = v; };
@@ -4115,8 +4147,8 @@ function openTemplateEditor(id, prefill, pname, onSaved) {
   openModal(`<h2>${ex ? 'Edit Template' : 'New Template'} <small id="tAuto" style="font:600 12px var(--sans);color:var(--muted)">${ex ? '· saves by itself' : ''}</small></h2>
     <div class="fld"><label class="dl" for="tName">Template name</label><input id="tName" class="qin" type="text" maxlength="80" placeholder="e.g. Morning round"></div>
     <div class="fld tdef"><span class="dl">Default Reminder For All Tasks (optional)</span>
-      <div class="trow2"><input id="tDt" class="qin sm" type="time" aria-label="Default reminder time"><select id="tDa" class="qin sm" aria-label="Default alert type"><option value="n">🔔 Notification</option><option value="a">⏰ Alarm</option></select><button class="btn" type="button" id="tDtX">Clear</button></div>
-      <span class="dl" style="display:block;margin-top:8px">🏁 Default Closing / Status Alarm (optional)</span><div class="trow2"><input id="tDt2" class="qin sm" type="time" aria-label="Default closing or status alarm time"><select id="tDa2" class="qin sm" aria-label="Closing alarm alert type"><option value="a">⏰ Alarm</option><option value="n">🔔 Notification</option></select><button class="btn" type="button" id="tDt2X">Clear</button></div>
+      <div class="trow2"><input id="tDt" class="qin sm" type="time" aria-label="Default reminder time"><select id="tDa" class="qin sm" aria-label="Default alert type"><option value="n">🔔 Notification</option><option value="a">⏰ Full Screen Alarm</option></select><button class="btn" type="button" id="tDtX">Clear</button></div>
+      <span class="dl" style="display:block;margin-top:8px">🏁 Default Closing / Status Alarm (optional)</span><div class="trow2"><input id="tDt2" class="qin sm" type="time" aria-label="Default closing or status alarm time"><select id="tDa2" class="qin sm" aria-label="Closing alarm alert type"><option value="a">⏰ Full Screen Alarm</option><option value="n">🔔 Notification</option></select><button class="btn" type="button" id="tDt2X">Clear</button></div>
       <p class="hint">Every task gets this reminder on the day you add the template. A task with its own ⏰ time uses that instead. The 🏁 second alarm is for closing the job or writing its status.</p></div>
     <div class="fld"><span class="dl">Items. Choose for each line: checkbox task, plain text, or section heading. For a task, choose Main Task or Sub-Task</span>
       <div id="tRows"></div>
@@ -4140,9 +4172,9 @@ function openTemplateEditor(id, prefill, pname, onSaved) {
       ${it.k === 't' ? `<input class="qin sm tiw" type="text" maxlength="40" placeholder="Assignee" value="${esc(it.who || '')}" aria-label="Assignee">` : ''}
       ${it.k === 't' ? `<button class="btn tob${tplOptTxt(it) ? ' on' : ''}" type="button" data-ir="opt" aria-expanded="${it.open ? 'true' : 'false'}">${tplOptTxt(it) ? esc(tplOptTxt(it)) : '⏰ Alarm · 🔁 Repeat'} ${it.open ? '▴' : '▾'}</button>` : ''}<button class="ic" type="button" data-ir="up" aria-label="Move up">↑</button><button class="ic" type="button" data-ir="down" aria-label="Move down">↓</button><button class="ic" type="button" data-ir="rm" aria-label="Remove line">✕</button>${it.k === 't' && it.open ? `<div class="topt2">
         <label>⏰ Start alarm <input class="qin sm tirt" type="time" value="${esc(it.rt || '')}"></label>
-        <label>Alert <select class="qin sm tira"><option value="">Default</option><option value="n"${it.ra === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra === 'a' ? ' selected' : ''}>⏰ Alarm</option></select></label>
+        <label>Alert <select class="qin sm tira"><option value="">Default</option><option value="n"${it.ra === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra === 'a' ? ' selected' : ''}>⏰ Full Screen Alarm</option></select></label>
         <label>🏁 Closing / Status alarm <input class="qin sm tirt2" type="time" value="${esc(it.rt2 || '')}"></label>
-        <label>Alert <select class="qin sm tira2"><option value="">Default</option><option value="n"${it.ra2 === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra2 === 'a' ? ' selected' : ''}>⏰ Alarm</option></select></label>
+        <label>Alert <select class="qin sm tira2"><option value="">Default</option><option value="n"${it.ra2 === 'n' ? ' selected' : ''}>🔔 Notification</option><option value="a"${it.ra2 === 'a' ? ' selected' : ''}>⏰ Full Screen Alarm</option></select></label>
         <label>Repeat <select class="qin sm tirp"><option value="">No repeat</option>${TPL_REP.map(v => `<option value="${v}"${it.rp && it.rp.type === v ? ' selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select></label>
         ${it.rp ? `<label>Every <input class="qin sm tire" type="number" min="1" max="99" inputmode="numeric" value="${it.rp.every || 1}"> ${({ daily: 'day(s)', weekly: 'week(s)', monthly: 'month(s)', yearly: 'year(s)' })[it.rp.type]}</label>` : ''}
         ${!it.lv ? `<label class="tinl"><input type="checkbox" class="tins"${it.ns ? ' checked' : ''}> Outside Section (not part of the section above)</label>` : ''}

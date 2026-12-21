@@ -68,14 +68,46 @@ public class AlarmActivity extends Activity {
         GradientDrawable cb = new GradientDrawable(); cb.setColor(0x26FFFFFF); cb.setCornerRadius(dp(22)); card.setBackground(cb);
         if (!sec.isEmpty()) { TextView s1 = tv("📑 " + sec.toUpperCase(), 14, 0xFFFFD27A, true); s1.setGravity(Gravity.START); s1.setLetterSpacing(0.06f); s1.setPadding(0, 0, 0, dp(6)); card.addView(s1); }
         if (!par.isEmpty()) { TextView p1 = tv("📌 " + par, 15, 0xFFDADCFF, false); p1.setGravity(Gravity.START); p1.setPadding(0, 0, 0, dp(6)); card.addView(p1); }
-        TextView t = tv(text, 22, Color.WHITE, true); t.setGravity(Gravity.START); card.addView(t);
-        if (!who.isEmpty()) { TextView w = tv("👤 " + who, 16, 0xFFDADCFF, false); w.setGravity(Gravity.START); w.setPadding(0, dp(6), 0, 0); card.addView(w); }
+        final org.json.JSONArray items = o == null ? null : o.optJSONArray("items");
+        final boolean group = items != null && items.length() > 0;
+        TextView t = tv(group ? o.optString("head", text) : text, group ? 19 : 22, Color.WHITE, true); t.setGravity(Gravity.START); card.addView(t);
+        if (!who.isEmpty() && !group) { TextView w = tv("👤 " + who, 16, 0xFFDADCFF, false); w.setGravity(Gravity.START); w.setPadding(0, dp(6), 0, 0); card.addView(w); }
+        if (group) {
+            /* all the section's jobs at this time: ✓ marks one done, tapping a job (or Open) opens it in the diary */
+            for (int q = 0; q < items.length(); q++) {
+                final JSONObject it = items.optJSONObject(q); if (it == null) continue;
+                final String iid = it.optString("id"), itxt = it.optString("t", "Task"), iw = it.optString("w", "");
+                LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.HORIZONTAL); r.setGravity(Gravity.CENTER_VERTICAL);
+                r.setPadding(0, dp(10), 0, dp(10));
+                GradientDrawable rb = new GradientDrawable(); rb.setColor(0x1AFFFFFF); rb.setCornerRadius(dp(14)); r.setBackground(rb);
+                final Button ok = btn("✓"); ok.setTextSize(18);
+                LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(dp(48), dp(48)); olp.leftMargin = dp(8); olp.rightMargin = dp(10);
+                r.addView(ok, olp);
+                final TextView jt = tv(itxt + (iw.isEmpty() ? "" : "\n👤 " + iw), 17, Color.WHITE, false); jt.setGravity(Gravity.START);
+                r.addView(jt, new LinearLayout.LayoutParams(0, -2, 1f));
+                Button op = btn("Open ↗"); op.setTextSize(13);
+                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, dp(42)); plp.leftMargin = dp(8); plp.rightMargin = dp(8);
+                r.addView(op, plp);
+                ok.setOnClickListener(v -> {
+                    RemindReceiver.done(this, id, iid);
+                    jt.setPaintFlags(jt.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG); jt.setAlpha(.55f); ok.setText("✔"); ok.setEnabled(false);
+                    JSONObject now = RemindReceiver.find(this, id); org.json.JSONArray left = now == null ? null : now.optJSONArray("items");
+                    if (left == null || left.length() == 0) { jt.postDelayed(() -> act("stop"), 500); }
+                });
+                View.OnClickListener open = v -> openTask(iid);
+                op.setOnClickListener(open); jt.setOnClickListener(open);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2); rlp.topMargin = dp(10);
+                card.addView(r, rlp);
+            }
+        }
         /* the whole task is shown: a long one scrolls inside the card area */
         ScrollView scr = new ScrollView(this); scr.setFillViewport(false); scr.addView(card, new FrameLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, 0, 1f); clp.topMargin = dp(28); clp.bottomMargin = dp(18);
         root.addView(scr, clp);
 
-        final String share = (sec.isEmpty() ? "" : "📑 " + sec + "\n") + (par.isEmpty() ? "" : "📌 " + par + "\n") + "☐ " + text + (who.isEmpty() ? "" : "\n👤 " + who) + "\n\n— My Diary";
+        StringBuilder gs = new StringBuilder();
+        if (group) for (int q = 0; q < items.length(); q++) { JSONObject it = items.optJSONObject(q); if (it != null) gs.append("☐ ").append(it.optString("t", "Task")).append(it.optString("w", "").isEmpty() ? "" : "  · 👤 " + it.optString("w", "")).append("\n"); }
+        final String share = (sec.isEmpty() ? "" : "📑 " + sec + "\n") + (par.isEmpty() ? "" : "📌 " + par + "\n") + (group ? o.optString("head", text) + "\n" + gs : "☐ " + text + (who.isEmpty() ? "" : "\n👤 " + who)) + "\n\n— My Diary";
         Button wa = btn("🟢 Share To WhatsApp");
         GradientDrawable wg = new GradientDrawable(); wg.setColor(0xFF25D366); wg.setCornerRadius(dp(27)); wa.setBackground(wg);
         wa.setOnClickListener(v -> { live = null; silence(); shareWa(share); });   /* live = null: the stop must not close this screen before the phone unlocks */
@@ -140,6 +172,16 @@ public class AlarmActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
             km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() { @Override public void onDismissSucceeded() { goEnd.run(); } });
         } else goEnd.run();
+    }
+
+    /** open one job of a group alarm in the diary: the ringing stops, the phone unlocks, My Diary opens that task */
+    private void openTask(String itemId) {
+        silence();
+        Runnable go = () -> { try { startActivity(new Intent(this, MainActivity.class).putExtra("openTask", itemId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)); } catch (Exception ignored) { } finish(); };
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
+            km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() { @Override public void onDismissSucceeded() { go.run(); } });
+        } else go.run();
     }
 
     /** stop the ringing (same as slide to stop) but keep this screen until WhatsApp opens */

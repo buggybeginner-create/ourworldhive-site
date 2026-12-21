@@ -147,6 +147,8 @@ public class AlarmActivity extends Activity {
         root.addView(track, tlp);
 
         setContentView(root);
+        /* "WhatsApp" pressed on the notification: share straight away */
+        if (in.getBooleanExtra("wa", false)) { in.removeExtra("wa"); live = null; silence(); shareWa(share); }
     }
 
     private TextView tv(String s, float sz, int c, boolean bold) {

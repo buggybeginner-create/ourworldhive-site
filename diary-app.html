@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved."><script>/* owner test channel: the owner's account opens the beta version of My Diary first */try{if(localStorage.getItem('owh-diary-beta')==='1'&&!/[?&]stable=1/.test(location.search))location.replace('diary-app-beta.html'+location.search+location.hash)}catch(e){}</script>
+<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved.">
 <meta charset="utf-8"><script src="owh-pwa.js" data-own="1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="owh-loader.js" data-owh="gears"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -97,6 +97,13 @@ html.ink-rainbow .blk.textblk:nth-child(6n+4) textarea,html.ink-rainbow .blk.tas
 html.ink-rainbow .blk.textblk:nth-child(6n+5) textarea,html.ink-rainbow .blk.task:nth-child(6n+5) .tt{color:#9c36b5}
 html.ink-rainbow .blk.textblk:nth-child(6n) textarea,html.ink-rainbow .blk.task:nth-child(6n) .tt{color:#d6336c}
 html[data-theme=dark].ink-rainbow .blk:nth-child(n) textarea{filter:brightness(1.35)}
+.cardtab #bShare,.cardtab #bCopy,.cardtab #bPage,.cardtab #bCsv,.cardtab #bPrint{display:none!important}
+.pcard .cfoot{display:flex;gap:8px;margin:10px -4px 6px;flex-wrap:wrap}
+.pcard .cfoot button{flex:1 1 120px;min-height:44px;border-radius:12px;border:0;font:700 14px var(--sans);cursor:pointer;color:#fff;background:#1fa855}
+.pcard .cfoot button.img{background:#3b5bdb}.pcard .cfoot button.cp{background:var(--paper);color:var(--ink);border:1.5px solid var(--line);flex:0 1 90px}
+.pcard .dm2{font:500 12px var(--sans);color:var(--muted);margin-top:2px}
+.ccols{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.ccols label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:20px;font:600 13px var(--sans);cursor:pointer;background:var(--paper)}
+.ccols input{width:18px;height:18px;accent-color:var(--accent)}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .dg h3 .gsh{float:right;display:inline-flex;gap:6px;margin-top:-4px}
 .dg h3 .gsh button{min-height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 12px var(--sans);cursor:pointer}
@@ -952,7 +959,7 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
   </div>
   <div id="sumhead">
     <button class="btn" id="sBack" type="button">‹ Diary</button>
-    <span class="seg" id="sTabs"><button type="button" data-t="today">☀️ Today</button><button type="button" data-t="cards">🗃️ Cards</button><button type="button" data-t="days">📅 Day-wise</button><button type="button" data-t="jobs">🗂️ All jobs</button><button type="button" data-t="sections">📑 Section-wise</button><button type="button" data-t="tasks">🔁 Task-wise</button></span>
+    <span class="seg" id="sTabs"><button type="button" data-t="cards">👥 Pending Cards</button><button type="button" data-t="today">☀️ Day Status</button><button type="button" data-t="days">📅 Day-wise</button><button type="button" data-t="jobs">🗂️ All jobs</button><button type="button" data-t="sections">📑 Section-wise</button><button type="button" data-t="tasks">🔁 Task-wise</button></span>
     <span class="sp"></span>
     <button class="btn primary" id="bWa" type="button">💬 WhatsApp</button>
     <button class="btn primary" id="bImg" type="button">🖼️ Share image</button>
@@ -1085,7 +1092,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.9';
+const APP_VER = '2026-12-21.10';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -4431,7 +4438,7 @@ $('#padTask').onclick = () => padInsert(true);
 /* =====================================================================
    Summary: table view, filters, WhatsApp / share
    ===================================================================== */
-const sum = { cardBy: 'who', cardScope: 'all', day: '', sec: '', pri: '', stg: '', sort: '', tab: 'today', r: { days: '7', jobs: 'all', sections: 'all' }, from: '', to: '', filter: 'all', who: '', q: '', year: String(new Date().getFullYear()), early: true };
+const sum = { cardBy: 'who', cardScope: 'all', day: '', sec: '', pri: '', stg: '', sort: '', tab: 'cards', r: { days: '7', jobs: 'all', sections: 'all' }, from: '', to: '', filter: 'all', who: '', q: '', year: String(new Date().getFullYear()), early: true };
 const openKeys = new Set();
 let sumModel = null;
 const todayISO = () => isoOf(new Date());
@@ -4659,6 +4666,10 @@ function buildCards() {
   const today = todayISO(), by = sum.cardBy, sc = sum.cardScope;
   let pool = []; day.groups.forEach(g => { if (g.key !== 'dn') g.items.forEach(t => pool.push(t)); });
   pool = pool.filter(t => sc === 'today' ? t.date === today : sc === 'earlier' ? t.date < today : true);
+  /* 👤 People filter: a sub-task with no person counts as its main task's person */
+  if (sum.cardWho && sum.cardWho.length) { const want = new Set(sum.cardWho), all = new Map(pool.map(t => [t.pid + '|' + t.bid, t]));
+    const whoOf = t => { let x = t; while (!x.who && x.parId && all.get(x.pid + '|' + x.parId)) x = all.get(x.pid + '|' + x.parId); return x.who || '__none'; };
+    pool = pool.filter(t => want.has(whoOf(t))); }
   const raw = t => by === 'sec' ? t.sec : by === 'st' ? t.st : by === 'pri' ? t.pri : t.who;
   const byId = new Map(pool.map(t => [t.pid + '|' + t.bid, t]));
   /* a sub-task with nothing of its own goes with its main task */
@@ -4674,21 +4685,64 @@ function buildCards() {
     .sort((x, y) => (!x.key) - (!y.key) || (by === 'pri' ? (ord[x.key] ?? 9) - (ord[y.key] ?? 9) : y.n - x.n || x.title.localeCompare(y.title)));
   return { kind: 'cards', title: 'Cards · ' + CARD_SCOPE[sc], date: today, by, scope: sc, cards, rows: pool, stat: { pend: pool.length } };
 }
-function cardMeta(m, t) { return dayMeta(t, m.date).filter(x => !(t.ind && /^sub-task of /.test(x)) && !(m.by === 'who' && x === t.who) && !(m.by === 'sec' && x === t.sec) && !(m.by === 'pri' && /priority$/.test(x))); }
+/* which details the cards show and send (⚙️ Columns To Show): saved for this account */
+const CARD_COLS = [['since', '🕓 Pending Since'], ['who', '👤 Person'], ['sec', '📑 Section'], ['pri', '⚑ Priority'], ['due', '📅 Due Date'], ['st', '🏷 Label'], ['added', '➕ Added Date'], ['cm', '💬 Latest Comment'], ['subs', '↳ Sub-tasks']];
+const CARD_COLS_DEF = { since: 1, who: 1, sec: 1, pri: 1, due: 1, st: 0, added: 0, cm: 0, subs: 1 };
+const cardCol = k => { const c = S.cardCols || {}; return k in c ? !!c[k] : !!CARD_COLS_DEF[k]; };
+/* 👤 People filter for Pending Cards: pick one, several or all (Unassigned too) */
+function openCardPeople() {
+  const names = knownNames(), sel = new Set(sum.cardWho || []);
+  const opt = (v, l) => `<label><input type="checkbox" data-pw="${esc(v)}"${sel.has(v) ? ' checked' : ''}>${esc(l)}</label>`;
+  openSheet(sheetHead('👤', '#e3ecff', 'Show People', 'Pick one or more. None ticked = everyone') +
+    `<div class="scard"><div class="ccols">${names.map(n => opt(n, n)).join('')}${opt('__none', 'Unassigned')}</div>
+     ${names.length ? '' : '<p class="hint">No names yet. Use 👤 Assign on a task to give it a person.</p>'}</div>
+     <div class="sbtns"><button class="sbtn" type="button" data-pwx="all">Everyone</button><button class="sbtn" type="button" data-pwx="none">Tick All</button><button class="sbtn pri" type="button" data-pwx="ok">Done</button></div>`);
+  const P = $('.panel', modal);
+  const apply = () => { sum.cardWho = [...P.querySelectorAll('[data-pw]:checked')].map(i => i.dataset.pw); renderSumFilters(); renderSumBody(); };
+  P.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.pw !== undefined) apply(); });
+  P.addEventListener('click', e => { const x = e.target.closest('[data-pwx]'); if (!x) return; const k = x.dataset.pwx;
+    if (k === 'all') { P.querySelectorAll('[data-pw]').forEach(i => { i.checked = false; }); apply(); return; }
+    if (k === 'none') { P.querySelectorAll('[data-pw]').forEach(i => { i.checked = true; }); apply(); return; }
+    closeModal(); });
+}
+function openCardCols() {
+  openSheet(sheetHead('⚙️', '#e7ecff', 'Columns To Show', 'What each card shows and sends on WhatsApp') +
+    `<div class="scard"><div class="ccols">${CARD_COLS.map(([k, l]) => `<label><input type="checkbox" data-cc="${k}"${cardCol(k) ? ' checked' : ''}>${l}</label>`).join('')}</div>
+     <p class="hint">Unticked details are hidden in the cards, in the WhatsApp text and in the picture. The column the cards are grouped by (for example the person) is never repeated.</p></div>
+     <div class="sbtns"><button class="sbtn" type="button" data-ccx="reset">Reset</button><button class="sbtn pri" type="button" data-ccx="ok">Done</button></div>`);
+  const P = $('.panel', modal);
+  P.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.cc; if (!k) return; S.cardCols = Object.assign({}, S.cardCols || {}, { [k]: e.target.checked ? 1 : 0 }); saveSettings(); renderSumBody(); });
+  P.addEventListener('click', e => { const x = e.target.closest('[data-ccx]'); if (!x) return; if (x.dataset.ccx === 'reset') { delete S.cardCols; saveSettings(); renderSumBody(); P.querySelectorAll('[data-cc]').forEach(i => { i.checked = !!CARD_COLS_DEF[i.dataset.cc]; }); return; } closeModal(); });
+}
+function cardMeta(m, t) {
+  const a = [], today = m.date;
+  if (cardCol('since') && t.date < today) a.push('since ' + shortDate(t.date) + ' (' + ageTxt(Math.max(0, dd(t.date, today))) + ')');
+  if (cardCol('who') && m.by !== 'who' && t.who) a.push('👤 ' + t.who);
+  if (cardCol('sec') && m.by !== 'sec' && t.sec) a.push(t.sec);
+  if (cardCol('pri') && m.by !== 'pri' && t.pri) a.push(PRN[t.pri] + ' priority');
+  if (cardCol('due') && t.due) a.push((t.due < today ? 'Overdue, due ' : 'Due ') + shortDate(t.due));
+  if (cardCol('st') && m.by !== 'st' && t.st) a.push('🏷 ' + t.st);
+  if (cardCol('added') && t.added) a.push('added ' + t.added);
+  if (!t.ind && t.par) a.push('sub-task of ' + t.par);
+  return a;
+}
+const cardItems = c => cardCol('subs') ? c.items : c.items.filter(t => !t.ind);
+const cardCm = t => cardCol('cm') && t.cm ? (t.cm.x.length > 90 ? t.cm.x.slice(0, 90) + '…' : t.cm.x) : '';
+function cardMetaOld(m, t) { return dayMeta(t, m.date).filter(x => !(t.ind && /^sub-task of /.test(x)) && !(m.by === 'who' && x === t.who) && !(m.by === 'sec' && x === t.sec) && !(m.by === 'pri' && /priority$/.test(x))); }
 function cardsHTML(m, inter) {
   const head = `<h2 class="dayh">🗃️ ${esc(CARD_SCOPE[m.scope])} <span class="cnt">${esc(dayFull(m.date))} · ${m.stat.pend} job${m.stat.pend === 1 ? '' : 's'}</span></h2>`;
   if (!m.cards.length) return head + '<p class="empty">Nothing pending here. 🎉</p>';
   const row = t => {
     const cb = inter ? `<button class="cb" type="button" data-tg="${t.pid}|${t.bid}" role="checkbox" aria-checked="false" aria-label="Mark as completed">☐</button>` : '<span class="cb">☐</span>';
     const txt = inter ? `<button class="jl" type="button" data-open="${t.pid}|${t.bid}">${esc(t.text)}</button>` : `<span>${esc(t.text)}</span>`;
-    const meta = cardMeta(m, t).map(esc).join(' · ');
-    return `<div class="drow${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}</div></div>`;
+    const meta = cardMeta(m, t).map(esc).join(' · '), cm = cardCm(t);
+    return `<div class="drow${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}${cm ? `<div class="dm2">💬 ${esc(cm)}</div>` : ''}</div></div>`;
   };
-  return head + '<div class="dgs pcards">' + m.cards.map((c, i) => `<section class="dg pcard"><h3>${c.icon} ${esc(c.title)} <small>(${c.n})</small>${inter ? `<span class="gsh"><button type="button" data-csh="txt|${i}" aria-label="Send ${esc(c.title)} as text on WhatsApp">🟢 Text</button><button type="button" data-csh="img|${i}" aria-label="Send ${esc(c.title)} as a picture on WhatsApp">🖼 Image</button></span>` : ''}</h3>${c.items.map(row).join('')}</section>`).join('') + '</div>';
+  return head + '<div class="dgs pcards">' + m.cards.map((c, i) => `<section class="dg pcard"><h3>${c.icon} ${esc(c.title)} <small>(${c.n})</small></h3>${cardItems(c).map(row).join('')}${inter ? `<div class="cfoot"><button type="button" data-csh="txt|${i}" aria-label="Send ${esc(c.title)} as text on WhatsApp">🟢 WhatsApp Text</button><button type="button" class="img" data-csh="img|${i}" aria-label="Send ${esc(c.title)} as a picture on WhatsApp">🖼 Image</button><button type="button" class="cp" data-csh="cp|${i}" aria-label="Copy ${esc(c.title)}">📋 Copy</button></div>` : ''}</section>`).join('') + '</div>';
 }
 function cardText(m, c) {
   const L = [`*${c.icon} ${c.title.toUpperCase()}*  ·  ${CARD_SCOPE[m.scope]} (${c.n})`, dayFull(m.date), ''];
-  c.items.forEach(t => { const mt = cardMeta(m, t); L.push(`${t.ind ? '    ◦ ' : '• '}${t.text}${mt.length ? ' — ' + mt.join(' · ') : ''}`); });
+  cardItems(c).forEach(t => { const mt = cardMeta(m, t), cm = cardCm(t); L.push(`${t.ind ? '    ◦ ' : '• '}${t.text}${mt.length ? ' — ' + mt.join(' · ') : ''}`); if (cm) L.push(`${t.ind ? '       ' : '   '}💬 ${cm}`); });
   L.push('', `_Shared from My Diary · ${dtFull(Date.now())}_`);
   return L.join('\n');
 }
@@ -4705,9 +4759,9 @@ function cardCanvas(m, c) {
     y = 84; tl.forEach(l => { if (real) { x.fillStyle = '#fff'; x.font = '700 54px system-ui,sans-serif'; x.fillText(l, P, y); } y += 62; });
     if (real) { x.fillStyle = 'rgba(255,255,255,.88)'; x.font = '500 30px system-ui,sans-serif'; x.fillText(`${CARD_SCOPE[m.scope]} · ${c.n} job${c.n === 1 ? '' : 's'} · ${dayShort(m.date)}`, P, y - 6); }
     y = Math.max(y + 56, 270);
-    c.items.forEach(t => {
+    cardItems(c).forEach(t => {
       const ind = (t.ind || 0) * 46, tx = P + ind + 56, maxW = W - tx - P;
-      const lines = wrap(t.text, (t.ind ? '500 ' : '600 ') + '38px system-ui,sans-serif', maxW), mt = cardMeta(m, t).join(' · ');
+      const lines = wrap(t.text, (t.ind ? '500 ' : '600 ') + '38px system-ui,sans-serif', maxW), mt = cardMeta(m, t).join(' · ') + (cardCm(t) ? (cardMeta(m, t).length ? '  ·  ' : '') + '💬 ' + cardCm(t) : '');
       const mlines = mt ? wrap(mt, '400 27px system-ui,sans-serif', maxW) : [];
       const h = lines.length * 48 + mlines.length * 36 + 30;
       if (real) {
@@ -5001,6 +5055,8 @@ function htmlOf(m) {
 function renderSumFilters() {
   document.querySelectorAll('#sTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === sum.tab)));
   $('#bImg').hidden = $('#bJpg').hidden = sum.tab !== 'today';
+  /* Pending Cards: a simple screen, each card has its own share buttons */
+  document.body.classList.toggle('cardtab', sum.tab === 'cards');
   if (sum.tab === 'today') {
     const d = sum.day || todayISO(), names = knownNames();
     $('#sumfilters').innerHTML = `<span class="seg"><button type="button" data-dn="-1" aria-label="Previous day">‹</button><button type="button" data-dn="0" aria-pressed="${d === todayISO()}">Today</button><button type="button" data-dn="1" aria-label="Next day">›</button></span>
@@ -5011,7 +5067,9 @@ function renderSumFilters() {
   if (sum.tab === 'cards') {
     const c = (k, v, l) => `<button type="button" data-${k}="${v}" aria-pressed="${sum[k === 'cs' ? 'cardScope' : 'cardBy'] === v}">${l}</button>`;
     $('#sumfilters').innerHTML = `<span class="seg">${c('cs', 'today', '☀️ Today')}${c('cs', 'earlier', '🕓 Earlier')}${c('cs', 'all', '📋 All Pending')}</span>
-      <span class="seg">${c('cb', 'who', '👤 Person')}${c('cb', 'sec', '📑 Section')}${c('cb', 'st', '🏷 Label')}${c('cb', 'pri', '⚑ Priority')}</span>`;
+      <span class="seg">${c('cb', 'who', '👤 Person')}${c('cb', 'sec', '📑 Section')}${c('cb', 'st', '🏷 Label')}${c('cb', 'pri', '⚑ Priority')}</span>
+      <button type="button" class="chipb" id="fPeople" aria-pressed="${!!(sum.cardWho && sum.cardWho.length)}">👤 ${sum.cardWho && sum.cardWho.length ? (sum.cardWho.length === 1 ? esc(sum.cardWho[0] === '__none' ? 'Unassigned' : sum.cardWho[0]) : sum.cardWho.length + ' People') : 'All People'} ▾</button>
+      <button type="button" class="chipb" id="fCols" aria-pressed="false">⚙️ Columns To Show</button>`;
     return;
   }
   if (sum.tab === 'tasks') {
@@ -5067,6 +5125,8 @@ $('#sumfilters').addEventListener('click', e => {
   const dn = e.target.closest('[data-dn]');
   if (dn) { const k = +dn.dataset.dn; sum.day = k === 0 ? '' : addDays(sum.day || todayISO(), k); renderSumFilters(); renderSumBody(); return; }
   if (e.target.closest('#fEarly')) { sum.early = !sum.early; renderSumFilters(); renderSumBody(); return; }
+  if (e.target.closest('#fCols')) { openCardCols(); return; }
+  if (e.target.closest('#fPeople')) { openCardPeople(); return; }
   const cs = e.target.closest('[data-cs]'), cb = e.target.closest('[data-cb]');
   if (cs || cb) { if (cs) sum.cardScope = cs.dataset.cs; if (cb) sum.cardBy = cb.dataset.cb; renderSumFilters(); renderSumBody(); return; }
   const f = e.target.closest('[data-f]');
@@ -5104,6 +5164,7 @@ $('#sumbody').addEventListener('click', e => {
   const csh = e.target.closest('[data-csh]');
   if (csh && sumModel && sumModel.kind === 'cards') { const [how, i] = csh.dataset.csh.split('|'), c = sumModel.cards[+i]; if (!c) return;
     if (how === 'txt') openOut('https://wa.me/?text=' + encodeURIComponent(cardText(sumModel, c)));
+    else if (how === 'cp') { const tx = cardText(sumModel, c).replace(/\*/g, '').replace(/_Shared/g, 'Shared').replace(/_$/m, ''); (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(() => toast('Copied. Paste it anywhere.')).catch(() => toast('Could not copy on this device.')); }
     else shareCardImage(sumModel, c).catch(() => toast('Could not make the picture on this device.'));
     return; }
   const gsh = e.target.closest('[data-gsh]');
@@ -6526,7 +6587,6 @@ async function start(){
     if(booted&&booted!==u.uid){ location.reload(); return; }
     if(booted) return;
     booted=u.uid; OWH.uid=u.uid; OWH.name=u.name; OWH.email=u.email||''; $('owhGate').hidden=true;
-    try{ if(String(u.email||'').toLowerCase()===OWNER_EMAIL && !/[?&]stable=1/.test(location.search)){ localStorage.setItem('owh-diary-beta','1'); location.replace('diary-app-beta.html'+location.search+location.hash); return; } }catch(_){}
     if(A.mode==='firebase') OWH.cloud=Cloud(A.db,u.uid); else badge('off','Test mode: this device only');
     window.OWH_BOOT(u.uid);
     if(A.mode==='firebase') Admin(A.db,u);

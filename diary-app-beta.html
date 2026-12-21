@@ -836,6 +836,7 @@ body{background:var(--desk)}
 .secblk.hascard{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
 .textblk.secend{height:12px;min-height:0;padding:0;margin:0 0 14px;--sa:var(--accent);border:2px solid color-mix(in srgb,var(--sa) 55%,transparent);border-top:0;border-radius:0 0 12px 12px;background:color-mix(in srgb,var(--sa) 5%,transparent)}
 .textblk.secend.tcard{--sa:#1f8fd6}
+.textblk.secend.sefree{border:0;background:none;height:6px}
 .textblk.secend .secendl{display:none!important}
 .textblk.tphb.hascard{border:2px solid color-mix(in srgb,#1f8fd6 55%,transparent);border-bottom:0;border-radius:12px 12px 0 0;padding:4px 8px;margin-top:10px;background:color-mix(in srgb,#1f8fd6 8%,transparent)}
 .blk.dragging{opacity:1;box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 2px var(--accent);background:var(--paper)!important;border-radius:10px!important;transition:none!important}
@@ -1083,7 +1084,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.b8';
+const APP_VER = '2026-12-21.b9';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -3576,11 +3577,14 @@ function secApply() {
   const card = (el, b) => { const inS = !!sec, inT = !!tpl && !inS; el.classList.toggle('incard', (inS || inT) && !(b.type === 'text' && b.se));
     el.classList.toggle('tcard', inT || (b.type === 'text' && b.se && b.te && !inS));
     if (inS && SECC[sec.sc]) el.style.setProperty('--sa', SECC[sec.sc]); else if (b.type !== 'section') el.style.removeProperty('--sa'); };
-  cur.blocks.forEach(b => {
+  cur.blocks.forEach((b, bi) => {
     const el = elMap.get(b.id);
-    if (b.type === 'text' && b.tph) { flush(); sec = null; tpl = b; if (el) { el.classList.add('hascard'); el.classList.remove('incard'); } return; }
+    /* a template that holds sections: its sections are the cards; the template itself gets no second frame around them */
+    if (b.type === 'text' && b.tph) { flush(); sec = null;
+      let k = bi + 1, hasSec = false; while (k < cur.blocks.length && !(cur.blocks[k].type === 'text' && (cur.blocks[k].te || cur.blocks[k].tph))) { if (cur.blocks[k].type === 'section') { hasSec = true; break; } k++; }
+      tpl = hasSec ? null : b; if (el) { el.classList.toggle('hascard', !hasSec); el.classList.remove('incard'); } return; }
     if (b.type === 'section') { flush(); sec = b; n = 0; if (el) { el.classList.toggle('col', !!b.col); el.classList.add('hascard'); el.classList.toggle('incard', false); } return; }
-    if (b.type === 'text' && b.se) { if (el) { el.classList.toggle('tcard', !sec && !!tpl); if (sec && SECC[sec.sc]) el.style.setProperty('--sa', SECC[sec.sc]); else el.style.removeProperty('--sa'); }
+    if (b.type === 'text' && b.se) { if (el) { el.classList.toggle('tcard', !sec && !!tpl); el.classList.toggle('sefree', !sec && !tpl); if (sec && SECC[sec.sc]) el.style.setProperty('--sa', SECC[sec.sc]); else el.style.removeProperty('--sa'); }
       flush(); if (sec) sec = null; else tpl = null; if (b.te) tpl = null; return; }
     if (isSecEnd(b)) { flush(); sec = null; }
     if (!el) return;

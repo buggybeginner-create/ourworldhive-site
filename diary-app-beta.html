@@ -1092,7 +1092,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.b11';
+const APP_VER = '2026-12-21.b12';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -4666,6 +4666,10 @@ function buildCards() {
   const today = todayISO(), by = sum.cardBy, sc = sum.cardScope;
   let pool = []; day.groups.forEach(g => { if (g.key !== 'dn') g.items.forEach(t => pool.push(t)); });
   pool = pool.filter(t => sc === 'today' ? t.date === today : sc === 'earlier' ? t.date < today : true);
+  /* 👤 People filter: a sub-task with no person counts as its main task's person */
+  if (sum.cardWho && sum.cardWho.length) { const want = new Set(sum.cardWho), all = new Map(pool.map(t => [t.pid + '|' + t.bid, t]));
+    const whoOf = t => { let x = t; while (!x.who && x.parId && all.get(x.pid + '|' + x.parId)) x = all.get(x.pid + '|' + x.parId); return x.who || '__none'; };
+    pool = pool.filter(t => want.has(whoOf(t))); }
   const raw = t => by === 'sec' ? t.sec : by === 'st' ? t.st : by === 'pri' ? t.pri : t.who;
   const byId = new Map(pool.map(t => [t.pid + '|' + t.bid, t]));
   /* a sub-task with nothing of its own goes with its main task */
@@ -4685,6 +4689,22 @@ function buildCards() {
 const CARD_COLS = [['since', '🕓 Pending Since'], ['who', '👤 Person'], ['sec', '📑 Section'], ['pri', '⚑ Priority'], ['due', '📅 Due Date'], ['st', '🏷 Label'], ['added', '➕ Added Date'], ['cm', '💬 Latest Comment'], ['subs', '↳ Sub-tasks']];
 const CARD_COLS_DEF = { since: 1, who: 1, sec: 1, pri: 1, due: 1, st: 0, added: 0, cm: 0, subs: 1 };
 const cardCol = k => { const c = S.cardCols || {}; return k in c ? !!c[k] : !!CARD_COLS_DEF[k]; };
+/* 👤 People filter for Pending Cards: pick one, several or all (Unassigned too) */
+function openCardPeople() {
+  const names = knownNames(), sel = new Set(sum.cardWho || []);
+  const opt = (v, l) => `<label><input type="checkbox" data-pw="${esc(v)}"${sel.has(v) ? ' checked' : ''}>${esc(l)}</label>`;
+  openSheet(sheetHead('👤', '#e3ecff', 'Show People', 'Pick one or more. None ticked = everyone') +
+    `<div class="scard"><div class="ccols">${names.map(n => opt(n, n)).join('')}${opt('__none', 'Unassigned')}</div>
+     ${names.length ? '' : '<p class="hint">No names yet. Use 👤 Assign on a task to give it a person.</p>'}</div>
+     <div class="sbtns"><button class="sbtn" type="button" data-pwx="all">Everyone</button><button class="sbtn" type="button" data-pwx="none">Tick All</button><button class="sbtn pri" type="button" data-pwx="ok">Done</button></div>`);
+  const P = $('.panel', modal);
+  const apply = () => { sum.cardWho = [...P.querySelectorAll('[data-pw]:checked')].map(i => i.dataset.pw); renderSumFilters(); renderSumBody(); };
+  P.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.pw !== undefined) apply(); });
+  P.addEventListener('click', e => { const x = e.target.closest('[data-pwx]'); if (!x) return; const k = x.dataset.pwx;
+    if (k === 'all') { P.querySelectorAll('[data-pw]').forEach(i => { i.checked = false; }); apply(); return; }
+    if (k === 'none') { P.querySelectorAll('[data-pw]').forEach(i => { i.checked = true; }); apply(); return; }
+    closeModal(); });
+}
 function openCardCols() {
   openSheet(sheetHead('⚙️', '#e7ecff', 'Columns To Show', 'What each card shows and sends on WhatsApp') +
     `<div class="scard"><div class="ccols">${CARD_COLS.map(([k, l]) => `<label><input type="checkbox" data-cc="${k}"${cardCol(k) ? ' checked' : ''}>${l}</label>`).join('')}</div>
@@ -5048,6 +5068,7 @@ function renderSumFilters() {
     const c = (k, v, l) => `<button type="button" data-${k}="${v}" aria-pressed="${sum[k === 'cs' ? 'cardScope' : 'cardBy'] === v}">${l}</button>`;
     $('#sumfilters').innerHTML = `<span class="seg">${c('cs', 'today', '☀️ Today')}${c('cs', 'earlier', '🕓 Earlier')}${c('cs', 'all', '📋 All Pending')}</span>
       <span class="seg">${c('cb', 'who', '👤 Person')}${c('cb', 'sec', '📑 Section')}${c('cb', 'st', '🏷 Label')}${c('cb', 'pri', '⚑ Priority')}</span>
+      <button type="button" class="chipb" id="fPeople" aria-pressed="${!!(sum.cardWho && sum.cardWho.length)}">👤 ${sum.cardWho && sum.cardWho.length ? (sum.cardWho.length === 1 ? esc(sum.cardWho[0] === '__none' ? 'Unassigned' : sum.cardWho[0]) : sum.cardWho.length + ' People') : 'All People'} ▾</button>
       <button type="button" class="chipb" id="fCols" aria-pressed="false">⚙️ Columns To Show</button>`;
     return;
   }
@@ -5105,6 +5126,7 @@ $('#sumfilters').addEventListener('click', e => {
   if (dn) { const k = +dn.dataset.dn; sum.day = k === 0 ? '' : addDays(sum.day || todayISO(), k); renderSumFilters(); renderSumBody(); return; }
   if (e.target.closest('#fEarly')) { sum.early = !sum.early; renderSumFilters(); renderSumBody(); return; }
   if (e.target.closest('#fCols')) { openCardCols(); return; }
+  if (e.target.closest('#fPeople')) { openCardPeople(); return; }
   const cs = e.target.closest('[data-cs]'), cb = e.target.closest('[data-cb]');
   if (cs || cb) { if (cs) sum.cardScope = cs.dataset.cs; if (cb) sum.cardBy = cb.dataset.cb; renderSumFilters(); renderSumBody(); return; }
   const f = e.target.closest('[data-f]');

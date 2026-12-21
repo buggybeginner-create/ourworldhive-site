@@ -824,6 +824,7 @@ body{background:var(--desk)}
 .secblk .stg{flex:none;border:0;background:transparent;color:var(--sa);font-size:18px;width:30px;height:34px;margin-left:-6px;transition:transform .2s}
 .secblk.col .stg{transform:rotate(-90deg)}
 .secblk .scnt{flex:none;font:600 12px var(--sans);color:var(--muted);white-space:nowrap}
+.shic{vertical-align:-3px;flex:none}.secblk .sshb,.tblblk [data-ta=share]{color:#1fa855;display:inline-flex;align-items:center;justify-content:center}:root[data-theme=dark] .secblk .sshb,:root[data-theme=dark] .tblblk [data-ta=share]{color:#3ee07f}
 .secblk .scolb,.secblk .sshb{font-size:15px}.secblk .sshb{font-size:13px}
 .task.nsec{border-top:2px dashed var(--muted);margin-top:14px;padding-top:8px}
 .textblk.secend textarea,.textblk.secend .cvt,.textblk.secend .tshb{display:none}
@@ -1098,7 +1099,7 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
     <button class="btn primary" id="bWa" type="button">💬 WhatsApp</button>
     <button class="btn primary" id="bImg" type="button">🖼️ Share image</button>
     <button class="btn" id="bJpg" type="button">⬇️ Save JPEG</button>
-    <button class="btn" id="bShare" type="button">📤 Share</button>
+    <button class="btn" id="bShare" type="button"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg> Share</button>
     <button class="btn" id="bCopy" type="button">📋 Copy</button>
     <button class="btn" id="bPage" type="button">🌐 Page file</button>
     <button class="btn" id="bCsv" type="button">📑 Excel/CSV</button>
@@ -1226,7 +1227,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.b17';
+const APP_VER = '2026-12-21.b18';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -2049,7 +2050,7 @@ function makeBlockEl(b) {
   } else if (b.type === 'section') {
     el.className = 'blk secblk';
     el.innerHTML = '<button class="stg" type="button" data-act="sectog" aria-label="Hide or show the tasks of this section" title="Hide / Show">▾</button><textarea class="sx" rows="1" data-x="1" aria-label="Section heading" placeholder="Section heading, e.g. Electrical"></textarea><span class="scnt" aria-live="polite"></span>' +
-      '<button class="ic sshb" type="button" data-act="secshare" aria-label="Share this section on WhatsApp" title="Share on WhatsApp">🟢</button><button class="ic scolb" type="button" data-act="seccol" aria-label="Section colour" title="Colour">🎨</button>' +
+      '<button class="ic sshb" type="button" data-act="secshare" aria-label="Share this section on WhatsApp" title="Share on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg></button><button class="ic scolb" type="button" data-act="seccol" aria-label="Section colour" title="Colour">🎨</button>' +
       '<button class="ic" type="button" data-act="del" aria-label="Remove section heading" title="Remove heading">✕</button>';
   } else {
     el.className = 'blk textblk';
@@ -4566,7 +4567,7 @@ function tRender(el, b) {
   const al = [b.dt ? (b.da === 'a' ? '⏰ ' : '🔔 ') + fmt12(b.dt) : '', b.dt2 ? '🏁 ' + fmt12(b.dt2) : ''].filter(Boolean).join(' · ');
   el.innerHTML = `<div class="thd"><button class="stg" type="button" data-ta="fold" aria-label="Hide or show the table" title="Hide / Show">▾</button><input class="tnm" data-tn="1" value="${esc(b.text)}" placeholder="Table name, e.g. SHIFT JOBS" aria-label="Table name">
     <span class="tcount">${nr ? `<i title="${nr - nd} pending, ${nd} done">${nd}/${nr}<span class="tcl"> done</span></i>` : ''}${al ? `<b class="tal">${al}</b>` : ''}</span>
-    <button class="ic" type="button" data-ta="share" aria-label="Share on WhatsApp" title="Share on WhatsApp">🟢</button><button class="ic" type="button" data-ta="opts" aria-label="Colour, alarms and more" title="Colour, alarms, more">🎨</button><button class="ic" type="button" data-ta="del" aria-label="Delete table" title="Delete table">✕</button></div>
+    <button class="ic" type="button" data-ta="share" aria-label="Share on WhatsApp" title="Share on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg></button><button class="ic" type="button" data-ta="opts" aria-label="Colour, alarms and more" title="Colour, alarms, more">🎨</button><button class="ic" type="button" data-ta="del" aria-label="Delete table" title="Delete table">✕</button></div>
     <div class="tbody"><div class="tscroll"><table class="tgrid" style="min-width:${tMinW(b)}px">${tColgroup(b)}<thead><tr><th class="tno">#</th>${b.tc.map(c => `<th class="k-${c.k}${c.vh ? ' vh' : ''}" data-th="${c.id}"><div class="thc"><span class="thg" data-cdrag="1" title="Drag to move this column" aria-label="Drag to move column">⠿</span><span class="trz" data-crz="1" title="Drag to change the column width" aria-hidden="true"></span><span class="thi">${TK[c.k][0]}</span>${c.vh ? `<span class="thv" data-ta="cmenu" title="${esc(c.n)}">${esc(c.n)}</span>` : `<input class="thn" data-hn="${c.id}" value="${esc(c.n)}" aria-label="Column name" size="4">`}<button type="button" class="thm" data-ta="cmenu" aria-label="Column options" title="Column options">▾</button></div></th>`).join('')}<th class="tplus"><button type="button" data-ta="cadd" title="Add a column" aria-label="Add a column">＋</button></th></tr></thead>
     <tbody>${tRowsHtml(b, done)}</tbody></table></div></div>`;
   el._sig = JSON.stringify(b);
@@ -5350,7 +5351,7 @@ function dayHTML(m, inter) {
     return `<div class="drow${t.done ? ' done' : ''}${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}${cm}</div></div>`;
   };
   /* Pending today / Earlier pending / Overdue: send just that list on WhatsApp or by mail */
-  const shb = g => inter && ['td', 'er', 'od'].includes(g.key) && g.items.length ? `<span class="gsh"><button type="button" data-gsh="wa|${g.key}" aria-label="Send ${esc(g.title)} on WhatsApp">🟢 WhatsApp</button><button type="button" data-gsh="mail|${g.key}" aria-label="Send ${esc(g.title)} by mail">✉️ Mail</button></span>` : '';
+  const shb = g => inter && ['td', 'er', 'od'].includes(g.key) && g.items.length ? `<span class="gsh"><button type="button" data-gsh="wa|${g.key}" aria-label="Send ${esc(g.title)} on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg> WhatsApp</button><button type="button" data-gsh="mail|${g.key}" aria-label="Send ${esc(g.title)} by mail">✉️ Mail</button></span>` : '';
   const cards = m.groups.map(g => `<section class="dg g-${g.key}"><h3>${g.icon} ${esc(g.title)} <small>(${g.items.length})</small>${shb(g)}</h3>${g.items.map(row).join('')}</section>`);
   if (m.missed.length) cards.push(`<section class="dg g-mr"><h3>🔁 Missed repeats <small>(${m.missed.reduce((n, g) => n + g.count, 0)})</small></h3>${m.missed.map(g => `<div class="drow"><span class="cb">☐</span><div class="dt"><span>${esc(g.text)}</span><div class="dm">missed ${g.count} time${g.count === 1 ? '' : 's'}, oldest ${esc(shortDate(g.oldest))}${g.rep ? ' · ' + esc(g.rep) : ''}${g.who ? ' · ' + esc(g.who) : ''}</div></div></div>`).join('')}</section>`);
   if (!cards.length) return stats + '<p class="empty">Nothing to show for this day. Add tasks in the diary and they appear here.</p>';
@@ -5436,7 +5437,7 @@ function cardsHTML(m, inter) {
     const meta = cardMeta(m, t).map(esc).join(' · '), cm = cardCm(t);
     return `<div class="drow${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}${cm ? `<div class="dm2">💬 ${esc(cm)}</div>` : ''}</div></div>`;
   };
-  return head + '<div class="dgs pcards">' + m.cards.map((c, i) => `<section class="dg pcard"><h3>${c.icon} ${esc(c.title)} <small>(${c.n})</small></h3>${cardItems(c).map(row).join('')}${inter ? `<div class="cfoot"><button type="button" data-csh="txt|${i}" aria-label="Send ${esc(c.title)} as text on WhatsApp">🟢 WhatsApp Text</button><button type="button" class="img" data-csh="img|${i}" aria-label="Send ${esc(c.title)} as a picture on WhatsApp">🖼 Image</button><button type="button" class="cp" data-csh="cp|${i}" aria-label="Copy ${esc(c.title)}">📋 Copy</button></div>` : ''}</section>`).join('') + '</div>';
+  return head + '<div class="dgs pcards">' + m.cards.map((c, i) => `<section class="dg pcard"><h3>${c.icon} ${esc(c.title)} <small>(${c.n})</small></h3>${cardItems(c).map(row).join('')}${inter ? `<div class="cfoot"><button type="button" data-csh="txt|${i}" aria-label="Send ${esc(c.title)} as text on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg> WhatsApp Text</button><button type="button" class="img" data-csh="img|${i}" aria-label="Send ${esc(c.title)} as a picture on WhatsApp">🖼 Image</button><button type="button" class="cp" data-csh="cp|${i}" aria-label="Copy ${esc(c.title)}">📋 Copy</button></div>` : ''}</section>`).join('') + '</div>';
 }
 function cardText(m, c) {
   const L = [`*${c.icon} ${c.title.toUpperCase()}*  ·  ${CARD_SCOPE[m.scope]} (${c.n})`, dayFull(m.date), ''];

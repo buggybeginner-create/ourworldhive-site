@@ -725,7 +725,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case 'contact':contact();return;
  case 'export':{if(window.OwhNative&&OwhNative.saveFile){OwhNative.saveFile('meditrack-'+today()+'.json','application/json',btoa(unescape(encodeURIComponent(JSON.stringify(D)))));return}const bl=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='meditrack-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('File saved');return}
  case 'wipe':confirmBox('Delete All Data?','All patients, courses and history will be deleted from this phone'+(window.OWHDrive&&OWHDrive.linked()?' and from the MediTrack file in your Google Drive (dated backups stay)':'')+'. This cannot be undone.','Delete Everything','wipeGo','',1);return;
- case 'wipeGo':{const now=Date.now(),del={};D.patients.concat(D.courses,D.photos||[]).forEach(z=>del[z.id]=now);(D.photos||[]).forEach(p=>{IDB.del(p.id).catch(()=>{});if(p.fid&&window.OWHDrive&&OWHDrive.linked())OWHDrive.delFile(p.fid).catch(()=>{})});D=blank();D.del=del;AL.open=[];save();closeSheet();setTimeout(render,60);toast('All data deleted');return}
+ case 'wipeGo':{try{localStorage.removeItem('mt_webtry')}catch(er){}const now=Date.now(),del={};D.patients.concat(D.courses,D.photos||[]).forEach(z=>del[z.id]=now);(D.photos||[]).forEach(p=>{IDB.del(p.id).catch(()=>{});if(p.fid&&window.OWHDrive&&OWHDrive.linked())OWHDrive.delFile(p.fid).catch(()=>{})});D=blank();D.del=del;AL.open=[];save();closeSheet();setTimeout(render,60);toast('All data deleted');return}
  case 'gGo':{const er=$('#gErr');er.textContent='Waiting for Google…';b.disabled=true;const ok=await Sync.connect();b.disabled=false;if(ok){$('#gate').classList.remove('on');SET.nogate=1;saveSet();render()}else er.textContent=window.OWHDrive?'Could not connect. Tap again, or use without sign-in.':'Google could not load. Check the internet.';return}
  case 'gSkip':SET.nogate=1;saveSet();$('#gate').classList.remove('on');return;
  }});
@@ -780,7 +780,7 @@ async function delPhoto(id){const p=(D.photos||[]).find(x=>x.id===id);if(!p)retu
 /* ---- online pictures: Wikimedia Commons (free, licensed pictures; the page and licence are kept with the photo) ---- */
 const stripHtml=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,80);
 async function wikiFind(q){const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch='+encodeURIComponent(q)+'&prop=imageinfo&iiprop=url|mime|extmetadata|size&iiurlwidth=800';
- const r=await fetch(u);if(!r.ok)return [];const j=await r.json(),pg=Object.values((j.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+ const r=await fetch(u);if(!r.ok)throw new Error('web');const j=await r.json();if(j.error)throw new Error(j.error.code);const pg=Object.values((j.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
  return pg.map(p=>{const ii=(p.imageinfo||[])[0]||{},md=ii.extmetadata||{};return{t:(p.title||'').replace(/^File:/,''),url:ii.thumburl||ii.url,mime:ii.mime||'',w:ii.width||0,page:ii.descriptionurl||'',lic:stripHtml((md.LicenseShortName||{}).value),art:stripHtml((md.Artist||{}).value)}})
   .filter(x=>x.url&&/jpeg|png|webp/.test(x.mime)&&x.w>=200&&!/structure|formula|molecul|skeletal|ball.and|space.?fill|3d|chemical|diagram|logo|map|chart|graph|svg|synthesis|mechanism|label|leaflet|packag.*insert/i.test(x.t))}
 /* searches: the medicine's salt (from our list) first; the brand name only when the user searches by hand,
@@ -788,6 +788,9 @@ async function wikiFind(q){const u='https://commons.wikimedia.org/w/api.php?acti
 function webQueries(name,manual){const f=window.MT_FIND?MT_FIND(name):null,q=[];
  if(f){const g=mkey(f.gen.split(/[\/+(]/)[0]).split(' ')[0];if(g.length>=4)q.push(['intitle:'+g,g])}
  if(manual){const base=mkey(name).replace(/\b\d+(\.\d+)?\s*(mg|ml|mcg|g|iu)?\b/g,'').trim().split(' ')[0];if(base&&base.length>=4)q.push(['intitle:'+base,base])}return q}
+let __drugWords=null;
+function drugWords(){if(__drugWords)return __drugWords;const S=new Set();(window.MT_MEDS||[]).forEach(r=>{mkey(r[1]).split(' ').forEach(w=>{if(w.length>=6)S.add(w)})});return __drugWords=S}
+async function wikiTry(q){for(let k=0;k<2;k++){try{const L=await wikiFind(q);if(L)return L}catch(e){}await new Promise(r=>setTimeout(r,1500))}return []}
 async function webCandidates(name,max,manual){const all=[],seen=new Set(),DW=drugWords();
  for(const [q,must] of webQueries(name,manual)){const L=await wikiTry(q);
   L.forEach((x,i)=>{if(seen.has(x.url))return;const t=' '+mkey(x.t)+' ';if(t.indexOf(' '+must+' ')<0&&t.indexOf(' '+must+'s ')<0)return;seen.add(x.url);

@@ -779,33 +779,30 @@ async function delPhoto(id){const p=(D.photos||[]).find(x=>x.id===id);if(!p)retu
  if(p.fid&&window.OWHDrive&&OWHDrive.linked())OWHDrive.delFile(p.fid).catch(()=>{});save()}
 /* ---- online pictures: Wikimedia Commons (free, licensed pictures; the page and licence are kept with the photo) ---- */
 const stripHtml=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,80);
-async function wikiFind(q){const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch='+encodeURIComponent(q)+'&prop=imageinfo&iiprop=url|mime|extmetadata|size&iiurlwidth=800';
+async function wikiFind(q){const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch='+encodeURIComponent(q)+'&prop=imageinfo&iiprop=url|mime|extmetadata|size&iiurlwidth=800';
  const r=await fetch(u);if(!r.ok)return [];const j=await r.json(),pg=Object.values((j.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
  return pg.map(p=>{const ii=(p.imageinfo||[])[0]||{},md=ii.extmetadata||{};return{t:(p.title||'').replace(/^File:/,''),url:ii.thumburl||ii.url,mime:ii.mime||'',w:ii.width||0,page:ii.descriptionurl||'',lic:stripHtml((md.LicenseShortName||{}).value),art:stripHtml((md.Artist||{}).value)}})
   .filter(x=>x.url&&/jpeg|png|webp/.test(x.mime)&&x.w>=200&&!/structure|formula|molecul|skeletal|ball.and|space.?fill|3d|chemical|diagram|logo|map|chart|graph|svg|synthesis|mechanism|label|leaflet|packag.*insert/i.test(x.t))}
-function webQueries(name){const f=window.MT_FIND?MT_FIND(name):null,base=mkey(name).replace(/\b\d+(\.\d+)?\s*(mg|ml|mcg|g|iu)?\b/g,'').trim(),q=[];
- if(base.length>=3)q.push([base+' tablet',base.split(' ')[0]],[base,base.split(' ')[0]]);
- if(f){const g=mkey(f.gen.split(/[\/+(]/)[0]);if(g.length>=4)q.push([g+' tablets',g.split(' ')[0]],[g,g.split(' ')[0]])}return q}
-let __drugWords=null;
-function drugWords(){if(__drugWords)return __drugWords;const S=new Set();(window.MT_MEDS||[]).forEach(r=>{mkey(r[1]).split(' ').forEach(w=>{if(w.length>=6)S.add(w)})});return __drugWords=S}
-async function wikiTry(q){for(let k=0;k<2;k++){try{return await wikiFind(q)}catch(e){await new Promise(r=>setTimeout(r,1500))}}return []}
-/* search, keep only pictures whose title has the medicine word, prefer plain tablet photos of that one medicine */
-async function webCandidates(name,max){const all=[],seen=new Set(),Q=webQueries(name),DW=drugWords();
- for(const [q,must] of Q){const L=await wikiTry(must.length>=4?'intitle:'+must+' '+q.replace(must,'').trim():q);
-  L.forEach((x,i)=>{if(seen.has(x.url))return;const t=' '+mkey(x.t)+' ';if(must.length>=4&&t.indexOf(' '+must+' ')<0&&t.indexOf(' '+must+'s ')<0)return;seen.add(x.url);
-   let sc=-i*.1;if(/ tablet| tbl| strip| tabs| capsule| pills?| blister/.test(t))sc+=2;if(t.trim().indexOf(must)===0)sc+=1;
-   t.split(' ').forEach(w=>{if(w.length>=6&&w!==must&&DW.has(w))sc-=3});x.sc=sc;all.push(x)});
-  if(all.filter(x=>x.sc>-1).length>=max)break}
+/* searches: the medicine's salt (from our list) first; the brand name only when the user searches by hand,
+   because brand names are often also place or people names (Dolo is a town in Italy) */
+function webQueries(name,manual){const f=window.MT_FIND?MT_FIND(name):null,q=[];
+ if(f){const g=mkey(f.gen.split(/[\/+(]/)[0]).split(' ')[0];if(g.length>=4)q.push(['intitle:'+g,g])}
+ if(manual){const base=mkey(name).replace(/\b\d+(\.\d+)?\s*(mg|ml|mcg|g|iu)?\b/g,'').trim().split(' ')[0];if(base&&base.length>=4)q.push(['intitle:'+base,base])}return q}
+async function webCandidates(name,max,manual){const all=[],seen=new Set(),DW=drugWords();
+ for(const [q,must] of webQueries(name,manual)){const L=await wikiTry(q);
+  L.forEach((x,i)=>{if(seen.has(x.url))return;const t=' '+mkey(x.t)+' ';if(t.indexOf(' '+must+' ')<0&&t.indexOf(' '+must+'s ')<0)return;seen.add(x.url);
+   let sc=-i*.05;if(/ tablets?| tbl| strips?| tabs| capsules?| pills?| blister| \d+ ?mg| syrup| injection| inhaler| box| pack/.test(t))sc+=2;if(/jpe?g/.test(x.mime))sc+=1;else sc-=1;
+   t.split(' ').forEach(w=>{if(w.length>=6&&w!==must&&DW.has(w))sc-=3});x.sc=sc;all.push(x)})}
  return all.sort((a,b)=>b.sc-a.sc).slice(0,max)}
 async function saveWeb(c,key,name){const r=await fetch(c.url);if(!r.ok)throw new Error('download');const b=await r.blob();
  return savePhoto(b,key,name,{src:'web',credit:c.art,lic:c.lic,page:c.page,title:c.t})}
 /* after a course is saved: for each medicine with no photo yet, bring one picture from the web (once per medicine) */
 async function autoWebPhotos(meds){let tried={};try{tried=JSON.parse(localStorage.getItem('mt_webtry')||'{}')}catch(e){}let got=0;
  for(const m of meds){const k=mkey(m.name);if(!k||photosOf(k).length||tried[k])continue;tried[k]=Date.now();
-  try{const c=(await webCandidates(m.name,3)).filter(x=>x.sc>=0)[0];if(c){await saveWeb(c,k,m.name);got++}}catch(e){}}
+  try{const c=(await webCandidates(m.name,3)).filter(x=>x.sc>=2.5)[0];if(c){await saveWeb(c,k,m.name);got++}}catch(e){}}
  try{localStorage.setItem('mt_webtry',JSON.stringify(tried))}catch(e){}if(got){save();render();toast('🖼️ '+got+' medicine photo'+(got>1?'s':'')+' added from the web. Check them in Gallery.')}}
 async function findOnline(key,name){openSheet(sTop('Photos From The Web')+`<div class="small muted mb">Searching free pictures for <b>${esc(name)}</b>…</div><div id="wl" class="pgrid"></div>`);
- $('#shb').dataset.view='web|'+key;let L=[];try{L=await webCandidates(name,9)}catch(e){}const el=$('#wl');if(!el)return;window.__webL=L;
+ $('#shb').dataset.view='web|'+key;let L=[];try{L=await webCandidates(name,9,true)}catch(e){}const el=$('#wl');if(!el)return;window.__webL=L;
  el.outerHTML=L.length?`<div class="small muted mb">Tap the picture that matches your medicine. Pictures from Wikimedia Commons; they may show the medicine in general, not your exact brand.</div><div class="pgrid">${L.map((c,i)=>`<button class="pt" data-a="webPick" data-v="${i}" data-k="${esc(key)}" data-n="${esc(name)}"><img src="${esc(c.url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><i>${esc(c.lic||'Free')}</i></button>`).join('')}</div>`
   :`<div class="card pad">No free picture was found for this medicine online. Take a photo of the strip or box and add it.</div><label class="btn w" style="margin-top:10px">${I('plus')} Add Photo<input type="file" accept="image/*" multiple hidden data-c="phAdd" data-k="${esc(key)}" data-n="${esc(name)}"></label>`}
 /* all medicines the user has, by name: key -> {name, uses:[{c,m,p}]} */

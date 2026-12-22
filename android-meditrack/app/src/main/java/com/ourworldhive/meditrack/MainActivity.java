@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView web;
     private ValueCallback<Uri[]> filePick;
+    private Uri camUri;
     private String tokReq, tokScope, tokKind;
     private boolean darkBars, asked;
 
@@ -162,10 +163,22 @@ public class MainActivity extends Activity {
         }
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
             if (filePick != null) filePick.onReceiveValue(null);
-            filePick = cb;
+            filePick = cb; camUri = null;
             try {
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
-                startActivityForResult(Intent.createChooser(i, "Choose a file"), 5);
+                String[] acc = p.getAcceptTypes(); boolean img = false;
+                if (acc != null) for (String t : acc) if (t != null && t.startsWith("image")) img = true;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType(img ? "image/*" : "*/*");
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                Intent ch = Intent.createChooser(i, img ? "Medicine photo" : "Choose a file");
+                if (img) {   /* camera too: the photo is written into MediTrack's own folder */
+                    String n = "cam-" + System.currentTimeMillis() + ".jpg";
+                    camUri = Files.uri(n);
+                    Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri)
+                        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    cam.setClipData(android.content.ClipData.newRawUri("", camUri));
+                    ch.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                }
+                startActivityForResult(ch, 5);
             } catch (Exception e) { filePick = null; cb.onReceiveValue(null); }
             return true;
         }
@@ -179,8 +192,19 @@ public class MainActivity extends Activity {
             return;
         }
         if (req == 5 && filePick != null) {
-            filePick.onReceiveValue(res == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null);
-            filePick = null;
+            Uri[] out = null;
+            if (res == RESULT_OK) {
+                if (data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0 && data.getData() == null && !(camUri != null && data.getClipData().getItemAt(0).getUri() != null && camUri.equals(data.getClipData().getItemAt(0).getUri()))) {
+                    out = new Uri[data.getClipData().getItemCount()];
+                    for (int k = 0; k < out.length; k++) out[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data != null && data.getData() != null) out = new Uri[]{data.getData()};
+                else if (camUri != null) {
+                    java.io.File f = new java.io.File(Files.dir(this), camUri.getLastPathSegment());
+                    if (f.exists() && f.length() > 0) out = new Uri[]{camUri};
+                }
+            }
+            filePick.onReceiveValue(out);
+            filePick = null; camUri = null;
         }
     }
 
@@ -295,6 +319,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void token(final String req, final String kind, final String email, final int tap) { ui.post(new Runnable() { public void run() { askToken(req, kind, email, tap == 1); } }); }
         @JavascriptInterface public void dropToken(final String token) { try { AccountManager.get(MainActivity.this).invalidateAuthToken("com.google", token); } catch (Exception ignored) { } }
         @JavascriptInterface public void saveFile(final String name, final String mime, final String b64) { ui.post(new Runnable() { public void run() { save(name, mime, b64); } }); }
+        /** share medicine photos + text (WhatsApp etc.): files = [{n:name, b:base64 jpeg}] */
+        @JavascriptInterface public void shareFiles(final String text, final String files) { ui.post(new Runnable() { public void run() {
+            try {
+                org.json.JSONArray L = new org.json.JSONArray(files); java.util.ArrayList<Uri> us = new java.util.ArrayList<>();
+                java.io.File d = Files.dir(MainActivity.this);
+                java.io.File[] old = d.listFiles(); if (old != null) for (java.io.File o : old) if (o.getName().startsWith("share-") && System.currentTimeMillis() - o.lastModified() > 86400000L) o.delete();
+                for (int k = 0; k < L.length(); k++) {
+                    JSONObject o = L.getJSONObject(k);
+                    String n = "share-" + o.optString("n", "photo-" + k + ".jpg").replaceAll("[^A-Za-z0-9._-]", "_");
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(new java.io.File(d, n)); fo.write(Base64.decode(o.getString("b"), Base64.DEFAULT)); fo.close();
+                    us.add(Files.uri(n));
+                }
+                Intent i;
+                if (us.size() == 1) { i = new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, us.get(0)); }
+                else { i = new Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, us); }
+                i.setType("image/jpeg").putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                android.content.ClipData cd = android.content.ClipData.newRawUri("", us.get(0)); for (int k = 1; k < us.size(); k++) cd.addItem(new android.content.ClipData.Item(us.get(k)));
+                i.setClipData(cd);
+                startActivity(Intent.createChooser(i, "Share medicine").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            } catch (Exception e) { Toast.makeText(MainActivity.this, "Could not share the photo.", Toast.LENGTH_LONG).show(); }
+        } }); }
         @JavascriptInterface public void askNotify() { ui.post(new Runnable() { public void run() {
             if (notifOk()) return;
             if (Build.VERSION.SDK_INT >= 33 && !asked && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)

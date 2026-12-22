@@ -166,6 +166,8 @@ textarea.inp{min-height:80px;resize:vertical}
 .share-t{width:100%;min-height:220px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 .phx{display:inline-block;border-radius:9px;overflow:hidden;background:var(--soft);flex:none;vertical-align:middle}.phx img{width:100%;height:100%;object-fit:cover;display:block}
 .mn .phx{width:30px;height:30px;margin-right:2px}.ty.phb{padding:0;background:none}.ty.phb .phx{border-radius:10px}
+.card.course.dcard{padding:0;overflow:hidden}.dcard .dhead{display:flex;gap:10px;align-items:center;width:100%;padding:12px 12px 10px;color:inherit}.dcard.open .dhead{border-bottom:1px dashed var(--line)}.card.dcard .ml{margin:0 12px;border-top:0}.dcard .acts{padding:0 12px 12px}.dcard>.small,.dcard>.tiny{padding:0 12px}
+.dpct{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;color:var(--ok);min-width:52px}.dpct b{font-size:18px}.dpct small{font-size:10.5px;font-weight:700;color:var(--ink2);text-transform:uppercase}.dpct .ic{color:var(--ink2)}
 .galgrid{display:grid;gap:10px}.gcard{padding:12px}.gname{font-size:16px;cursor:pointer}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.pgrid.big{grid-template-columns:repeat(3,1fr)}
 .pt{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft);display:block;border:2px solid transparent;padding:0}
@@ -239,7 +241,7 @@ textarea.inp{min-height:80px;resize:vertical}
 /* MediTrack: medicine dose tracker. (c) DUKEKRRISH. All rights reserved.
    Data lives on this phone (localStorage) and in the user's own Google Drive (folder "MediTrack", file meditrack-data.json).
    No Firebase database reads or writes, except a Contact Us message when the user sends one. */
-var MT_VER='2026-12-22.2';
+var MT_VER='2026-12-22.3';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const KEY='mt_data_v1',SKEY='mt_set_v1';
@@ -275,7 +277,7 @@ back:'<path d="m12 19-7-7 7-7M19 12H5"/>',alarm:'<circle cx="12" cy="13" r="8"/>
 cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',uplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
 mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
 dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>'};
-IC.img='<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>';
+IC.down='<path d="m6 9 6 6 6-6"/>';IC.up='<path d="m18 15-6-6-6 6"/>';IC.img='<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>';
 const I=(n,st)=>'<svg class="ic" viewBox="0 0 24 24"'+(st?' style="'+st+'"':'')+'>'+(IC[n]||'')+'</svg>';
 const TYPES={tab:['💊','Tablet','Tablet','Tablets'],cap:['💊','Capsule','Capsule','Capsules'],syr:['🧴','Syrup','ml','ml'],drp:['💧','Drops','Drop','Drops'],inj:['💉','Injection','Injection','Injections'],inh:['🌬️','Inhaler','Puff','Puffs'],crm:['🧴','Cream / Ointment','Time','Times'],sac:['🥤','Sachet / Powder','Sachet','Sachets'],oth:['⚕️','Other','Dose','Doses']};
 const FOOD={before:'Before Food',after:'After Food',empty:'Empty Stomach',with:'With Food',bed:'At Bedtime',any:'Any Time'};
@@ -382,11 +384,23 @@ function vPatient(p){const cs=D.courses.filter(c=>c.pid===p.id).sort((a,b)=>b.st
  let h=`<button class="back" data-a="backPat">${I('back')} All Patients</button><div class="card hd">${avatar(p,56)}<div class="grow"><h2>${esc(p.name)}</h2><div class="muted small">${esc(pLine(p))}${p.blood?' · Blood '+esc(p.blood):''}</div>${p.notes?`<div class="small" style="margin-top:4px">${esc(p.notes)}</div>`:''}<div class="acts"><button class="btn sm" data-a="addCourse" data-v="${p.id}">${I('plus','width:16px;height:16px')} Add Course</button><button class="btn sm g" data-a="sharePat" data-v="${p.id}">${I('wa','width:16px;height:16px;color:#1fa855')} Share</button><button class="btn sm g" data-a="editPat" data-v="${p.id}">${I('edit','width:16px;height:16px')} Edit</button></div></div></div>`;
  h+=`<div class="sec">Active Courses (${act.length})<span class="ln"></span></div>`;
  h+=act.length?'<div class="cgrid">'+act.map(cCard).join('')+'</div>':`<div class="card empty"><p class="muted" style="margin:0 0 10px">No active medicine course.</p><button class="btn" data-a="addCourse" data-v="${p.id}">${I('plus')} Add Medicine Course</button></div>`;
- if(dn.length)h+=`<div class="sec">Completed Courses (${dn.length})<span class="ln"></span></div><div class="cgrid">`+dn.map(cCard).join('')+'</div>';
+ if(dn.length)h+=`<div class="sec">Completed Courses (${dn.length})<span class="ln"></span></div><div class="cgrid">`+dn.map(c=>cDone(c)).join('')+'</div>';
  return h}
-function cProg(c){const t=today(),e=courseEnd(c),st=cState(c);const upto=st==='done'?(c.doneAt?ymd(new Date(c.doneAt)):e):t;let tot=0,tk=0,sk=0,ms=0;
- if(upto>=c.start){const n=Math.min(400,diffDays(c.start,upto));for(let i=0;i<=n;i++){const d=addDays(c.start,i);dosesOn(d).forEach(x=>{if(x.c.id!==c.id||x.at>Date.now())return;tot++;const s=stOf(x);if(s==='taken')tk++;else if(s==='skipped')sk++;else if(s==='missed')ms++})}}
- return {tot,tk,sk,ms}}
+function cProg(c){const t=today(),e=courseEnd(c),st=cState(c);const upto=st==='done'?(c.doneAt?ymd(new Date(c.doneAt)):e):t;let tot=0,tk=0,sk=0,ms=0;const per={};c.meds.forEach(m=>per[m.id]={tot:0,tk:0,sk:0,ms:0,sos:0});
+ if(upto>=c.start){const n=Math.min(400,diffDays(c.start,upto));for(let i=0;i<=n;i++){const d=addDays(c.start,i);dosesOn(d).forEach(x=>{if(x.c.id!==c.id||x.at>Date.now())return;tot++;const s=stOf(x),q=per[x.m.id];q.tot++;if(s==='taken'){tk++;q.tk++}else if(s==='skipped'){sk++;q.sk++}else if(s==='missed'){ms++;q.ms++}})}}
+ for(const k in D.log){const L=D.log[k];if(L.s==='taken'&&k.indexOf('|sos')>0){const id=k.split('|')[0];if(per[id])per[id].sos++}}
+ return {tot,tk,sk,ms,per}}
+/* completed course: a small card (name, dates, taken / skipped / missed); tap to open its medicines */
+const OPEN=new Set();
+const cntPills=(q,sos)=>`${q.tk?`<span class="pill p-ok">✔ ${q.tk} Taken</span>`:''}${q.sk?`<span class="pill p-sk">⏭ ${q.sk} Skipped</span>`:''}${q.ms?`<span class="pill p-ms">✖ ${q.ms} Missed</span>`:''}${sos?`<span class="pill p-ok">✔ ${sos} When Needed</span>`:''}${!q.tk&&!q.sk&&!q.ms&&!sos?'<span class="pill p-g">No Doses</span>':''}`;
+function cDone(c,withPat){const e=courseEnd(c),end=c.doneAt?ymd(new Date(c.doneAt)):e,pr=cProg(c),op=OPEN.has(c.id),p=pat(c.pid),pct=pr.tot?Math.round(pr.tk/pr.tot*100):0;
+ return `<div class="card course dcard ${op?'open':''}" id="c_${c.id}"><button class="dhead" data-a="cToggle" data-v="${c.id}" aria-expanded="${op}">
+ <div class="grow" style="text-align:left">${withPat&&p?`<div class="row tiny muted" style="margin-bottom:4px">${avatar(p,20)}<b>${esc(p.name)}</b></div>`:''}<h4>${esc(c.title||'Medicine Course')}</h4>
+ <div class="muted small">${fmtDs(c.start)} To ${end?fmtDs(end):'—'}${c.doctor?' · Dr. '+esc(c.doctor.replace(/^dr\.?\s*/i,'')):''} · ${c.meds.length} Medicine${c.meds.length>1?'s':''}</div>
+ <div class="stats">${cntPills(pr,0)}</div></div><div class="dpct"><b>${pct}%</b><small>Taken</small>${I(op?'up':'down','width:18px;height:18px')}</div></button>
+ ${op?`<ul class="ml">${c.meds.map(m=>{const q=pr.per[m.id]||{tk:0,sk:0,ms:0},k=mkey(m.name);return `<li><button class="ty${photosOf(k).length?' phb':''}" data-a="medPh" data-k="${esc(k)}" data-n="${esc(m.name)}" aria-label="Medicine photos">${photosOf(k).length?thumb(k,34):(TYPES[m.type]||TYPES.oth)[0]}</button><div class="grow"><button class="mn" style="font-size:15px" data-a="purpose" data-m="${m.id}">${esc(m.name)}${m.str?' <span class="muted" style="font-weight:600;font-size:13px">'+esc(m.str)+'</span>':''} ${I('info')}</button><div class="ds">${esc(doseTxt(m))} ${foodTag(m.food)}</div><div class="tiny muted" style="margin-top:3px">${(m.rep||{}).k==='sos'?'When Needed (SOS)':esc((m.times||[]).map(fmtT).join(', '))+' · '+esc(repTxt(m))}</div><div class="stats">${cntPills(q,q.sos)}</div></div></li>`}).join('')}</ul>
+ ${c.notes?`<div class="small muted" style="margin-top:8px">📝 ${esc(c.notes)}</div>`:''}${c.doneAt?`<div class="tiny muted" style="margin-top:6px">Completed ${tsDT(c.doneAt)}</div>`:''}
+ <div class="acts"><button class="btn sm" data-a="repeatCourse" data-v="${c.id}">${I('repeat','width:16px;height:16px')} Repeat Course</button><button class="btn sm g" data-a="shareCourse" data-v="${c.id}">${I('wa','width:16px;height:16px;color:#1fa855')} Share</button>${c.doneAt?`<button class="btn sm g" data-a="reopenCourse" data-v="${c.id}">Reopen</button>`:''}<button class="btn sm g" data-a="delCourse" data-v="${c.id}" aria-label="Delete course">${I('trash','width:16px;height:16px')}</button></div>`:''}</div>`}
 function cCard(c){const st=cState(c),e=courseEnd(c),t=today(),pr=cProg(c);
  const day=st==='active'?diffDays(c.start,t)+1:0;
  let sub=fmtDs(c.start)+' → '+(e?fmtDs(e):'Ongoing')+(c.days?' · '+c.days+' Days':'');
@@ -419,7 +433,7 @@ function hCourses(){const q=S.hq.trim().toLowerCase();
  const dn=L.filter(c=>cState(c)==='done'),ot=L.filter(c=>cState(c)!=='done');
  if(!L.length)return `<div class="card empty"><div class="big">${I('done')}</div><h3>No Courses Found</h3></div>`;
  const one=c=>{const p=pat(c.pid);return `<div><div class="row small" style="margin:0 4px 6px">${avatar(p,24)}<b>${esc(p.name)}</b></div>${cCard(c)}</div>`};
- return `<div class="sec">Completed (${dn.length})<span class="ln"></span></div>${dn.length?'<div class="cgrid">'+dn.map(one).join('')+'</div>':'<p class="muted small" style="margin:0 4px">No completed course yet.</p>'}${ot.length?`<div class="sec">Active And Upcoming (${ot.length})<span class="ln"></span></div><div class="cgrid">`+ot.map(one).join('')+'</div>':''}`}
+ return `<div class="sec">Completed (${dn.length})<span class="ln"></span></div>${dn.length?'<div class="cgrid">'+dn.map(c=>cDone(c,true)).join('')+'</div>':'<p class="muted small" style="margin:0 4px">No completed course yet.</p>'}${ot.length?`<div class="sec">Active And Upcoming (${ot.length})<span class="ln"></span></div><div class="cgrid">`+ot.map(one).join('')+'</div>':''}`}
 
 /* ---------- MORE ---------- */
 function vMore(){const X=window.OWHDrive,lk=X&&X.linked(),nm=D.prof.name||'';
@@ -699,6 +713,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case 'theme':SET.theme=v;saveSet();applyTheme();render();return;
  case 'notif':if('Notification' in window)Notification.requestPermission().then(()=>render());return;
  case 'natSet':try{if(v==='notif')OwhNative.askNotify();else if(v==='exact')OwhNative.openExactSettings();else if(v==='full')OwhNative.openFullScreen();else OwhNative.openBattery()}catch(e){}return;
+ case 'cToggle':{OPEN.has(v)?OPEN.delete(v):OPEN.add(v);const el=document.getElementById('c_'+v);if(el){const w=document.createElement('div');w.innerHTML=cDone(crs(v),!!el.querySelector('.dhead .row'));el.replaceWith(w.firstElementChild);hydrate()}return}
  case 'galAdd':galAddSheet();return;
  case 'galSelOn':GS.on=true;GS.sel.clear();render();return;
  case 'galSelOff':GS.on=false;GS.sel.clear();render();return;

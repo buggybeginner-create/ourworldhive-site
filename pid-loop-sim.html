@@ -27,10 +27,12 @@ summary::after{content:"";position:absolute;right:8px;top:50%;width:9px;height:9
 @media(max-width:600px){h1{font-size:22px}header{padding-top:10px}#sub{margin:2px 0 8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}main,header .in{padding-inline:8px}main{padding-top:8px}.pan{padding:10px}#trend{height:200px}.met b{font-size:18px}nav div{padding-inline:4px}#achip{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .bd ul{margin:0 0 10px;padding-left:20px}.bd dl{margin:0;display:grid;gap:10px}.bd dt{font-weight:700}.bd dd{margin:2px 0 0;max-width:70ch}
 .back{color:var(--pv);font-weight:600;font-size:15px;text-decoration:none;display:inline-block;padding:4px 0}html{overflow-x:clip}
-@media(min-width:700px){header .in{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px}header .bar{padding:0 0 10px;gap:10px;grid-column:2;grid-row:1/4;align-self:center}}
-@media(max-width:350px){nav button{font-size:13px!important;padding:6px 0}td,th{padding:6px 3px;font-size:14px}#tune button.s{padding:4px 7px}}
+@media(min-width:700px){header .in{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px}header .bar{padding:0 0 10px;gap:10px;grid-column:2;grid-row:2/4;align-self:center}}
+@media(max-width:400px){td,th{padding:6px 3px;font-size:14px}#tune button.s{padding:4px 6px;font-size:14px}}@media(max-width:350px){nav button{font-size:13px!important;padding:6px 0}td:first-child{overflow-wrap:anywhere}}
 @media(max-height:560px){header{padding-top:4px}h1{font-size:19px}#sub{display:none}nav div{padding-block:2px}nav button{min-height:40px}}
 @media(min-width:740px) and (orientation:landscape){#sheet{left:auto;right:12px;bottom:12px;width:min(400px,50vw);border-radius:10px;max-height:calc(100vh - 24px)}body.sh main{padding-bottom:40px}}
+.sym{display:grid}.sym div{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--ln)}#ccv{width:100%;height:190px;display:block;background:var(--in);border:1px solid var(--ln)}#simp:empty{display:none}#simp button{width:100%}#pills button{flex:1 1 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;grid-column:1/-1}#lang{min-height:40px;padding:4px 8px;max-width:150px}
 </style></head><body>
 <style>
 header{background:var(--pan);border-bottom:1px solid var(--ln);padding-top:14px}
@@ -40,7 +42,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--pan);border-bottom:1px soli
 @media(max-width:420px){nav button{font-size:15px}}
 nav div{max-width:1600px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px max(16px,2vw)}nav button{padding:6px 2px;border-color:transparent;background:none}
 </style>
-<header><div class="in"><a class="back" href="training.html">← Hands-On Hub</a><h1>PID Loop Trainer</h1><div id="sub"></div>
+<header><div class="in"><div class="top"><a class="back" href="training.html">← Hands-On Hub</a><select id="lang" aria-label="Language"><option value="en">English</option><option value="hg">Hinglish</option><option value="hi">हिन्दी</option></select></div><h1>PID Loop Trainer</h1><div id="sub"></div>
 <div class="row bar" style="padding-bottom:10px"><div class="row"><button id="run">Pause</button><select id="spd" aria-label="Simulation speed"><option value="1">1x speed</option><option value="5" selected>5x speed</option><option value="20">20x speed</option><option value="60">60x speed</option></select></div><button id="achip">No alarm</button></div></div></header>
 <nav><div role="tablist" id="tabs"><button role="tab" data-t="operate">Operate</button><button role="tab" data-t="logic">Logic</button><button role="tab" data-t="setup">Setup</button><button role="tab" data-t="tune">Tune</button><button role="tab" data-t="learn">Guide</button></div></nav>
 <main id="main">
@@ -59,7 +61,7 @@ nav div{max-width:1600px;margin:auto;display:grid;grid-template-columns:repeat(5
 @media(min-width:740px) and (orientation:landscape),(min-width:900px){#operate:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#scada{max-height:calc(100vh - 380px);min-height:300px}#trend{height:clamp(200px,calc(100vh - 420px),460px)}}
 </style>
 <section id="operate">
-<div class="pan"><div class="row bar"><h2 style="margin:0">Process view</h2><span class="mut" id="clock"></span></div><svg id="scada" viewBox="0 0 520 540" role="img" aria-label="Live process mimic"></svg><p class="mut" style="margin:6px 0">Tap any controller, transmitter or valve to open it.</p><div class="row" id="pills"></div><p id="note" style="margin:10px 0 0"></p></div>
+<div class="pan"><div class="row bar"><h2 style="margin:0">Process view</h2><span class="mut" id="clock"></span></div><svg id="scada" viewBox="0 0 520 540" role="img" aria-label="Live process mimic"></svg><p class="mut" style="margin:6px 0">Tap a PV value to fix or vary it. Tap a controller, transmitter or valve to open it.</p><div class="row" id="pills"></div><p id="note" style="margin:10px 0 0"></p></div>
 <div class="pan" id="trp"><div class="row bar"><h2 style="margin:0">Trend</h2><select id="win" aria-label="Trend window"><option value="120">2 min</option><option value="300" selected>5 min</option><option value="900">15 min</option><option value="3000">50 min</option></select></div><div class="row leg" id="leg"></div><canvas id="trend"></canvas><div class="met" id="met"></div></div>
 <details class="pan" id="dsd"><summary>Disturb the process<span>Load, supply and faults</span></summary><div class="bd" id="dist"></div></details>
 <details class="pan" id="ald"><summary>Alarm list<span>History and acknowledge</span></summary><div class="bd"><button id="ack">Acknowledge all</button><div id="alist" style="margin-top:8px"></div></div></details>
@@ -106,7 +108,7 @@ table.pair td,table.pair th{text-align:left}table{border-collapse:collapse;width
 <dt>IEC 61511</dt><dd>The interlock here is a simulated DCS trip for learning. In a real plant, safety trips belong in a separate safety instrumented system.</dd></dl></div></details>
 <details class="pan"><summary>Try these six exercises</summary><div class="bd"><dl>
 <dt>Bumpless transfer</dt><dd>Put the loop in Manual, move the output, then return to Auto. The output does not jump, because the integral is back-calculated.</dd>
-<dt>Wrong controller action</dt><dd>In Setup change Reverse to Direct. The error grows until the output saturates. This is the most common commissioning mistake.</dd>
+<dt>Wrong controller action</dt><dd>In Setup change Reverse to Direct. The error grows until the output saturates. This is a common commissioning mistake.</dd>
 <dt>Cascade benefit</dt><dd>Drop the supply pressure to 70 % in a cascade loop, then repeat it in a single loop. The secondary corrects it before the primary PV moves much.</dd>
 <dt>Sticky valve</dt><dd>Select Sticky valve. A slow cycle appears that tuning cannot remove. The valve needs maintenance.</dd>
 <dt>Transmitter failure</dt><dd>Select Open circuit, 0 mA. The PV goes bad, the last value is held and the loop falls to Manual.</dd>
@@ -217,7 +219,7 @@ class PID{constructor(){this.I=50;this.P=0;this.D=0;this.dF=0;this.ds=null;this.
  reset(op){this.I=op-this.P-this.D;this.out=op}}
 
 class Sim{
- constructor(c,quiet){this.c=c;this.t=0;this.pl=new Plant(c);this.a=new PID;this.b=new PID;this.d=new PID;this.sp3=c.p3.sp;this.w3=this.sp3;this.ind1=50;this.ind3=50;if(c.strat==='vpc')this.pl.v2=60;this.m1='AUTO';this.m2=isCas(c.strat)?'CAS':'AUTO';if(c.strat==='ratio')this.m1='CAS';
+ constructor(c,quiet){this.c=c;this.t=0;this.pl=new Plant(c);this.a=new PID;this.b=new PID;this.d=new PID;this.sp3=c.p3.sp;this.w3=this.sp3;this.fs={1:null,2:null,3:null};this.ind1=50;this.ind3=50;if(c.strat==='vpc')this.pl.v2=60;this.m1='AUTO';this.m2=isCas(c.strat)?'CAS':'AUTO';if(c.strat==='ratio')this.m1='CAS';
   this.op1=50;this.op2=50;this.man1=50;this.man2=50;this.sp1=c.p1.sp;this.sp2=c.p2.sp;this.w1=this.sp1;this.w2=this.sp2;this.pv1=50;this.pv2=50;this.mA1=12;this.mA2=12;this.mA3=12;this.raw3=50;this.pv3=50;this.q3=true;this.o1=50;this.raw1=50;this.raw2=50;this.q1=true;this.q2=true;
   this.fault='none';this.noise=.15;this.ilk=null;this.sel=1;this.ffv=0;this.dA=0;this.dB=0;this.c1=50;this.c2=50;this.acc=0;this.hist=[];this.alarms=[];this.st={};this.met=null;this.kffRef=50;this.bump=false;this.warm=true;
   if(!quiet){for(let i=0;i<9000;i++)this.tick();this.t=0;this.hist=[];for(let i=0;i<1200;i++)this.tick();const o=this.sp1;
@@ -226,12 +228,15 @@ class Sim{
  ai(x,n){const f=n===1?this.fault:'none';if(f==='open')return 0;if(f==='high')return 22;let v=x+(Math.random()+Math.random()+Math.random()-1.5)*this.noise*(f==='noisy'?20:1);
   if(this.c.sqrt&&n===1&&T[this.c.p1.type].m==='flow'){v=Math.max(0,v);v=v*v/100}return clamp(4+.16*v,3.8,20.5)}
  read(){const c=this.c,k=c.scan/(c.tf+c.scan);const five=c.strat==='five',pl=this.pl;this.mA1=this.ai(five?lvInd(pl.x1,pl.dp):pl.x1,1);this.q1=this.mA1>=3.6&&this.mA1<=21;let r=(this.mA1-4)/.16;
-  if(c.sqrt&&T[c.p1.type].m==='flow')r=r<.01?0:10*Math.sqrt(r);this.ind1=r;if(five&&c.comp)r=lvCor(r,pl.dp);if(this.q1){this.raw1=r;this.pv1+=(r-this.pv1)*k}
-  if(c.strat==='vpc')this.pv2=this.raw2=this.op1;else if(hasP2(c.strat)){this.mA2=this.ai(this.pl.x2,2);this.raw2=(this.mA2-4)/.16;this.pv2+=(this.raw2-this.pv2)*k}
-  if(hasP3(c.strat)){this.mA3=this.ai(five?pl.x3/flK(pl.dp,pl.dt):pl.x3,3);this.ind3=this.raw3=(this.mA3-4)/.16;if(five&&c.comp)this.raw3*=flK(pl.dp,pl.dt);this.pv3+=(this.raw3-this.pv3)*k}}
+  if(c.sqrt&&T[c.p1.type].m==='flow')r=r<.01?0:10*Math.sqrt(r);this.ind1=r;if(five&&c.comp)r=lvCor(r,pl.dp);if(this.fs[1]){this.q1=true;r=this.fv(this.fs[1])}if(this.q1){this.raw1=r;this.pv1+=(r-this.pv1)*k}
+  if(c.strat==='vpc')this.pv2=this.raw2=this.op1;else if(hasP2(c.strat)){this.mA2=this.ai(this.pl.x2,2);this.raw2=this.fs[2]?this.fv(this.fs[2]):(this.mA2-4)/.16;this.pv2+=(this.raw2-this.pv2)*k}
+  if(hasP3(c.strat)){this.mA3=this.ai(five?pl.x3/flK(pl.dp,pl.dt):pl.x3,3);this.ind3=this.raw3=(this.mA3-4)/.16;if(five&&c.comp)this.raw3*=flK(pl.dp,pl.dt);if(this.fs[3])this.raw3=this.fv(this.fs[3]);this.pv3+=(this.raw3-this.pv3)*k}}
+ /* simulated PV (AI block SIMULATE): fixed value, or moving between two limits */
+ fv(f){if(f.m==='fix')return f.v;const a=(this.t-f.t0)/f.T,w=f.s==='step'?(a%1<.5?1:-1):f.s==='ramp'?1-4*Math.abs((a+.25)%1-.5):f.s==='rand'?.5*Math.sin(6.283*a)+.3*Math.sin(6.283*2.3*a+1)+.2*Math.sin(6.283*5.1*a+2):Math.sin(6.283*a);return(f.lo+f.hi)/2+(f.hi-f.lo)/2*w}
+ setSim(n,f){this.fs[n]=f?{...f,t0:this.t}:null;if(this.met)this.met=null}
  setSP(n,v){const c=this.c;if(n===1){v=clamp(v,c.spLo,c.spHi);this.met={from:this.pv1,to:v,t0:this.t,iae:0,pk:this.pv1,last:this.t,done:false};this.sp1=v}else if(n===3)this.sp3=clamp(v,0,100);else this.sp2=clamp(v,0,100)}
- setMode(n,m){if(this.ilk)return false;if(n===1){if(m!=='MAN'&&!this.q1)return false;if(m==='MAN')this.man1=this.isCas(c.strat)?this.a.out:this.op1;this.m1=m;if(m!=='MAN')this.sp1=clamp(this.c.spTrack&&m==='AUTO'&&!isCas(this.c.strat)?this.sp1:this.sp1,this.c.spLo,this.c.spHi)}
-  else{if(m==='MAN')this.man2=this.isCas(c.strat)?this.op1:this.op2;this.m2=m}return true}
+ setMode(n,m){if(this.ilk)return false;if(n===1){if(m!=='MAN'&&!this.q1)return false;if(m==='MAN')this.man1=isCas(this.c.strat)?this.o1:this.op1;this.m1=m;if(m!=='MAN')this.sp1=clamp(this.c.spTrack&&m==='AUTO'&&!isCas(this.c.strat)?this.sp1:this.sp1,this.c.spLo,this.c.spHi)}
+  else{if(m==='MAN')this.man2=isCas(this.c.strat)?this.op1:this.op2;this.m2=m}return true}
  setOP(n,v){const c=this.c;v=clamp(v,c.opLo,c.opHi);if(n===1&&this.m1==='MAN')this.man1=v;if(n===2&&this.m2==='MAN')this.man2=v}
  scan(){const c=this.c,h=c.scan;this.read();const bad=!this.q1;if(bad&&this.m1!=='MAN'){this.setModeForce()}
   if(c.trip.HH&&this.q1&&this.pv1>=c.al.HH&&!this.warm)this.ilk=this.ilk||'HH';if(c.trip.LL&&this.q1&&this.pv1<=c.al.LL&&!this.warm)this.ilk=this.ilk||'LL';
@@ -263,7 +268,7 @@ class Sim{
   if(c.strat==='split'){this.c1=il?failA:splitA(out,c.gap);this.c2=il?failB:splitB(out,c.gap)}else{this.c1=out;this.c2=o2}
   if(!man)this.man1=isCas(c.strat)?this.o1:out;if(this.m2!=='MAN')this.man2=isCas(c.strat)?out:o2;
   this.alarm();const m=this.met;if(m&&!m.done){m.iae+=Math.abs(this.sp1-this.pv1)*h;const up=m.to>m.from;m.pk=up?Math.max(m.pk,this.pv1):Math.min(m.pk,this.pv1);if(Math.abs(this.pv1-this.sp1)>Math.max(.6,.05*Math.abs(m.to-m.from)))m.last=this.t;if(this.t-m.last>60||this.t-m.t0>900)m.done=true}}
- setModeForce(){this.man1=this.isCas(c.strat)?this.a.out:this.op1;this.m1='MAN'}
+ setModeForce(){this.man1=isCas(this.c.strat)?this.o1:this.op1;this.m1='MAN'}
  resetIlk(){const c=this.c;if(!this.ilk)return'';if((this.ilk==='HH'&&this.pv1>=c.al.HH-1)||(this.ilk==='LL'&&this.pv1<=c.al.LL+1))return'Trip condition is still present';
   if(c.strat==='split')this.man1=c.fail==='FO'?100:0;else this.man1=this.op1;this.man2=isCas(c.strat)?this.op1:this.op2;this.ilk=null;this.m1='MAN';if(isCas(c.strat)||c.strat==='dec')this.m2='MAN';return''}
  set1(id,on,off,txt,pri,tg){const s=this.st[id];if(on&&!(s&&s.on)){const a={id,on:true,ack:false,txt,pri,tag:tg,t:this.t};this.st[id]=a;this.alarms.unshift(a);if(this.alarms.length>60)this.alarms.pop()}else if(s&&s.on&&off)s.on=false}
@@ -327,14 +332,846 @@ const PRE=[
 ['General','Flow with DP transmitter',mkEx('single','flow','flow',{},{},{sqrt:true}),'Compare the 4–20 mA signal with flow in the Logic tab.'],
 ['General','Reactor temperature, heat and cool',mkEx('split','temp','flow'),'Move the load above 50 % and cooling takes over.'],
 ['General','Slurry flow and density together',mkEx('dec','flow','dens'),'Change one setpoint and watch the other PV, with the decoupler on and off.']];
+/* PID on the fitted model: setpoint step at 0, load step at half time. Used by the P, I, D comparison. */
+function tryPID(m,t,H){const n=600,dt=H/n,K=Math.abs(m.K),b=[],y=[],u=[],p=new PID,sub=Math.max(1,Math.ceil(dt/(m.tau/8)));let x=0,o=0;p.calc(dt,t,0,0,'rev','B',-1e4,1e4,0);const nd=Math.round(m.th/dt);
+ for(let i=0;i<n;i++){o=p.calc(dt,t,10,x,'rev','B',-40,60,null);b.push(o);const v=(b.length>nd?b[b.length-1-nd]:0)-(i>n/2?8:0);for(let k=0;k<sub;k++)x+=(K*v-x)*dt/sub/m.tau;x=clamp(x,-60,80);y.push(x);u.push(o)}
+ const half=y.slice(0,n/2),pk=Math.max(...half);let st=0;half.forEach((v,i)=>{if(Math.abs(v-10)>.5)st=i});return{y,os:Math.max(0,(pk-10)*10),st:st>=n/2-3?null:st*dt,off:10-y[n-1],mv:Math.max(...u)}}
 /* ===== END ENGINE ===== */
+/* English text -> [Hinglish, Hindi]. # stands for a number, tag or unit; #2 picks the second one. */
+const TR={"Pause":["Roko","रोकें"],
+"Run":["Chalao","चलाएं"],
+"#x speed":["#x speed","#x गति"],
+"No alarm":["Koi alarm nahi","कोई अलार्म नहीं"],
+"Operate":["Operate","ऑपरेट"],
+"Logic":["Logic","लॉजिक"],
+"Setup":["Setup","सेटअप"],
+"Tune":["Tune","ट्यून"],
+"Guide":["Guide","गाइड"],
+"Process view":["Process view","प्रोसेस व्यू"],
+"Simulated time #:#:#":["Simulation time #:#:#","सिमुलेशन समय #:#:#"],
+"Tap a PV value to fix or vary it.":["PV value par tap karke use fix ya vary karo.","PV मान पर टैप करके उसे स्थिर या बदलता हुआ रखें।"],
+"Tap a controller, transmitter or valve to open it.":["Controller, transmitter ya valve par tap karke use kholo.","कंट्रोलर, ट्रांसमीटर या वाल्व पर टैप करके उसे खोलें।"],
+"# faceplate":["# faceplate","# फेसप्लेट"],
+"Simulate PV #":["PV simulate karo #","PV सिमुलेट करें #"],
+"PV simulated #":["PV simulated hai #","PV सिमुलेटेड है #"],
+"Change load or add fault":["Load badlo ya fault do","लोड बदलें या फॉल्ट दें"],
+"Check:":["Check karo:","जांचें:"],
+"Trend":["Trend","ट्रेंड"],
+"# min":["# min","# मिनट"],
+"Error":["Error","एरर"],
+"Overshoot":["Overshoot","ओवरशूट"],
+"Settling":["Settling","सेटलिंग"],
+"Disturb the process":["Process ko disturb karo","प्रोसेस को डिस्टर्ब करें"],
+"Load, supply and faults":["Load, supply aur fault","लोड, सप्लाई और फॉल्ट"],
+"Supply to the final element":["Valve / VFD ko supply","वाल्व / VFD को सप्लाई"],
+"Fault":["Fault","फॉल्ट"],
+"No fault":["Koi fault nahi","कोई फॉल्ट नहीं"],
+"Noisy PV signal":["PV signal me noise","PV सिग्नल में शोर"],
+"Open circuit, # mA":["Wire khula, # mA","तार खुला, # mA"],
+"Transmitter at # mA":["Transmitter # mA par","ट्रांसमीटर # mA पर"],
+"Sticky valve, # %":["Valve atakta hai, # %","वाल्व अटकता है, # %"],
+"Actuator supply lost":["Actuator ki supply gayi","एक्चुएटर की सप्लाई बंद"],
+"Alarm list":["Alarm list","अलार्म सूची"],
+"History and acknowledge":["History aur acknowledge","इतिहास और एक्नॉलेज"],
+"Acknowledge all":["Sab acknowledge karo","सभी एक्नॉलेज करें"],
+"No alarm yet.":["Abhi koi alarm nahi.","अभी कोई अलार्म नहीं।"],
+"Push the load or change the setpoint to raise one.":["Alarm lane ke liye load badhao ya setpoint badlo.","अलार्म लाने के लिए लोड बढ़ाएं या सेटपॉइंट बदलें।"],
+"Logic blocks, live":["Logic blocks, live","लॉजिक ब्लॉक, लाइव"],
+"Tap a block to see its equation with the live numbers.":["Block par tap karo, uska equation live numbers ke saath dikhega.","ब्लॉक पर टैप करें, उसका समीकरण लाइव संख्याओं के साथ दिखेगा।"],
+"The small number is the execution order in each scan.":["Chhota number batata hai ki har scan me block kis order me chalta hai.","छोटी संख्या बताती है कि हर स्कैन में ब्लॉक किस क्रम में चलता है।"],
+"Example loops":["Example loops","उदाहरण लूप"],
+"# ready loops for power, cement and general use":["Power, cement aur general ke # ready loops","पावर, सीमेंट और सामान्य उपयोग के # तैयार लूप"],
+"Power":["Power","पावर"],
+"Cement":["Cement","सीमेंट"],
+"General":["General","सामान्य"],
+"Control strategy":["Control strategy","कंट्रोल स्ट्रैटेजी"],
+"One PV, one setpoint, one final element.":["Ek PV, ek setpoint, ek final element.","एक PV, एक सेटपॉइंट, एक फाइनल एलिमेंट।"],
+"The primary PV sets the target of a faster secondary PV.":["Primary PV, tez secondary PV ka target set karta hai.","प्राइमरी PV, तेज सेकेंडरी PV का लक्ष्य तय करता है।"],
+"Cascade plus a third measurement that sees the load change first.":["Cascade ke saath teesra measurement, jo load change sabse pehle dekhta hai.","कैस्केड के साथ तीसरा मापन, जो लोड का बदलाव सबसे पहले देखता है।"],
+"Used for boiler drum level.":["Boiler drum level me use hota hai.","बॉयलर ड्रम लेवल में उपयोग होता है।"],
+"Three element, with level corrected for drum pressure and steam flow corrected for pressure and temperature.":["Three element, jisme level drum pressure se aur steam flow pressure-temperature se correct hota hai.","थ्री एलिमेंट, जिसमें लेवल ड्रम प्रेशर से और स्टीम फ्लो प्रेशर-तापमान से सुधारा जाता है।"],
+"Level sets the flow target.":["Level, flow ka target set karta hai.","लेवल, फ्लो का लक्ष्य तय करता है।"],
+"Flow drives the valve.":["Flow valve chalata hai.","फ्लो वाल्व चलाता है।"],
+"Pressure takes over at its limit.":["Limit par pressure control le leta hai.","सीमा पर प्रेशर कंट्रोल ले लेता है।"],
+"Keeps PV # in proportion to an uncontrolled (wild) PV #.":["PV # ko wild (uncontrolled) PV # ke ratio me rakhta hai.","PV # को अनियंत्रित (वाइल्ड) PV # के अनुपात में रखता है।"],
+"PV # measures the disturbance and corrects before PV # moves.":["PV # disturbance napta hai aur PV # hilne se pehle sudhar karta hai.","PV # डिस्टर्बेंस मापता है और PV # के बदलने से पहले सुधार करता है।"],
+"PV # controls normally.":["Normal me PV # control karta hai.","सामान्य स्थिति में PV # कंट्रोल करता है।"],
+"PV # takes over at its limit.":["Limit par PV # control le leta hai.","सीमा पर PV # कंट्रोल ले लेता है।"],
+"One controller drives two elements, one raising and one lowering PV #.":["Ek controller do element chalata hai, ek PV # badhata hai aur ek ghatata hai.","एक कंट्रोलर दो एलिमेंट चलाता है, एक PV # बढ़ाता है और एक घटाता है।"],
+"The valve holds the PV.":["Valve PV ko sambhalta hai.","वाल्व PV को संभालता है।"],
+"A slow controller brings the VFD down until the valve is almost open.":["Slow controller VFD speed tab tak ghatata hai jab tak valve lagbhag pura na khule.","धीमा कंट्रोलर VFD की गति तब तक घटाता है जब तक वाल्व लगभग पूरा न खुल जाए।"],
+"Two PVs, two setpoints, two outputs that disturb each other.":["Do PV, do setpoint, do output jo ek dusre ko disturb karte hain.","दो PV, दो सेटपॉइंट, दो आउटपुट जो एक-दूसरे को डिस्टर्ब करते हैं।"],
+"Primary parameter (final PV)":["Primary parameter (asli PV)","प्राइमरी पैरामीटर (मुख्य PV)"],
+"Primary is the PV you finally want to hold.":["Primary wo PV hai jo aapko aakhir me sahi rakhna hai.","प्राइमरी वह PV है जिसे अंत में आपको सही रखना है।"],
+"Its controller does not touch the valve.":["Iska controller valve ko nahi chalata.","इसका कंट्रोलर वाल्व को नहीं चलाता।"],
+"It only decides how much the secondary must deliver.":["Ye sirf batata hai ki secondary ko kitna dena hai.","यह केवल बताता है कि सेकेंडरी को कितना देना है।"],
+"Process parameter":["Process parameter","प्रोसेस पैरामीटर"],
+"Process parameter #":["Process parameter #","प्रोसेस पैरामीटर #"],
+"Unit":["Unit","यूनिट"],
+"Loop number":["Loop number","लूप नंबर"],
+"Range low":["Range low","रेंज न्यूनतम"],
+"Range high":["Range high","रेंज अधिकतम"],
+"Setpoint, #":["Setpoint, #","सेटपॉइंट, #"],
+"Setpoint, %":["Setpoint, %","सेटपॉइंट, %"],
+"Limit setpoint, #":["Limit setpoint, #","लिमिट सेटपॉइंट, #"],
+"SP range low":["SP range low","SP रेंज न्यूनतम"],
+"SP range high":["SP range high","SP रेंज अधिकतम"],
+"SP ramp, #/min (# = off)":["SP ramp, #/min (# = band)","SP रैंप, #/मिनट (# = बंद)"],
+"Secondary flow (helper loop)":["Secondary flow (helper loop)","सेकेंडरी फ्लो (सहायक लूप)"],
+"Secondary parameter (helper loop)":["Secondary parameter (helper loop)","सेकेंडरी पैरामीटर (सहायक लूप)"],
+"Secondary is the helper loop.":["Secondary helper loop hai.","सेकेंडरी सहायक लूप है।"],
+"It moves the valve to deliver what the primary asks for, and corrects supply changes before the primary PV feels them.":["Ye valve chala kar primary ki maang puri karta hai, aur supply ke change ko primary PV tak pahunchne se pehle sudharta hai.","यह वाल्व चलाकर प्राइमरी की मांग पूरी करता है, और सप्लाई के बदलाव को प्राइमरी PV तक पहुंचने से पहले सुधारता है।"],
+"Its setpoint comes from the primary.":["Iska setpoint primary se aata hai.","इसका सेटपॉइंट प्राइमरी से आता है।"],
+"Measured load":["Measured load","मापा गया लोड"],
+"This is only an early signal.":["Ye sirf pehle se milne wala signal hai.","यह केवल पहले से मिलने वाला संकेत है।"],
+"When the load changes, the output changes at once, before the primary PV moves.":["Load badalte hi output turant badalta hai, primary PV hilne se pehle.","लोड बदलते ही आउटपुट तुरंत बदलता है, प्राइमरी PV के बदलने से पहले।"],
+"Pressure or other limit":["Pressure ya koi aur limit","प्रेशर या अन्य सीमा"],
+"This PV has a limit.":["Is PV ki ek limit hai.","इस PV की एक सीमा है।"],
+"When it is reached, its controller takes the valve.":["Limit aate hi iska controller valve le leta hai.","सीमा आते ही इसका कंट्रोलर वाल्व ले लेता है।"],
+"Controller and final element":["Controller aur final element","कंट्रोलर और फाइनल एलिमेंट"],
+"Reverse action, control valve":["Reverse action, control valve","रिवर्स एक्शन, कंट्रोल वाल्व"],
+"Direct action, control valve":["Direct action, control valve","डायरेक्ट एक्शन, कंट्रोल वाल्व"],
+"When the element opens, PV":["Element khulne par PV","एलिमेंट खुलने पर PV"],
+"Rises":["Badhta hai","बढ़ता है"],
+"Falls":["Ghatta hai","घटता है"],
+"Action #":["Action #","एक्शन #"],
+"Reverse":["Reverse","रिवर्स"],
+"Reverse.":["Reverse.","रिवर्स।"],
+"Direct":["Direct","डायरेक्ट"],
+"Direct.":["Direct.","डायरेक्ट।"],
+"Equation type":["Equation type","समीकरण का प्रकार"],
+"PID on error":["PID error par","PID एरर पर"],
+"PI on error, D on PV":["PI error par, D PV par","PI एरर पर, D PV पर"],
+"I on error, PD on PV":["I error par, PD PV par","I एरर पर, PD PV पर"],
+"Final element":["Final element","फाइनल एलिमेंट"],
+"Control valve":["Control valve","कंट्रोल वाल्व"],
+"Damper":["Damper","डैम्पर"],
+"VFD drive":["VFD drive","VFD ड्राइव"],
+"Characteristic":["Characteristic","कैरेक्टरिस्टिक"],
+"Linear":["Linear","लीनियर"],
+"Equal percentage":["Equal percentage","इक्वल परसेंटेज"],
+"Quick opening":["Quick opening","क्विक ओपनिंग"],
+"On signal loss":["Signal jane par","सिग्नल जाने पर"],
+"Close / stop":["Band / stop","बंद / रुके"],
+"Open / full":["Khula / full","खुला / पूरा"],
+"Output low limit, %":["Output low limit, %","आउटपुट न्यूनतम सीमा, %"],
+"Output high limit, %":["Output high limit, %","आउटपुट अधिकतम सीमा, %"],
+"Scan time, s":["Scan time, s","स्कैन समय, s"],
+"PV filter, s":["PV filter, s","PV फिल्टर, s"],
+"Feedforward gain Kff":["Feedforward gain Kff","फीडफॉरवर्ड गेन Kff"],
+"Setpoint tracks PV in Manual":["Manual me setpoint PV ko follow kare","मैनुअल में सेटपॉइंट PV का अनुसरण करे"],
+"Feedforward on":["Feedforward on","फीडफॉरवर्ड चालू"],
+"Decoupler on":["Decoupler on","डीकपलर चालू"],
+"Pressure and temperature correction on":["Pressure aur temperature correction on","प्रेशर और तापमान सुधार चालू"],
+"DP transmitter, square root in DCS":["DP transmitter, square root DCS me","DP ट्रांसमीटर, वर्गमूल DCS में"],
+"Alarms and trips":["Alarm aur trip","अलार्म और ट्रिप"],
+"Alarms and trips, #":["Alarm aur trip, #","अलार्म और ट्रिप, #"],
+"High #, low # #":["High #, low # #","उच्च #, निम्न # #"],
+"High high (P#)":["High high (P#)","अति उच्च (P#)"],
+"High (P#)":["High (P#)","उच्च (P#)"],
+"Low (P#)":["Low (P#)","निम्न (P#)"],
+"Low low (P#)":["Low low (P#)","अति निम्न (P#)"],
+"Trip on high high":["High high par trip","अति उच्च पर ट्रिप"],
+"Trip on low low":["Low low par trip","अति निम्न पर ट्रिप"],
+"Go to process view":["Process view par jao","प्रोसेस व्यू पर जाएं"],
+"Reset to defaults":["Default par lao","डिफॉल्ट पर लाएं"],
+"Measured disturbance":["Measured disturbance","मापा गया डिस्टर्बेंस"],
+"Constraint parameter":["Limit wala parameter","सीमा वाला पैरामीटर"],
+"Controlled stream":["Controlled stream","नियंत्रित धारा"],
+"Wild stream":["Wild stream","वाइल्ड धारा"],
+"Wild stream #":["Wild stream #","वाइल्ड धारा #"],
+"Valve position and VFD speed":["Valve position aur VFD speed","वाल्व पोजीशन और VFD गति"],
+"Target valve opening, %":["Valve opening target, %","वाल्व खुलने का लक्ष्य, %"],
+"Lowest VFD speed, %":["Sabse kam VFD speed, %","न्यूनतम VFD गति, %"],
+"Split gap, %":["Split gap, %","स्प्लिट गैप, %"],
+"Ratio R":["Ratio R","अनुपात R"],
+"Close":["Band karo","बंद करें"],
+"Manual":["Manual","मैनुअल"],
+"Auto":["Auto","ऑटो"],
+"Cascade":["Cascade","कैस्केड"],
+"Ratio":["Ratio","अनुपात"],
+"Enter":["Enter","दर्ज करें"],
+"Output, %":["Output, %","आउटपुट, %"],
+"Reset interlock":["Interlock reset karo","इंटरलॉक रीसेट करें"],
+"Details":["Details","विवरण"],
+"Primary:":["Primary:","प्राइमरी:"],
+"Secondary:":["Secondary:","सेकेंडरी:"],
+"Limit:":["Limit:","सीमा:"],
+"Normal:":["Normal:","सामान्य:"],
+"Drives the VFD:":["VFD chalata hai:","VFD चलाता है:"],
+"In control":["Control me","कंट्रोल में"],
+"Waiting":["Wait me","प्रतीक्षा में"],
+"Tracking":["Tracking","ट्रैकिंग"],
+"Real PV":["Asli PV","असली PV"],
+"Fixed":["Fix","स्थिर"],
+"Vary":["Vary","बदलता"],
+"PV comes from the process.":["PV process se aa raha hai.","PV प्रोसेस से आ रहा है।"],
+"Choose Fixed or Vary to feed your own PV and watch what the PID does.":["Apna PV dene ke liye Fix ya Vary chuno aur dekho PID kya karta hai.","अपना PV देने के लिए स्थिर या बदलता चुनें और देखें PID क्या करता है।"],
+"Fixed value, #":["Fix value, #","स्थिर मान, #"],
+"Fixed value, %":["Fix value, %","स्थिर मान, %"],
+"PV stays at your value and no longer answers to the valve.":["PV aapki value par ruka rahega, valve ka asar us par nahi hoga.","PV आपके मान पर रुका रहेगा, वाल्व का असर उस पर नहीं होगा।"],
+"If it is not equal to SP, the integral keeps moving the output up to its limit.":["Agar ye SP ke barabar nahi hai, to integral output ko limit tak le jata rahega.","यदि यह SP के बराबर नहीं है, तो इंटीग्रल आउटपुट को सीमा तक ले जाता रहेगा।"],
+"This is normal.":["Ye normal hai.","यह सामान्य है।"],
+"Applied":["Ho gaya","लागू हो गया"],
+"From, #":["Se, #","से, #"],
+"To, #":["Tak, #","तक, #"],
+"Time for one cycle, s":["Ek cycle ka time, s","एक चक्र का समय, s"],
+"Pattern":["Pattern","पैटर्न"],
+"Smooth wave":["Smooth wave","चिकनी लहर"],
+"Straight ramp":["Seedha ramp","सीधा रैंप"],
+"Step jump":["Step jump","स्टेप उछाल"],
+"Random":["Random","अनियमित"],
+"PV moves between your two values.":["PV aapki do values ke beech ghumega.","PV आपके दो मानों के बीच घूमेगा।"],
+"Watch the output:":["Output dekho:","आउटपुट देखें:"],
+"it moves against the PV, and Kc, Ti and Td decide how much and how fast.":["PV ke badalne par output use sudharne chalta hai. Kitna aur kitni tezi se, ye Kc, Ti aur Td tay karte hain.","PV बदलने पर आउटपुट उसे सुधारने चलता है। कितना और कितनी तेजी से, यह Kc, Ti और Td तय करते हैं।"],
+"the output moves to correct the PV, and Kc, Ti and Td decide how much and how fast.":["PV ke badalne par output use sudharne chalta hai. Kitna aur kitni tezi se, ye Kc, Ti aur Td tay karte hain.","PV बदलने पर आउटपुट उसे सुधारने चलता है। कितना और कितनी तेजी से, यह Kc, Ti और Td तय करते हैं।"],
+"Setpoint comes from #.":["Setpoint # se aa raha hai.","सेटपॉइंट # से आ रहा है।"],
+"Setpoint = # × #.":["Setpoint = # × #.","सेटपॉइंट = # × #."],
+"Select Auto to set it yourself.":["Khud set karne ke liye Auto chuno.","खुद सेट करने के लिए ऑटो चुनें।"],
+"Takes the valve when PV reaches this limit.":["PV is limit par aate hi ye valve le leta hai.","PV इस सीमा पर आते ही यह वाल्व ले लेता है।"],
+"PV here is the valve opening.":["Yahan PV valve ki opening hai.","यहां PV वाल्व की ओपनिंग है।"],
+"Speed falls while the valve is below this setpoint.":["Valve is setpoint se kam khula ho to speed ghatti hai.","वाल्व इस सेटपॉइंट से कम खुला हो तो गति घटती है।"],
+"# is not in Cascade, so this controller only tracks it.":["# Cascade me nahi hai, isliye ye controller sirf use track kar raha hai.","# कैस्केड में नहीं है, इसलिए यह कंट्रोलर केवल उसे ट्रैक कर रहा है।"],
+"The output is held at its fail position until you reset.":["Reset karne tak output fail position par rahega.","रीसेट करने तक आउटपुट फेल पोजीशन पर रहेगा।"],
+"Interlock reset.":["Interlock reset ho gaya.","इंटरलॉक रीसेट हो गया।"],
+"The loop is in Manual.":["Loop Manual me hai.","लूप मैनुअल में है।"],
+"Trip condition is still present":["Trip ka karan abhi bhi bana hua hai","ट्रिप का कारण अभी भी मौजूद है"],
+"Manual:":["Manual:","मैनुअल:"],
+"you move the output, setpoint follows PV.":["output aap chalate ho, setpoint PV ko follow karta hai.","आउटपुट आप चलाते हैं, सेटपॉइंट PV का अनुसरण करता है।"],
+"you move the output.":["output aap chalate ho.","आउटपुट आप चलाते हैं।"],
+"PV is bad, so Auto is not allowed":["PV kharab hai, isliye Auto nahi chalega","PV खराब है, इसलिए ऑटो की अनुमति नहीं"],
+"Enter a number":["Number likho","संख्या लिखें"],
+"Allowed:":["Allowed:","मान्य:"],
+"Allowed setpoint:":["Allowed setpoint:","मान्य सेटपॉइंट:"],
+"Allowed output:":["Allowed output:","मान्य आउटपुट:"],
+"Allowed values:":["Allowed values:","मान्य मान:"],
+"# to # #":["# se # #","# से # #"],
+"# to # %":["# se # %","# से # %"],
+"From must be below To":["\"Se\" wali value \"Tak\" se kam honi chahiye","\"से\" का मान \"तक\" से कम होना चाहिए"],
+"Cycle time must be # to # s":["Cycle time # se # s ke beech rakho","चक्र का समय # से # s के बीच रखें"],
+"Loop rebuilt and tuned":["Loop naya bana aur tune ho gaya","लूप नया बना और ट्यून हो गया"],
+"Strategy ready and tuned":["Strategy taiyar aur tuned hai","स्ट्रैटेजी तैयार और ट्यून है"],
+"Defaults restored":["Default wapas aa gaye","डिफॉल्ट वापस आ गए"],
+"Action corrected for the new direction":["Nayi direction ke hisab se action sahi kar diya","नई दिशा के अनुसार एक्शन सही कर दिया"],
+"Range high must be above range low":["Range high, range low se zyada hona chahiye","रेंज अधिकतम, रेंज न्यूनतम से अधिक होनी चाहिए"],
+"Setpoint must be # to #":["Setpoint # se # ke beech rakho","सेटपॉइंट # से # के बीच रखें"],
+"Use a different loop number":["Dusra loop number do","दूसरा लूप नंबर दें"],
+"Order must be low low, low, high, high high, inside the range":["Order low low, low, high, high high hona chahiye, range ke andar","क्रम अति निम्न, निम्न, उच्च, अति उच्च होना चाहिए, रेंज के अंदर"],
+"SP range must be inside the PV range, low below high":["SP range PV range ke andar ho, aur low, high se kam ho","SP रेंज PV रेंज के अंदर हो, और न्यूनतम अधिकतम से कम हो"],
+"Controller action is wrong for this process.":["Is process ke liye controller action galat hai.","इस प्रोसेस के लिए कंट्रोलर एक्शन गलत है।"],
+"The loop will run away.":["Loop control se bahar chala jayega.","लूप नियंत्रण से बाहर चला जाएगा।"],
+"Correct action for #:":["# ka sahi action:","# का सही एक्शन:"],
+"High high":["High high","अति उच्च"],
+"High":["High","उच्च"],
+"Low":["Low","निम्न"],
+"Low low":["Low low","अति निम्न"],
+"Bad PV, NE # signal fault":["PV kharab, NE # signal fault","PV खराब, NE # सिग्नल फॉल्ट"],
+"Interlock trip":["Interlock trip","इंटरलॉक ट्रिप"],
+"Actuator to fail position":["Actuator fail position par","एक्चुएटर फेल पोजीशन पर"],
+"Override active":["Override active","ओवरराइड सक्रिय"],
+"At #:#:#, active":["#:#:# par, active","#:#:# पर, सक्रिय"],
+"At #:#:#, active, acknowledged":["#:#:# par, active, acknowledged","#:#:# पर, सक्रिय, एक्नॉलेज किया"],
+"At #:#:#, returned to normal":["#:#:# par, normal ho gaya","#:#:# पर, सामान्य हो गया"],
+"At #:#:#, returned to normal, acknowledged":["#:#:# par, normal ho gaya, acknowledged","#:#:# पर, सामान्य हो गया, एक्नॉलेज किया"],
+"Load (raises PV)":["Load (PV badhata hai)","लोड (PV बढ़ाता है)"],
+"Load (lowers PV)":["Load (PV ghatata hai)","लोड (PV घटाता है)"],
+"Raise steam demand.":["Steam demand badhao.","स्टीम की मांग बढ़ाएं।"],
+"Level first swells, yet feedwater must rise.":["Level pehle phoolta hai (swell), phir bhi feedwater badhna chahiye.","लेवल पहले फूलता है (स्वेल), फिर भी फीडवाटर बढ़ना चाहिए।"],
+"Then switch Feedforward off in Setup and repeat.":["Phir Setup me Feedforward off karke dobara dekho.","फिर सेटअप में फीडफॉरवर्ड बंद करके दोबारा देखें।"],
+"Lower the drum pressure to # bar.":["Drum pressure # bar tak ghatao.","ड्रम प्रेशर # bar तक घटाएं।"],
+"Lower the drum pressure to # #.":["Drum pressure # # tak ghatao.","ड्रम प्रेशर # # तक घटाएं।"],
+"With correction on, true level stays right.":["Correction on hai to asli level sahi rahega.","सुधार चालू है तो असली लेवल सही रहेगा।"],
+"Switch it off in Setup and compare True PV in Logic.":["Setup me use off karo aur Logic me True PV se compare karo.","सेटअप में इसे बंद करें और लॉजिक में True PV से तुलना करें।"],
+"Raise the gas load (FD air).":["Gas load (FD air) badhao.","गैस लोड (FD एयर) बढ़ाएं।"],
+"The ID fan should speed up with little change in draft.":["ID fan tez hona chahiye aur draft bahut kam badalna chahiye.","ID फैन तेज होना चाहिए और ड्राफ्ट बहुत कम बदलना चाहिए।"],
+"Drop supply to # %.":["Supply # % tak ghatao.","सप्लाई # % तक घटाएं।"],
+"The spray flow loop corrects it before steam temperature moves.":["Spray flow loop ise steam temperature hilne se pehle sudhar deta hai.","स्प्रे फ्लो लूप इसे स्टीम तापमान बदलने से पहले सुधार देता है।"],
+"Raise steam consumption.":["Steam ki khapat badhao.","स्टीम की खपत बढ़ाएं।"],
+"Coal feed must rise and bring pressure back.":["Coal feed badhna chahiye aur pressure wapas aana chahiye.","कोयला फीड बढ़नी चाहिए और प्रेशर वापस आना चाहिए।"],
+"Move the wild coal stream.":["Wild coal stream badlo.","वाइल्ड कोयला धारा बदलें।"],
+"Air follows in the same proportion.":["Air usi ratio me follow karti hai.","हवा उसी अनुपात में बदलती है।"],
+"Raise the fuel load.":["Fuel load badhao.","ईंधन लोड बढ़ाएं।"],
+"O₂ falls, so the master asks for more air.":["O₂ girta hai, isliye master zyada air mangta hai.","O₂ गिरता है, इसलिए मास्टर अधिक हवा मांगता है।"],
+"O₂ falls and the fan speed target rises.":["O₂ girta hai aur fan speed ka target badhta hai.","O₂ गिरता है और फैन गति का लक्ष्य बढ़ता है।"],
+"Raise demand and watch the condensate valve open until inflow equals outflow.":["Demand badhao aur dekho condensate valve tab tak khulta hai jab tak inflow = outflow na ho.","मांग बढ़ाएं और देखें कि कंडेनसेट वाल्व तब तक खुलता है जब तक आवक और निकास बराबर न हों।"],
+"Change the setpoint by # kg/cm² and compare overshoot for two tuning rules.":["Setpoint # kg/cm² badlo aur do tuning rules ka overshoot compare karo.","सेटपॉइंट # kg/cm² बदलें और दो ट्यूनिंग नियमों के ओवरशूट की तुलना करें।"],
+"Change the setpoint by # # and compare overshoot for two tuning rules.":["Setpoint # # badlo aur do tuning rules ka overshoot compare karo.","सेटपॉइंट # # बदलें और दो ट्यूनिंग नियमों के ओवरशूट की तुलना करें।"],
+"Raise the stress on pressure.":["Pressure ka stress badhao.","प्रेशर का दबाव बढ़ाएं।"],
+"The pressure controller takes the valve, then gives it back.":["Pressure controller valve leta hai, phir wapas de deta hai.","प्रेशर कंट्रोलर वाल्व लेता है, फिर वापस दे देता है।"],
+"Raise back-pressure.":["Back-pressure badhao.","बैक-प्रेशर बढ़ाएं।"],
+"The valve reacts first, pump speed follows slowly.":["Pehle valve react karta hai, pump speed dheere follow karti hai.","पहले वाल्व प्रतिक्रिया करता है, पंप की गति धीरे-धीरे बदलती है।"],
+"Remove it and the speed comes back down.":["Use hatao, speed wapas niche aa jayegi.","उसे हटाएं, गति वापस नीचे आ जाएगी।"],
+"Move the load above and below # %.":["Load # % se upar aur niche karo.","लोड # % से ऊपर और नीचे करें।"],
+"Valve # and valve B must never open together.":["Valve # aur valve B kabhi ek saath nahi khulne chahiye.","वाल्व # और वाल्व B कभी एक साथ नहीं खुलने चाहिए।"],
+"Raise the stress on motor current.":["Motor current ka stress badhao.","मोटर करंट का दबाव बढ़ाएं।"],
+"The current controller takes over at its limit.":["Limit par current controller control le leta hai.","सीमा पर करंट कंट्रोलर कंट्रोल ले लेता है।"],
+"More reagent lowers NOx, so the controller is direct acting.":["Zyada reagent se NOx ghatta hai, isliye controller direct acting hai.","अधिक रिएजेंट से NOx घटता है, इसलिए कंट्रोलर डायरेक्ट एक्टिंग है।"],
+"Fan speed up makes draft more negative.":["Fan speed badhne se draft aur negative hota hai.","फैन की गति बढ़ने से ड्राफ्ट और ऋणात्मक होता है।"],
+"Set the action to Reverse in Setup and see the loop run away.":["Setup me action Reverse karo aur dekho loop kaise bahar bhagta hai.","सेटअप में एक्शन रिवर्स करें और देखें लूप कैसे नियंत्रण से बाहर जाता है।"],
+"The coal feed loop corrects it before temperature moves.":["Coal feed loop ise temperature hilne se pehle sudhar deta hai.","कोयला फीड लूप इसे तापमान बदलने से पहले सुधार देता है।"],
+"Raise the process gas flow.":["Process gas flow badhao.","प्रोसेस गैस फ्लो बढ़ाएं।"],
+"Water must rise.":["Water badhna chahiye.","पानी बढ़ना चाहिए।"],
+"Check that TIC is direct and FIC is reverse.":["Check karo ki TIC direct aur FIC reverse hai.","जांचें कि TIC डायरेक्ट और FIC रिवर्स है।"],
+"Raise bed resistance.":["Bed resistance badhao.","बेड प्रतिरोध बढ़ाएं।"],
+"Mill DP moves, and the feed is changed to hold it.":["Mill DP hilta hai, aur use hold karne ke liye feed badalti hai.","मिल DP बदलता है, और उसे बनाए रखने के लिए फीड बदलती है।"],
+"Move the load both ways.":["Load ko dono taraf badlo.","लोड को दोनों ओर बदलें।"],
+"Only one damper works at a time.":["Ek samay par ek hi damper kaam karta hai.","एक समय पर एक ही डैम्पर काम करता है।"],
+"Draft is given up to protect the motor.":["Motor bachane ke liye draft chhod diya jata hai.","मोटर बचाने के लिए ड्राफ्ट छोड़ दिया जाता है।"],
+"Faster grate, thinner bed, lower pressure:":["Grate tez, bed patla, pressure kam:","ग्रेट तेज, बेड पतला, प्रेशर कम:"],
+"negative process gain.":["process gain negative hai.","प्रोसेस गेन ऋणात्मक है।"],
+"DP type flow element.":["DP type flow element.","DP प्रकार का फ्लो एलिमेंट।"],
+"Switch the square root off in Setup and see the wrong PV.":["Setup me square root off karo aur galat PV dekho.","सेटअप में वर्गमूल बंद करें और गलत PV देखें।"],
+"Raise the setpoint, then lower it.":["Setpoint badhao, phir ghatao.","सेटपॉइंट बढ़ाएं, फिर घटाएं।"],
+"Fan speed settles at the lowest value that keeps the damper # % open.":["Fan speed us sabse kam value par rukti hai jahan damper # % khula rahe.","फैन की गति उस न्यूनतम मान पर रुकती है जहां डैम्पर # % खुला रहे।"],
+"Raise demand and stress together.":["Demand aur stress ek saath badhao.","मांग और दबाव एक साथ बढ़ाएं।"],
+"Watch which controller is in control.":["Dekho kaunsa controller control me hai.","देखें कौन-सा कंट्रोलर कंट्रोल में है।"],
+"Change clinker feed.":["Clinker feed badlo.","क्लिंकर फीड बदलें।"],
+"The additive feeder keeps # %.":["Additive feeder # % banaye rakhta hai.","एडिटिव फीडर # % बनाए रखता है।"],
+"Raise the gas load.":["Gas load badhao.","गैस लोड बढ़ाएं।"],
+"The fresh air damper opens.":["Fresh air damper khulta hai.","फ्रेश एयर डैम्पर खुलता है।"],
+"Change demand by # % and watch the integral remove the offset.":["Demand # % badlo aur dekho integral offset kaise hatata hai.","मांग # % बदलें और देखें इंटीग्रल ऑफसेट कैसे हटाता है।"],
+"Compare the #–# mA signal with flow in the Logic tab.":["Logic tab me #–# mA signal ko flow se compare karo.","लॉजिक टैब में #–# mA सिग्नल की फ्लो से तुलना करें।"],
+"Move the load above # % and cooling takes over.":["Load # % se upar karo, cooling control le legi.","लोड # % से ऊपर करें, कूलिंग कंट्रोल ले लेगी।"],
+"Change one setpoint and watch the other PV, with the decoupler on and off.":["Ek setpoint badlo aur dusra PV dekho, decoupler on aur off dono me.","एक सेटपॉइंट बदलें और दूसरा PV देखें, डीकपलर चालू और बंद दोनों में।"],
+"Converts the #–# mA signal to the engineering range, checks quality and filters noise.":["#–# mA signal ko engineering range me badalta hai, quality check karta hai aur noise filter karta hai.","#–# mA सिग्नल को इंजीनियरिंग रेंज में बदलता है, गुणवत्ता जांचता है और शोर फिल्टर करता है।"],
+"The transmitter sends differential pressure, so the block takes the square root.":["Transmitter differential pressure bhejta hai, isliye block square root leta hai.","ट्रांसमीटर डिफरेंशियल प्रेशर भेजता है, इसलिए ब्लॉक वर्गमूल लेता है।"],
+"Filter time # s.":["Filter time # s.","फिल्टर समय # s."],
+"Below # or above # mA is BAD (NE #):":["# se kam ya # mA se zyada BAD hai (NE #):","# से कम या # mA से अधिक BAD है (NE #):"],
+"the last good value is held and the loop falls to Manual.":["aakhri sahi value hold hoti hai aur loop Manual me aa jata hai.","आखिरी सही मान रोका जाता है और लूप मैनुअल में आ जाता है।"],
+"Limits the operator target and ramps it, so the process is not shocked.":["Operator ke target ko limit aur ramp karta hai, taaki process ko jhatka na lage.","ऑपरेटर के लक्ष्य को सीमित और रैंप करता है, ताकि प्रोसेस को झटका न लगे।"],
+"In Manual the setpoint tracks PV for a bumpless return to Auto.":["Manual me setpoint PV ko track karta hai, taaki Auto me bina jhatke wapas aaye.","मैनुअल में सेटपॉइंट PV को ट्रैक करता है, ताकि ऑटो में बिना झटके वापसी हो।"],
+"Ramp is off.":["Ramp off hai.","रैंप बंद है।"],
+"Set it in Setup.":["Ise Setup me set karo.","इसे सेटअप में सेट करें।"],
+"Ramp # # per minute.":["Ramp # # per minute.","रैंप # # प्रति मिनट।"],
+"ISA standard form, P and I on error, D on PV, so an SP change gives no derivative kick.":["ISA standard form: P aur I error par, D PV par, isliye SP badalne par derivative ka jhatka nahi aata.","ISA मानक रूप: P और I एरर पर, D PV पर, इसलिए SP बदलने पर डेरिवेटिव का झटका नहीं आता।"],
+"ISA standard form, P, I and D on error.":["ISA standard form: P, I aur D error par.","ISA मानक रूप: P, I और D एरर पर।"],
+"ISA standard form, I on error, P and D on PV, for the softest SP response.":["ISA standard form: I error par, P aur D PV par, SP response sabse naram.","ISA मानक रूप: I एरर पर, P और D PV पर, सबसे नरम SP प्रतिक्रिया।"],
+"Reverse acting:":["Reverse acting:","रिवर्स एक्टिंग:"],
+"Direct acting:":["Direct acting:","डायरेक्ट एक्टिंग:"],
+"output falls when PV rises.":["PV badhne par output ghatta hai.","PV बढ़ने पर आउटपुट घटता है।"],
+"output rises when PV rises.":["PV badhne par output badhta hai.","PV बढ़ने पर आउटपुट बढ़ता है।"],
+"All terms are in % of span.":["Sab terms span ke % me hain.","सभी टर्म स्पैन के % में हैं।"],
+"Integral is free.":["Integral khula hai.","इंटीग्रल चालू है।"],
+"Output is limited, so the integral is frozen (anti-windup).":["Output limit par hai, isliye integral ruka hua hai (anti-windup).","आउटपुट सीमा पर है, इसलिए इंटीग्रल रुका हुआ है (एंटी-वाइंडअप)।"],
+"Adds feedforward to the PID output.":["PID output me feedforward jodta hai.","PID आउटपुट में फीडफॉरवर्ड जोड़ता है।"],
+"PID limits move by the same amount, so anti-windup still works.":["PID ki limits bhi utni hi khisakti hain, isliye anti-windup kaam karta rehta hai.","PID की सीमाएं भी उतनी ही खिसकती हैं, इसलिए एंटी-वाइंडअप काम करता रहता है।"],
+"Sends the opening demand to the control valve.":["Control valve ko opening demand bhejta hai.","कंट्रोल वाल्व को ओपनिंग मांग भेजता है।"],
+"Sends the opening demand to the damper.":["Damper ko opening demand bhejta hai.","डैम्पर को ओपनिंग मांग भेजता है।"],
+"Sends the opening demand to the vfd drive.":["VFD drive ko speed demand bhejta hai.","VFD ड्राइव को गति की मांग भेजता है।"],
+"Sends the speed demand to the VFD.":["VFD ko speed demand bhejta hai.","VFD को गति की मांग भेजता है।"],
+"Fail closed:":["Fail closed:","फेल क्लोज:"],
+"Fail open:":["Fail open:","फेल ओपन:"],
+"loss of signal closes or stops it.":["signal jane par ye band ya stop ho jata hai.","सिग्नल जाने पर यह बंद हो जाता है या रुक जाता है।"],
+"the signal is inverted, so loss of signal opens it.":["signal ulta hota hai, isliye signal jane par ye khulta hai.","सिग्नल उल्टा होता है, इसलिए सिग्नल जाने पर यह खुलता है।"],
+"The faceplate always shows % open, so the controller action does not depend on the fail position.":["Faceplate hamesha % open dikhata hai, isliye controller action fail position par depend nahi karta.","फेसप्लेट हमेशा % खुला दिखाता है, इसलिए कंट्रोलर एक्शन फेल पोजीशन पर निर्भर नहीं करता।"],
+"Sees the disturbance at # and moves the output before PV # is affected.":["# par disturbance dekhta hai aur PV # par asar aane se pehle output badalta hai.","# पर डिस्टर्बेंस देखता है और PV # पर असर आने से पहले आउटपुट बदलता है।"],
+"Feedback removes what the model misses.":["Jo model se chhoot jaye use feedback theek karta hai.","जो मॉडल से छूट जाए उसे फीडबैक ठीक करता है।"],
+"Kff was found from the plant model by load tests.":["Kff plant model par load test se nikala gaya hai.","Kff प्लांट मॉडल पर लोड टेस्ट से निकाला गया है।"],
+"Feedforward is switched off in Setup.":["Setup me feedforward off hai.","सेटअप में फीडफॉरवर्ड बंद है।"],
+"The primary output, # to # %, becomes the secondary setpoint.":["Primary output, # se # %, secondary ka setpoint ban jata hai.","प्राइमरी आउटपुट, # से # %, सेकेंडरी का सेटपॉइंट बन जाता है।"],
+"When the secondary leaves Cascade, the primary tracks SP #, so switching back is bumpless.":["Secondary Cascade se bahar aate hi primary SP # ko track karta hai, isliye wapas jana bina jhatke ke hota hai.","सेकेंडरी कैस्केड से बाहर आते ही प्राइमरी SP # को ट्रैक करता है, इसलिए वापसी बिना झटके के होती है।"],
+"Rule:":["Niyam:","नियम:"],
+"the secondary should respond at least # to # times faster than the primary.":["secondary, primary se kam se kam # se # guna tez hona chahiye.","सेकेंडरी, प्राइमरी से कम से कम # से # गुना तेज होना चाहिए।"],
+"Tune the secondary first.":["Pehle secondary tune karo.","पहले सेकेंडरी ट्यून करें।"],
+"Tune the secondary first":["Pehle secondary tune karo","पहले सेकेंडरी ट्यून करें"],
+"On a trip the output goes to the fail position and the PID tracks it.":["Trip par output fail position par jata hai aur PID use track karta hai.","ट्रिप पर आउटपुट फेल पोजीशन पर जाता है और PID उसे ट्रैक करता है।"],
+"After reset the loop restarts in Manual.":["Reset ke baad loop Manual me shuru hota hai.","रीसेट के बाद लूप मैनुअल में शुरू होता है।"],
+"Training interlock only; real safety trips belong in a SIS (IEC #).":["Ye sirf training interlock hai; asli safety trip SIS me hona chahiye (IEC #).","यह केवल प्रशिक्षण इंटरलॉक है; असली सुरक्षा ट्रिप SIS में होना चाहिए (IEC #)।"],
+"More opening raises PV:":["Zyada opening se PV badhta hai:","अधिक ओपनिंग से PV बढ़ता है:"],
+"More opening lowers PV:":["Zyada opening se PV ghatta hai:","अधिक ओपनिंग से PV घटता है:"],
+"positive process gain, so the controller must be reverse acting.":["process gain positive hai, isliye controller reverse acting hona chahiye.","प्रोसेस गेन धनात्मक है, इसलिए कंट्रोलर रिवर्स एक्टिंग होना चाहिए।"],
+"negative process gain, so the controller must be direct acting.":["process gain negative hai, isliye controller direct acting hona chahiye.","प्रोसेस गेन ऋणात्मक है, इसलिए कंट्रोलर डायरेक्ट एक्टिंग होना चाहिए।"],
+"Used only to correct level and steam flow for density.":["Sirf level aur steam flow ko density ke liye correct karne me use hota hai.","केवल लेवल और स्टीम फ्लो को घनत्व के लिए सुधारने में उपयोग होता है।"],
+"Used only to correct steam flow for density.":["Sirf steam flow ko density ke liye correct karne me use hota hai.","केवल स्टीम फ्लो को घनत्व के लिए सुधारने में उपयोग होता है।"],
+"Change it under Disturb the process.":["Ise \"Process ko disturb karo\" me badlo.","इसे \"प्रोसेस को डिस्टर्ब करें\" में बदलें।"],
+"The transmitters measure differential pressure and are scaled for design density.":["Transmitter differential pressure napte hain aur design density ke liye scale hote hain.","ट्रांसमीटर डिफरेंशियल प्रेशर मापते हैं और डिजाइन घनत्व के लिए स्केल होते हैं।"],
+"When pressure or temperature moves, the reading is wrong until it is corrected.":["Pressure ya temperature badalne par reading tab tak galat rahti hai jab tak correct na ho.","प्रेशर या तापमान बदलने पर रीडिंग तब तक गलत रहती है जब तक सुधारी न जाए।"],
+"Correction is on.":["Correction on hai.","सुधार चालू है।"],
+"Correction is off:":["Correction off hai:","सुधार बंद है:"],
+"compare True PV in the process block.":["process block me True PV se compare karo.","प्रोसेस ब्लॉक में True PV से तुलना करें।"],
+"T is in kelvin.":["T kelvin me hai.","T केल्विन में है।"],
+"Densities are rounded steam table values; plants use full tables.":["Density steam table ki round ki hui values hain; plant me puri table use hoti hai.","घनत्व स्टीम टेबल के पूर्णांकित मान हैं; प्लांट में पूरी टेबल उपयोग होती है।"],
+"Multiplies the measured wild stream by the ratio to make the controlled setpoint.":["Wild stream ko ratio se guna karke controlled setpoint banata hai.","वाइल्ड धारा को अनुपात से गुणा करके नियंत्रित सेटपॉइंट बनाता है।"],
+"The loop stays linear because the ratio is set outside it, not calculated as PV# / PV#.":["Loop linear rehta hai kyunki ratio loop ke bahar set hota hai, PV# / PV# se nahi nikala jata.","लूप लीनियर रहता है क्योंकि अनुपात लूप के बाहर सेट होता है, PV# / PV# से नहीं निकाला जाता।"],
+"Passes the smaller output.":["Chhota output aage bhejta hai.","छोटा आउटपुट आगे भेजता है।"],
+"Opening the element raises PV #, so the lower demand is the safe one for a high limit.":["Element khulne se PV # badhta hai, isliye high limit ke liye kam demand hi safe hai.","एलिमेंट खुलने से PV # बढ़ता है, इसलिए उच्च सीमा के लिए कम मांग ही सुरक्षित है।"],
+"External reset:":["External reset:","एक्सटर्नल रीसेट:"],
+"the waiting controller follows the selected output, so it takes over without delay.":["wait karne wala controller chune hue output ko follow karta hai, isliye bina deri ke control leta hai.","प्रतीक्षा करने वाला कंट्रोलर चुने हुए आउटपुट का अनुसरण करता है, इसलिए बिना देरी कंट्रोल लेता है।"],
+"The highest value allowed for pressure.":["Pressure ki sabse zyada allowed value.","प्रेशर का अधिकतम मान्य मान।"],
+"The highest value allowed for motor current.":["Motor current ki sabse zyada allowed value.","मोटर करंट का अधिकतम मान्य मान।"],
+"Change it on the faceplate of #.":["Ise # ke faceplate par badlo.","इसे # के फेसप्लेट पर बदलें।"],
+"The output of PID # is the measured value of the second controller.":["PID # ka output dusre controller ka PV hai.","PID # का आउटपुट दूसरे कंट्रोलर का PV है।"],
+"No extra transmitter is needed.":["Alag transmitter ki zarurat nahi.","अलग ट्रांसमीटर की जरूरत नहीं।"],
+"If the valve has a position transmitter, use that instead.":["Valve par position transmitter ho to wahi use karo.","वाल्व पर पोजीशन ट्रांसमीटर हो तो वही उपयोग करें।"],
+"How far open the valve should normally sit.":["Valve normal me kitna khula rehna chahiye.","वाल्व सामान्य रूप से कितना खुला रहना चाहिए।"],
+"# to # % leaves room to react.":["# se # % par react karne ki jagah bachti hai.","# से # % पर प्रतिक्रिया की गुंजाइश बचती है।"],
+"Slow controller for the VFD.":["VFD ke liye slow controller.","VFD के लिए धीमा कंट्रोलर।"],
+"Valve above target:":["Valve target se zyada khula:","वाल्व लक्ष्य से अधिक खुला:"],
+"speed rises.":["speed badhti hai.","गति बढ़ती है।"],
+"Valve below target:":["Valve target se kam khula:","वाल्व लक्ष्य से कम खुला:"],
+"speed falls.":["speed ghatti hai.","गति घटती है।"],
+"It stops at the lowest speed that still lets the valve do its work.":["Ye us sabse kam speed par rukta hai jahan valve apna kaam kar sake.","यह उस न्यूनतम गति पर रुकता है जहां वाल्व अपना काम कर सके।"],
+"Affinity law:":["Affinity law:","एफिनिटी नियम:"],
+"power changes with speed cubed, so # % speed needs about # % of full shaft power.":["power speed ke cube se badalti hai, isliye # % speed par lagbhag # % shaft power lagti hai.","पावर गति के घन से बदलती है, इसलिए # % गति पर लगभग # % शाफ्ट पावर लगती है।"],
+"Lowest speed is set to # %.":["Sabse kam speed # % set hai.","न्यूनतम गति # % सेट है।"],
+"The upper half of the output opens element #, the lower half opens element B.":["Output ka upar wala half element # kholta hai, niche wala half element B.","आउटपुट का ऊपरी आधा भाग एलिमेंट # खोलता है, निचला आधा एलिमेंट B."],
+"The gap stops both opening together.":["Gap dono ko ek saath khulne se rokta hai.","गैप दोनों को एक साथ खुलने से रोकता है।"],
+"A raises the PV, B lowers it.":["A PV badhata hai, B ghatata hai.","A PV बढ़ाता है, B घटाता है।"],
+"Independent target for the second PV.":["Dusre PV ka alag target.","दूसरे PV का अलग लक्ष्य।"],
+"Each output also moves the other PV.":["Har output dusre PV ko bhi hilata hai.","हर आउटपुट दूसरे PV को भी बदलता है।"],
+"The decoupler cancels that steady-state cross effect.":["Decoupler is steady-state cross asar ko cancel karta hai.","डीकपलर इस स्थिर अवस्था के क्रॉस असर को रद्द करता है।"],
+"m is the PID output measured from # %.":["m, # % se napa gaya PID output hai.","m, # % से मापा गया PID आउटपुट है।"],
+"λ near # means this pairing of loops is right.":["λ, # ke paas ho to loops ki jodi sahi hai.","λ, # के पास हो तो लूप की जोड़ी सही है।"],
+"The decoupler is switched off.":["Decoupler off hai.","डीकपलर बंद है।"],
+"Flow through a restriction rises with the square root of pressure drop.":["Restriction se flow, pressure drop ke square root ke saath badhta hai.","अवरोध से फ्लो, प्रेशर ड्रॉप के वर्गमूल के साथ बढ़ता है।"],
+"Back-pressure lowers ΔP.":["Back-pressure ΔP ghatata hai.","बैक-प्रेशर ΔP घटाता है।"],
+"Level integrates the difference of the flows.":["Level dono flow ke antar ko jodta (integrate) jata hai.","लेवल दोनों फ्लो के अंतर को जोड़ता जाता है।"],
+"Outflow rises with √h.":["Outflow √h ke saath badhta hai.","निकास √h के साथ बढ़ता है।"],
+"Pressure rises while more gas enters than leaves.":["Jab tak gas zyada aati hai aur kam jati hai, pressure badhta hai.","जब तक गैस अधिक आती है और कम जाती है, प्रेशर बढ़ता है।"],
+"Heat in, less heat carried away by the process flow, sets the rate of temperature change.":["Aane wali heat minus process flow ke saath jane wali heat, temperature badalne ki raftaar tay karti hai.","आने वाली ऊष्मा घटा प्रोसेस फ्लो के साथ जाने वाली ऊष्मा, तापमान बदलने की दर तय करती है।"],
+"Transport adds dead time.":["Transport se dead time judta hai.","परिवहन से डेड टाइम जुड़ता है।"],
+"Gain is steep near neutral and flat at the ends, so one tuning cannot be ideal everywhere.":["Neutral ke paas gain tez hota hai aur kinaron par flat, isliye ek tuning har jagah sahi nahi ho sakti.","न्यूट्रल के पास गेन तेज होता है और किनारों पर सपाट, इसलिए एक ट्यूनिंग हर जगह सही नहीं हो सकती।"],
+"Inertia gives the lag τ.":["Inertia se lag τ aata hai.","जड़ता से लैग τ आता है।"],
+"Transport or measurement delay gives θ.":["Transport ya measurement ki deri se θ aata hai.","परिवहन या मापन की देरी से θ आता है।"],
+"What P, I and D do":["P, I aur D kya karte hain","P, I और D क्या करते हैं"],
+"Tap P, I or D, then a change.":["P, I ya D par tap karo, phir ek change chuno.","P, I या D पर टैप करें, फिर एक बदलाव चुनें।"],
+"The graph compares your loop now with the loop after the change.":["Graph aapke abhi ke loop ko change ke baad wale loop se compare karta hai.","ग्राफ आपके अभी के लूप की बदलाव के बाद वाले लूप से तुलना करता है।"],
+"P, gain Kc":["P, gain Kc","P, गेन Kc"],
+"Acts on the error of this moment.":["Abhi ke error par kaam karta hai.","इस क्षण के एरर पर काम करता है।"],
+"A bigger error gives a bigger push.":["Jitna bada error, utna bada dhakka.","जितना बड़ा एरर, उतना बड़ा धक्का।"],
+"Half Kc":["Kc aadha","Kc आधा"],
+"Double Kc":["Kc double","Kc दोगुना"],
+"# × Kc":["# × Kc","# × Kc"],
+"Slower and calmer.":["Dheema aur shaant.","धीमा और शांत।"],
+"PV takes longer to reach SP, and a load change pushes it further away.":["PV ko SP tak pahunchne me zyada time lagta hai, aur load change use zyada door dhakelta hai.","PV को SP तक पहुंचने में अधिक समय लगता है, और लोड का बदलाव उसे अधिक दूर धकेलता है।"],
+"Faster, with a smaller error after a load change.":["Tez, aur load change ke baad error kam.","तेज, और लोड बदलने के बाद एरर कम।"],
+"Overshoot usually grows and the valve moves more.":["Aam taur par overshoot badhta hai aur valve zyada hilta hai.","आमतौर पर ओवरशूट बढ़ता है और वाल्व अधिक हिलता है।"],
+"Too much for most loops.":["Zyadatar loops ke liye bahut zyada.","अधिकतर लूप के लिए बहुत ज्यादा।"],
+"PV swings quickly and may never settle.":["PV tezi se jhoolta hai aur shayad kabhi settle na ho.","PV तेजी से झूलता है और शायद कभी स्थिर न हो।"],
+"Raise Kc when the loop is slow and shows no swing.":["Kc tab badhao jab loop slow ho aur jhool na raha ho.","Kc तब बढ़ाएं जब लूप धीमा हो और झूल न रहा हो।"],
+"Lower Kc when PV and valve swing fast.":["Kc tab ghatao jab PV aur valve tezi se jhool rahe hon.","Kc तब घटाएं जब PV और वाल्व तेजी से झूल रहे हों।"],
+"I, integral time Ti":["I, integral time Ti","I, इंटीग्रल समय Ti"],
+"Adds up past error, so PV finally reaches SP exactly.":["Purane error ko jodta jata hai, isliye PV aakhir me theek SP par pahunchta hai.","पुराने एरर को जोड़ता जाता है, इसलिए PV अंत में ठीक SP पर पहुंचता है।"],
+"A smaller Ti is a stronger integral.":["Ti jitna chhota, integral utna strong.","Ti जितना छोटा, इंटीग्रल उतना मजबूत।"],
+"Integral off":["Integral off","इंटीग्रल बंद"],
+"Half Ti (stronger)":["Ti aadha (strong)","Ti आधा (मजबूत)"],
+"Double Ti (weaker)":["Ti double (weak)","Ti दोगुना (कमजोर)"],
+"PV stops near SP but not on it.":["PV, SP ke paas ruk jata hai, us par nahi pahunchta.","PV, SP के पास रुक जाता है, उस पर नहीं पहुंचता।"],
+"This gap is called offset.":["Is gap ko offset kehte hain.","इस अंतर को ऑफसेट कहते हैं।"],
+"The gap closes sooner, but PV overshoots and swings slowly.":["Gap jaldi band hota hai, par PV overshoot karta hai aur dheere jhoolta hai.","अंतर जल्दी मिटता है, पर PV ओवरशूट करता है और धीरे झूलता है।"],
+"Less overshoot.":["Overshoot kam.","ओवरशूट कम।"],
+"After a load change PV creeps back to SP slowly.":["Load change ke baad PV dheere dheere SP par lautta hai.","लोड बदलने के बाद PV धीरे-धीरे SP पर लौटता है।"],
+"Lower Ti when PV stays away from SP for a long time.":["Ti tab ghatao jab PV der tak SP se door rahe.","Ti तब घटाएं जब PV देर तक SP से दूर रहे।"],
+"Raise Ti when PV makes long slow waves around SP.":["Ti tab badhao jab PV, SP ke aas-paas lambi dheemi lehar banaye.","Ti तब बढ़ाएं जब PV, SP के आसपास लंबी धीमी लहर बनाए।"],
+"D, derivative time Td":["D, derivative time Td","D, डेरिवेटिव समय Td"],
+"Acts on how fast PV is moving.":["PV kitni tezi se badal raha hai, us par kaam karta hai.","PV कितनी तेजी से बदल रहा है, उस पर काम करता है।"],
+"It brakes early, before PV crosses SP.":["PV ke SP paar karne se pehle hi brake lagata hai.","PV के SP पार करने से पहले ही ब्रेक लगाता है।"],
+"Derivative off":["Derivative off","डेरिवेटिव बंद"],
+"Small Td":["Chhota Td","छोटा Td"],
+"Large Td":["Bada Td","बड़ा Td"],
+"Normal for flow, pressure, draft and level.":["Flow, pressure, draft aur level ke liye normal.","फ्लो, प्रेशर, ड्राफ्ट और लेवल के लिए सामान्य।"],
+"A little less overshoot on slow loops such as temperature.":["Temperature jaise slow loop me overshoot thoda kam.","तापमान जैसे धीमे लूप में ओवरशूट थोड़ा कम।"],
+"Too much.":["Bahut zyada.","बहुत ज्यादा।"],
+"The valve shakes with every small PV noise and the loop can become unstable.":["PV ke har chhote noise par valve kaanpta hai aur loop unstable ho sakta hai.","PV के हर छोटे शोर पर वाल्व कांपता है और लूप अस्थिर हो सकता है।"],
+"Add Td only on slow, clean signals with dead time, mainly temperature.":["Td sirf slow, saaf signal par lagao jisme dead time ho, khaaskar temperature.","Td केवल धीमे, साफ सिग्नल पर लगाएं जिसमें डेड टाइम हो, खासकर तापमान।"],
+"Remove it when PV is noisy or the valve shakes.":["PV me noise ho ya valve kaanpe to ise hatao.","PV में शोर हो या वाल्व कांपे तो इसे हटाएं।"],
+"Now":["Abhi","अभी"],
+"After":["Baad me","बाद में"],
+"After the change":["Change ke baad","बदलाव के बाद"],
+"Setpoint step at the start, load change at the middle.":["Shuru me setpoint step, beech me load change.","शुरू में सेटपॉइंट स्टेप, बीच में लोड का बदलाव।"],
+"Left from SP at the end":["Aakhir me SP se doori","अंत में SP से दूरी"],
+"Not settled":["Settle nahi hua","स्थिर नहीं हुआ"],
+"When to change it:":["Kab badalna hai:","कब बदलना है:"],
+"On this loop it stays stable.":["Is loop me ye stable rehta hai.","इस लूप में यह स्थिर रहता है।"],
+"On this loop it makes almost no difference.":["Is loop me isse lagbhag koi farq nahi padta.","इस लूप में इससे लगभग कोई फर्क नहीं पड़ता।"],
+"This change makes the loop unstable.":["Is change se loop unstable ho jata hai.","इस बदलाव से लूप अस्थिर हो जाता है।"],
+"Do not try it on a real loop.":["Asli loop par ise mat karna.","असली लूप पर इसे न करें।"],
+"Use this in my loop":["Mere loop me lagao","मेरे लूप में लगाएं"],
+"What you see, what to change":["Kya dikh raha hai, kya badalna hai","क्या दिख रहा है, क्या बदलना है"],
+"Slow, no swing, valve hardly moves":["Slow, koi jhool nahi, valve kam hilta hai","धीमा, कोई झूल नहीं, वाल्व कम हिलता है"],
+"Raise Kc by # to # %":["Kc # se # % badhao","Kc # से # % बढ़ाएं"],
+"Fast swing of PV and valve":["PV aur valve tezi se jhoolte hain","PV और वाल्व तेजी से झूलते हैं"],
+"Lower Kc by # to # %":["Kc # se # % ghatao","Kc # से # % घटाएं"],
+"Long slow waves around SP":["SP ke aas-paas lambi dheemi lehar","SP के आसपास लंबी धीमी लहर"],
+"Raise Ti by about # %":["Ti lagbhag # % badhao","Ti लगभग # % बढ़ाएं"],
+"PV stays beside SP for a long time":["PV der tak SP ke bagal me rehta hai","PV देर तक SP के बगल में रहता है"],
+"Lower Ti by about # %":["Ti lagbhag # % ghatao","Ti लगभग # % घटाएं"],
+"Big overshoot on a slow temperature loop":["Slow temperature loop me bada overshoot","धीमे तापमान लूप में बड़ा ओवरशूट"],
+"Raise Ti, or add a small Td":["Ti badhao, ya chhota Td lagao","Ti बढ़ाएं, या छोटा Td लगाएं"],
+"Valve shakes, PV looks normal":["Valve kaanpta hai, PV normal dikhta hai","वाल्व कांपता है, PV सामान्य दिखता है"],
+"Remove Td, lower Kc, add a small PV filter":["Td hatao, Kc ghatao, chhota PV filter lagao","Td हटाएं, Kc घटाएं, छोटा PV फिल्टर लगाएं"],
+"Saw-tooth output with square PV":["Output aari jaisa, PV chaukor","आउटपुट आरी जैसा, PV चौकोर"],
+"Sticky valve.":["Valve atak raha hai.","वाल्व अटक रहा है।"],
+"Repair it, do not tune":["Use theek karo, tune mat karo","उसे ठीक करें, ट्यून न करें"],
+"Swing goes on even in Manual":["Manual me bhi jhool chalta rehta hai","मैनुअल में भी झूल जारी रहता है"],
+"The cause is outside this loop.":["Karan is loop ke bahar hai.","कारण इस लूप के बाहर है।"],
+"Find the other loop or equipment":["Dusra loop ya equipment dhundo","दूसरा लूप या उपकरण ढूंढें"],
+"Rules for a real loop":["Asli loop ke niyam","असली लूप के नियम"],
+"Check the transmitter, valve and controller action first.":["Pehle transmitter, valve aur controller action check karo.","पहले ट्रांसमीटर, वाल्व और कंट्रोलर एक्शन जांचें।"],
+"Change one term at a time, by # to # %.":["Ek baar me ek hi term badlo, # se # %.","एक बार में एक ही टर्म बदलें, # से # %."],
+"Wait for one full response before the next change.":["Agle change se pehle ek pura response dekho.","अगले बदलाव से पहले एक पूरी प्रतिक्रिया देखें।"],
+"Write down the old values so you can go back.":["Purani values likh lo, taaki wapas ja sako.","पुराने मान लिख लें, ताकि वापस जा सकें।"],
+"Check how your DCS counts P and I.":["Dekho aapka DCS P aur I ko kaise ginta hai.","देखें आपका DCS P और I को कैसे गिनता है।"],
+"Proportional band is # / Kc, so a smaller band is stronger.":["Proportional band = # / Kc, isliye chhota band zyada strong hai.","प्रोपोर्शनल बैंड = # / Kc, इसलिए छोटा बैंड अधिक मजबूत है।"],
+"In repeats per minute, a bigger number is a stronger integral.":["Repeats per minute me bada number matlab strong integral.","रिपीट प्रति मिनट में बड़ी संख्या यानी मजबूत इंटीग्रल।"],
+"Tuning of #":["# ki tuning","# की ट्यूनिंग"],
+"Gain Kc":["Gain Kc","गेन Kc"],
+"Integral Ti, s (# = off)":["Integral Ti, s (# = off)","इंटीग्रल Ti, s (# = बंद)"],
+"Derivative Td, s":["Derivative Td, s","डेरिवेटिव Td, s"],
+"Same tuning in":["Yahi tuning is form me","यही ट्यूनिंग इस रूप में"],
+"Needs Ti of at least # × Td":["Ti kam se kam # × Td hona chahiye","Ti कम से कम # × Td होना चाहिए"],
+"Stability margins (Nyquist)":["Stability margin (Nyquist)","स्थिरता मार्जिन (Nyquist)"],
+"Gain margin":["Gain margin","गेन मार्जिन"],
+"Phase margin":["Phase margin","फेज मार्जिन"],
+"Very large":["Bahut zyada","बहुत अधिक"],
+"Healthy.":["Theek hai.","ठीक है।"],
+"A good target is gain margin above # and phase margin above #°.":["Achha target: gain margin # se upar aur phase margin #° se upar.","अच्छा लक्ष्य: गेन मार्जिन # से ऊपर और फेज मार्जिन #° से ऊपर।"],
+"Unstable.":["Unstable.","अस्थिर।"],
+"The loop will oscillate with growing size.":["Loop ka jhool badhta jayega.","लूप का झूल बढ़ता जाएगा।"],
+"Too aggressive.":["Bahut tez tuning.","बहुत आक्रामक।"],
+"Reduce Kc or raise Ti.":["Kc ghatao ya Ti badhao.","Kc घटाएं या Ti बढ़ाएं।"],
+"Calculated on the fitted model below.":["Niche wale fitted model par calculate kiya gaya.","नीचे दिए फिटेड मॉडल पर गणना की गई।"],
+"Shannon rule of thumb:":["Shannon ka mota niyam:","Shannon का मोटा नियम:"],
+"scan # s is fast enough for τ = # s.":["scan # s, τ = # s ke liye kaafi tez hai.","स्कैन # s, τ = # s के लिए पर्याप्त तेज है।"],
+"scan # s is slow for τ = # s.":["scan # s, τ = # s ke liye slow hai.","स्कैन # s, τ = # s के लिए धीमा है।"],
+"Open-loop step test":["Open-loop step test","ओपन-लूप स्टेप टेस्ट"],
+"Run again":["Phir se chalao","फिर से चलाएं"],
+"Output stepped # % on a copy of the process at the present load.":["Abhi ke load par process ki copy me output # % step kiya gaya.","अभी के लोड पर प्रोसेस की प्रति में आउटपुट # % स्टेप किया गया।"],
+"Your loop is not disturbed.":["Aapka loop disturb nahi hota.","आपका लूप डिस्टर्ब नहीं होता।"],
+"Delay θ":["Delay θ","देरी θ"],
+"Tuning rules":["Tuning rules","ट्यूनिंग नियम"],
+"Method":["Method","विधि"],
+"Use":["Lagao","लगाएं"],
+"Ziegler-Nichols and Cohen-Coon aim for quarter decay, so expect overshoot.":["Ziegler-Nichols aur Cohen-Coon quarter decay ke liye hain, isliye overshoot aayega.","Ziegler-Nichols और Cohen-Coon क्वार्टर डिके के लिए हैं, इसलिए ओवरशूट आएगा।"],
+"SIMC and Lambda are calmer and suit most plants.":["SIMC aur Lambda shaant hain aur zyadatar plant ke liye sahi hain.","SIMC और Lambda शांत हैं और अधिकतर प्लांट के लिए सही हैं।"],
+"Tuning applied without a bump":["Tuning bina jhatke ke lag gayi","ट्यूनिंग बिना झटके के लागू हो गई"],
+"Kc must be above # and up to #.":["Kc # se zyada aur # tak hona chahiye.","Kc # से अधिक और # तक होना चाहिए।"],
+"Ti and Td cannot be negative.":["Ti aur Td negative nahi ho sakte.","Ti और Td ऋणात्मक नहीं हो सकते।"],
+"No model yet.":["Abhi model nahi hai.","अभी मॉडल नहीं है।"],
+"The PV did not move enough to fit a model.":["PV itna nahi hila ki model ban sake.","PV इतना नहीं बदला कि मॉडल बन सके।"],
+"This controller must be slow.":["Ye controller slow hona chahiye.","यह कंट्रोलर धीमा होना चाहिए।"],
+"Its input is the output of the first loop, so keep it at least five times slower than that loop.":["Iska input pehle loop ka output hai, isliye ise us loop se kam se kam paanch guna slow rakho.","इसका इनपुट पहले लूप का आउटपुट है, इसलिए इसे उस लूप से कम से कम पांच गुना धीमा रखें।"],
+"If valve and speed start chasing each other, raise Ti.":["Agar valve aur speed ek dusre ke peeche bhagne lagen to Ti badhao.","यदि वाल्व और गति एक-दूसरे के पीछे भागने लगें तो Ti बढ़ाएं।"],
+"No step test here.":["Yahan step test nahi hota.","यहां स्टेप टेस्ट नहीं होता।"],
+"Tune the valve loop first, then watch the valve return to its target in several minutes.":["Pehle valve loop tune karo, phir dekho valve kuch minute me apne target par lautta hai.","पहले वाल्व लूप ट्यून करें, फिर देखें वाल्व कुछ मिनट में अपने लक्ष्य पर लौटता है।"],
+"Which control strategy do I need?":["Mujhe kaunsi control strategy chahiye?","मुझे कौन-सी कंट्रोल स्ट्रैटेजी चाहिए?"],
+"Tap the question that matches your process.":["Jo sawal aapke process se mile us par tap karo.","जो सवाल आपके प्रोसेस से मिले उस पर टैप करें।"],
+"Does one PV with one valve hold well enough?":["Kya ek PV aur ek valve se kaam theek chal jata hai?","क्या एक PV और एक वाल्व से काम ठीक चल जाता है?"],
+"Does the valve act through a faster flow, feed or speed that gets disturbed?":["Kya valve kisi tez flow, feed ya speed ke through kaam karta hai jo disturb hota hai?","क्या वाल्व किसी तेज फ्लो, फीड या गति के जरिए काम करता है जो डिस्टर्ब होती है?"],
+"Can you measure the load change before it hits the PV?":["Kya load change ko PV par asar aane se pehle nap sakte ho?","क्या लोड के बदलाव को PV पर असर आने से पहले माप सकते हैं?"],
+"Is it a boiler drum, with load, level and feedwater flow all measured?":["Kya ye boiler drum hai, jisme load, level aur feedwater flow teeno napte hain?","क्या यह बॉयलर ड्रम है, जिसमें लोड, लेवल और फीडवाटर फ्लो तीनों मापे जाते हैं?"],
+"Do drum pressure and steam temperature change a lot too?":["Kya drum pressure aur steam temperature bhi bahut badalte hain?","क्या ड्रम प्रेशर और स्टीम तापमान भी बहुत बदलते हैं?"],
+"Must level, flow and pressure work together on one valve?":["Kya level, flow aur pressure ko ek hi valve par saath kaam karna hai?","क्या लेवल, फ्लो और प्रेशर को एक ही वाल्व पर साथ काम करना है?"],
+"Should the VFD always run at the lowest speed that works?":["Kya VFD hamesha sabse kam kaam-chalau speed par chalna chahiye?","क्या VFD हमेशा न्यूनतम पर्याप्त गति पर चलना चाहिए?"],
+"Must one stream stay in proportion to another?":["Kya ek stream dusri ke ratio me rehni chahiye?","क्या एक धारा दूसरी के अनुपात में रहनी चाहिए?"],
+"Must a second PV never cross a limit?":["Kya dusra PV kabhi limit paar nahi karna chahiye?","क्या दूसरा PV कभी सीमा पार नहीं करना चाहिए?"],
+"Do you need two valves for one PV, such as heat and cool?":["Kya ek PV ke liye do valve chahiye, jaise heat aur cool?","क्या एक PV के लिए दो वाल्व चाहिए, जैसे गर्म और ठंडा?"],
+"Do two loops keep disturbing each other?":["Kya do loop ek dusre ko disturb karte rehte hain?","क्या दो लूप एक-दूसरे को डिस्टर्ब करते रहते हैं?"],
+"VFD doubt: will speed come down after PV matches SP?":["VFD doubt: PV aur SP match hone ke baad speed niche aayegi?","VFD सवाल: PV और SP मिलने के बाद गति नीचे आएगी?"],
+"Short answer: not by itself":["Chhota jawab: apne aap nahi","छोटा जवाब: अपने आप नहीं"],
+"When PV equals SP, the error is zero and the PID holds the speed where it is.":["PV = SP hone par error zero hota hai aur PID speed ko wahin rokta hai.","PV = SP होने पर एरर शून्य होता है और PID गति को वहीं रोकता है।"],
+"That speed is what the process needs at this moment.":["Process ko abhi utni hi speed chahiye.","प्रोसेस को अभी उतनी ही गति चाहिए।"],
+"When speed does come down":["Speed kab niche aati hai","गति कब नीचे आती है"],
+"PV goes above SP.":["PV, SP se upar jaye.","PV, SP से ऊपर जाए।"],
+"The error changes sign and the PID reduces speed.":["Error ka sign badalta hai aur PID speed ghatata hai.","एरर का चिह्न बदलता है और PID गति घटाता है।"],
+"The load falls.":["Load kam ho.","लोड कम हो।"],
+"Less speed is needed for the same SP.":["Usi SP ke liye kam speed chahiye.","उसी SP के लिए कम गति चाहिए।"],
+"After a fast start, speed often peaks and then settles lower by itself.":["Tez start ke baad speed aksar upar jakar khud thoda niche settle hoti hai.","तेज शुरुआत के बाद गति अक्सर ऊपर जाकर खुद थोड़ा नीचे स्थिर होती है।"],
+"If you want the lowest rpm always":["Agar hamesha sabse kam rpm chahiye","यदि हमेशा न्यूनतम rpm चाहिए"],
+"Only a VFD, no valve:":["Sirf VFD, valve nahi:","केवल VFD, वाल्व नहीं:"],
+"each load and SP has one matching speed.":["har load aur SP ki ek hi speed hoti hai.","हर लोड और SP की एक ही गति होती है।"],
+"To run slower you must lower the SP or the load.":["Kam speed ke liye SP ya load kam karna padega.","कम गति के लिए SP या लोड कम करना पड़ेगा।"],
+"A high speed limit only stops the PV from reaching SP.":["Speed par high limit lagane se PV bas SP tak nahi pahunchega.","गति पर अधिकतम सीमा लगाने से PV बस SP तक नहीं पहुंचेगा।"],
+"VFD with a valve or damper:":["VFD ke saath valve ya damper:","VFD के साथ वाल्व या डैम्पर:"],
+"many pairs give the same flow.":["kai jodiyan wahi flow deti hain.","कई जोड़ियां वही फ्लो देती हैं।"],
+"Add the slow position controller.":["Slow position controller lagao.","धीमा पोजीशन कंट्रोलर लगाएं।"],
+"It brings speed down until the valve is about # % open.":["Ye speed tab tak ghatata hai jab tak valve lagbhag # % na khule.","यह गति तब तक घटाता है जब तक वाल्व लगभग # % न खुले।"],
+"Pump and fan power changes with speed cubed:":["Pump aur fan ki power speed ke cube se badalti hai:","पंप और फैन की पावर गति के घन से बदलती है:"],
+"# % speed needs about # % power, when static head is small.":["# % speed par lagbhag # % power, jab static head kam ho.","# % गति पर लगभग # % पावर, जब स्टैटिक हेड कम हो।"],
+"Load example:":["Example kholo:","उदाहरण खोलें:"],
+"lowest pump speed":["sabse kam pump speed","न्यूनतम पंप गति"],
+"Meaning of every label":["Har label ka matlab","हर लेबल का अर्थ"],
+"PV, SP, OP, modes and status words":["PV, SP, OP, modes aur status words","PV, SP, OP, मोड और स्थिति शब्द"],
+"Measured value, target, and output to the valve or VFD.":["Napi hui value, target, aur valve ya VFD ko jane wala output.","मापा गया मान, लक्ष्य, और वाल्व या VFD को जाने वाला आउटपुट।"],
+"You move the output.":["Output aap chalate ho.","आउटपुट आप चलाते हैं।"],
+"The PID moves it to your setpoint.":["PID use aapke setpoint ke liye chalata hai.","PID उसे आपके सेटपॉइंट के लिए चलाता है।"],
+"The PID follows a setpoint from another block.":["PID dusre block se aaya setpoint follow karta hai.","PID दूसरे ब्लॉक से आए सेटपॉइंट का अनुसरण करता है।"],
+"Copying another block for a bumpless switch.":["Bina jhatke switch ke liye dusre block ko copy kar raha hai.","बिना झटके बदलने के लिए दूसरे ब्लॉक की नकल कर रहा है।"],
+"Waiting behind a selector.":["Selector ke peeche wait kar raha hai.","सिलेक्टर के पीछे प्रतीक्षा में है।"],
+"In control now.":["Abhi control me hai.","अभी कंट्रोल में है।"],
+"Interlock holds the output at its fail position until reset.":["Reset tak interlock output ko fail position par rakhta hai.","रीसेट तक इंटरलॉक आउटपुट को फेल पोजीशन पर रखता है।"],
+"The transmitter signal is outside # to # mA.":["Transmitter ka signal # se # mA ke bahar hai.","ट्रांसमीटर का सिग्नल # से # mA के बाहर है।"],
+"Share of the output from present error, past error and trend.":["Output me abhi ke error, purane error aur trend ka hissa.","आउटपुट में वर्तमान एरर, पुराने एरर और रुझान का हिस्सा।"],
+"How far PV passed SP, how long it took to stay near SP, and the total error area.":["PV, SP se kitna aage gaya, SP ke paas tikne me kitna time laga, aur kul error area.","PV, SP से कितना आगे गया, SP के पास टिकने में कितना समय लगा, और कुल एरर क्षेत्र।"],
+"Lower is better.":["Jitna kam utna achha.","जितना कम उतना अच्छा।"],
+"Disturbances you can push to test the loop.":["Loop test karne ke liye aap ye disturbance de sakte ho.","लूप जांचने के लिए आप ये डिस्टर्बेंस दे सकते हैं।"],
+"Build each strategy":["Har strategy kaise banaye","हर स्ट्रैटेजी कैसे बनाएं"],
+"Use it for":["Kahan use kare","कहां उपयोग करें"],
+"Build the logic in this order":["Logic is order me banao","लॉजिक इस क्रम में बनाएं"],
+"How it works":["Kaise kaam karta hai","कैसे काम करता है"],
+"Commission it":["Commissioning","कमीशनिंग"],
+"Common mistake":["Common galti","आम गलती"],
+"Level, pressure, flow or draft with one clean measurement and one final element.":["Level, pressure, flow ya draft, jahan ek saaf measurement aur ek final element ho.","लेवल, प्रेशर, फ्लो या ड्राफ्ट, जहां एक साफ मापन और एक फाइनल एलिमेंट हो।"],
+"scale #–# mA to the range, check quality, filter.":["#–# mA ko range me scale karo, quality check karo, filter lagao.","#–# mA को रेंज में स्केल करें, गुणवत्ता जांचें, फिल्टर लगाएं।"],
+"limit and ramp the operator target.":["operator ke target par limit aur ramp lagao.","ऑपरेटर के लक्ष्य पर सीमा और रैंप लगाएं।"],
+"choose the action.":["action chuno.","एक्शन चुनें।"],
+"PV rises when the valve opens:":["Valve khulne par PV badhe:","वाल्व खुलने पर PV बढ़े:"],
+"PV falls:":["PV ghate:","PV घटे:"],
+"Interlock and output limit, then AO to the valve.":["Interlock aur output limit, phir AO se valve tak.","इंटरलॉक और आउटपुट सीमा, फिर AO से वाल्व तक।"],
+"The error drives P and I until PV equals SP.":["Error P aur I ko tab tak chalata hai jab tak PV = SP na ho.","एरर P और I को तब तक चलाता है जब तक PV = SP न हो।"],
+"The integral removes the offset.":["Integral offset hatata hai.","इंटीग्रल ऑफसेट हटाता है।"],
+"Tune from a step test.":["Step test se tune karo.","स्टेप टेस्ट से ट्यून करें।"],
+"Check Manual to Auto for a bump.":["Manual se Auto me jhatka check karo.","मैनुअल से ऑटो में झटका जांचें।"],
+"Wrong action, or range in DCS different from the transmitter.":["Galat action, ya DCS ki range transmitter se alag.","गलत एक्शन, या DCS की रेंज ट्रांसमीटर से अलग।"],
+"Slow main PV (temperature, level, pressure, O₂) with a fast flow, feed or speed underneath it.":["Slow main PV (temperature, level, pressure, O₂) jiske niche tez flow, feed ya speed ho.","धीमा मुख्य PV (तापमान, लेवल, प्रेशर, O₂) जिसके नीचे तेज फ्लो, फीड या गति हो।"],
+"Build the secondary PID first:":["Pehle secondary PID banao:","पहले सेकेंडरी PID बनाएं:"],
+"its AI, PID #, AO.":["uska AI, PID #, AO.","उसका AI, PID #, AO."],
+"Build the primary PID.":["Primary PID banao.","प्राइमरी PID बनाएं।"],
+"It has no AO.":["Iska AO nahi hota.","इसका AO नहीं होता।"],
+"Scale primary OP #–# % to the secondary range.":["Primary OP #–# % ko secondary range me scale karo.","प्राइमरी OP #–# % को सेकेंडरी रेंज में स्केल करें।"],
+"That is SP #.":["Yahi SP # hai.","यही SP # है।"],
+"Give PID # the modes Manual, Auto, Cascade.":["PID # ko Manual, Auto, Cascade mode do.","PID # को मैनुअल, ऑटो, कैस्केड मोड दें।"],
+"When PID # is not in Cascade, make PID # track SP #.":["PID # Cascade me na ho to PID # se SP # track karwao.","PID # कैस्केड में न हो तो PID # से SP # ट्रैक करवाएं।"],
+"The primary says how much flow is needed.":["Primary batata hai kitna flow chahiye.","प्राइमरी बताता है कितना फ्लो चाहिए।"],
+"The secondary delivers it and absorbs supply changes before the main PV sees them.":["Secondary utna deta hai aur supply ke change ko main PV tak aane se pehle sambhal leta hai.","सेकेंडरी उतना देता है और सप्लाई के बदलाव को मुख्य PV तक आने से पहले संभाल लेता है।"],
+"Tune PID # in Auto.":["PID # ko Auto me tune karo.","PID # को ऑटो में ट्यून करें।"],
+"Then switch it to Cascade and tune PID #.":["Phir use Cascade me dalo aur PID # tune karo.","फिर उसे कैस्केड में डालें और PID # ट्यून करें।"],
+"PID # should be # to # times faster.":["PID # ko # se # guna tez hona chahiye.","PID # को # से # गुना तेज होना चाहिए।"],
+"Tuning the primary first, or leaving out tracking so the switch to Cascade bumps.":["Pehle primary tune karna, ya tracking na lagana jisse Cascade me jate hi jhatka lage.","पहले प्राइमरी ट्यून करना, या ट्रैकिंग न लगाना जिससे कैस्केड में जाते ही झटका लगे।"],
+"Boiler drum level.":["Boiler drum level.","बॉयलर ड्रम लेवल।"],
+"Level alone is misled by swell and shrink.":["Akela level swell aur shrink se dhokha khata hai.","अकेला लेवल स्वेल और श्रिंक से भ्रमित होता है।"],
+"Element #:":["Element #:","एलिमेंट #:"],
+"drum level AI to PID #.":["drum level AI se PID # tak.","ड्रम लेवल AI से PID # तक।"],
+"steam flow AI × Kff, added to PID # output.":["steam flow AI × Kff, PID # ke output me jodo.","स्टीम फ्लो AI × Kff, PID # के आउटपुट में जोड़ें।"],
+"The sum becomes the feedwater flow setpoint.":["Ye jod feedwater flow ka setpoint banta hai.","यह जोड़ फीडवाटर फ्लो का सेटपॉइंट बनता है।"],
+"feedwater flow AI to PID #, then AO to the control valve.":["feedwater flow AI se PID #, phir AO se control valve.","फीडवाटर फ्लो AI से PID #, फिर AO से कंट्रोल वाल्व।"],
+"At low load, plants switch to single element because flow signals are weak.":["Kam load par plant single element par jata hai kyunki flow signal kamzor hote hain.","कम लोड पर प्लांट सिंगल एलिमेंट पर जाता है क्योंकि फ्लो सिग्नल कमजोर होते हैं।"],
+"Steam flow moves feedwater at once.":["Steam flow turant feedwater badalta hai.","स्टीम फ्लो तुरंत फीडवाटर बदलता है।"],
+"Feedwater PID delivers it.":["Feedwater PID use pura karta hai.","फीडवाटर PID उसे पूरा करता है।"],
+"Level PID only corrects the small balance left over.":["Level PID sirf bacha hua chhota fark theek karta hai.","लेवल PID केवल बचा हुआ छोटा अंतर ठीक करता है।"],
+"Tune feedwater flow, then level, then set Kff so steam and water changes match (about # in t/h).":["Pehle feedwater flow tune karo, phir level, phir Kff aisa rakho ki steam aur water ka badlav barabar ho (t/h me lagbhag #).","पहले फीडवाटर फ्लो ट्यून करें, फिर लेवल, फिर Kff ऐसा रखें कि स्टीम और पानी का बदलाव बराबर हो (t/h में लगभग #)।"],
+"Reacting to swell:":["Swell par react karna:","स्वेल पर प्रतिक्रिया करना:"],
+"with level only, water is cut just when more is needed.":["sirf level se water tab ghatta hai jab zyada chahiye.","केवल लेवल से पानी तब घटता है जब अधिक चाहिए।"],
+"A load you can measure but not control, such as FD air for furnace draft.":["Aisa load jo nap sakte ho par control nahi kar sakte, jaise furnace draft ke liye FD air.","ऐसा लोड जिसे माप सकते हैं पर कंट्रोल नहीं कर सकते, जैसे फर्नेस ड्राफ्ट के लिए FD एयर।"],
+"Normal PID loop for PV #.":["PV # ka normal PID loop.","PV # का सामान्य PID लूप।"],
+"AI for the disturbance PV #.":["Disturbance PV # ka AI.","डिस्टर्बेंस PV # का AI."],
+"FF = Kff × change in PV #.":["FF = Kff × PV # ka badlav.","FF = Kff × PV # का बदलाव।"],
+"Sum block:":["Sum block:","योग ब्लॉक:"],
+"Shift the PID limits by FF so anti-windup still works.":["PID limits ko FF jitna khiskao, taaki anti-windup chalta rahe.","PID सीमाओं को FF जितना खिसकाएं, ताकि एंटी-वाइंडअप चलता रहे।"],
+"Feedforward moves the output with the load.":["Feedforward load ke saath output badalta hai.","फीडफॉरवर्ड लोड के साथ आउटपुट बदलता है।"],
+"Feedback corrects what is left.":["Bacha hua feedback theek karta hai.","बचा हुआ फीडबैक ठीक करता है।"],
+"Find Kff by two load tests in steady state:":["Steady state me do load test se Kff nikalo:","स्थिर अवस्था में दो लोड टेस्ट से Kff निकालें:"],
+"change in OP divided by change in PV #.":["OP ka badlav bhaag PV # ka badlav.","OP का बदलाव भाग PV # का बदलाव।"],
+"Using it without feedback, or with the wrong sign of Kff.":["Bina feedback ke use karna, ya Kff ka sign galat rakhna.","बिना फीडबैक के उपयोग करना, या Kff का चिह्न गलत रखना।"],
+"High pressure boilers where drum pressure and steam temperature move with load.":["High pressure boiler, jahan drum pressure aur steam temperature load ke saath badalte hain.","उच्च दाब बॉयलर, जहां ड्रम प्रेशर और स्टीम तापमान लोड के साथ बदलते हैं।"],
+"Build the three element logic first.":["Pehle three element logic banao.","पहले थ्री एलिमेंट लॉजिक बनाएं।"],
+"Add AI for drum pressure and steam temperature.":["Drum pressure aur steam temperature ke AI jodo.","ड्रम प्रेशर और स्टीम तापमान के AI जोड़ें।"],
+"Correct drum level for water and steam density.":["Drum level ko water aur steam density ke liye correct karo.","ड्रम लेवल को पानी और स्टीम के घनत्व के लिए सुधारें।"],
+"Correct steam flow by √( P/Pd × Td/T ).":["Steam flow ko √( P/Pd × Td/T ) se correct karo.","स्टीम फ्लो को √( P/Pd × Td/T ) से सुधारें।"],
+"Feed the corrected values to PID # and to feedforward.":["Correct ki hui values PID # aur feedforward ko do.","सुधारे हुए मान PID # और फीडफॉरवर्ड को दें।"],
+"The two extra elements do not move the valve.":["Do extra element valve ko nahi chalate.","दो अतिरिक्त एलिमेंट वाल्व को नहीं चलाते।"],
+"They only make level and steam flow true, so the balance stays right at every load.":["Ye sirf level aur steam flow ko sahi karte hain, taaki har load par balance sahi rahe.","ये केवल लेवल और स्टीम फ्लो को सही करते हैं, ताकि हर लोड पर संतुलन सही रहे।"],
+"Check the corrected level against the gauge glass at two different pressures.":["Do alag pressure par corrected level ko gauge glass se milao.","दो अलग प्रेशर पर सुधारे लेवल को गेज ग्लास से मिलाएं।"],
+"Thinking the name is a fixed standard.":["Ye sochna ki naam ek fixed standard hai.","यह सोचना कि नाम एक तय मानक है।"],
+"Some plants count other signals, such as blowdown, as the fifth element.":["Kuch plant blowdown jaise dusre signal ko paanchwa element ginte hain.","कुछ प्लांट ब्लोडाउन जैसे दूसरे सिग्नल को पांचवां एलिमेंट गिनते हैं।"],
+"Follow your own logic sheet.":["Apni plant ki logic sheet follow karo.","अपने प्लांट की लॉजिक शीट का पालन करें।"],
+"Tank or deaerator filled by a pump, where line pressure must stay inside a limit.":["Pump se bharne wala tank ya deaerator, jahan line pressure limit me rehna chahiye.","पंप से भरने वाला टैंक या डीएरेटर, जहां लाइन प्रेशर सीमा में रहना चाहिए।"],
+"LIC is the primary.":["LIC primary hai.","LIC प्राइमरी है।"],
+"Its output is the flow setpoint.":["Iska output flow ka setpoint hai.","इसका आउटपुट फ्लो का सेटपॉइंट है।"],
+"FIC is the secondary and drives the valve.":["FIC secondary hai aur valve chalata hai.","FIC सेकेंडरी है और वाल्व चलाता है।"],
+"PIC runs all the time with its setpoint at the pressure limit.":["PIC hamesha chalta hai, uska setpoint pressure limit par hota hai.","PIC हमेशा चलता है, उसका सेटपॉइंट प्रेशर सीमा पर होता है।"],
+"A low selector takes the smaller of FIC and PIC.":["Low selector FIC aur PIC me se chhota output leta hai.","लो सिलेक्टर FIC और PIC में से छोटा आउटपुट लेता है।"],
+"Send the selected output back to FIC and PIC, and stop LIC integral while PIC is in control.":["Chuna hua output FIC aur PIC ko wapas do, aur PIC ke control me hone par LIC ka integral roko.","चुना हुआ आउटपुट FIC और PIC को वापस दें, और PIC के कंट्रोल में होने पर LIC का इंटीग्रल रोकें।"],
+"Three PIDs share one valve.":["Teen PID ek valve share karte hain.","तीन PID एक वाल्व साझा करते हैं।"],
+"Level decides how much, flow delivers it, pressure has the last word.":["Level tay karta hai kitna, flow utna deta hai, aakhri faisla pressure ka.","लेवल तय करता है कितना, फ्लो उतना देता है, आखिरी फैसला प्रेशर का।"],
+"One valve can hold only one PV at a time, so when PIC is in control the level will drift.":["Ek valve ek samay me ek hi PV hold kar sakta hai, isliye PIC ke control me level hatega.","एक वाल्व एक समय में एक ही PV बनाए रख सकता है, इसलिए PIC के कंट्रोल में लेवल हटेगा।"],
+"Tune FIC, then LIC, then PIC.":["Pehle FIC, phir LIC, phir PIC tune karo.","पहले FIC, फिर LIC, फिर PIC ट्यून करें।"],
+"Force the pressure limit and watch the valve pass over and return.":["Pressure limit tak le jao aur dekho valve ka control kaise badalta aur wapas aata hai.","प्रेशर को सीमा तक ले जाएं और देखें वाल्व का कंट्रोल कैसे बदलता और वापस आता है।"],
+"Expecting one valve to hold three setpoints together.":["Ek valve se teen setpoint ek saath hold karne ki ummeed.","एक वाल्व से तीन सेटपॉइंट एक साथ बनाए रखने की उम्मीद।"],
+"For that you need three independent valves or drives.":["Uske liye teen alag valve ya drive chahiye.","उसके लिए तीन अलग वाल्व या ड्राइव चाहिए।"],
+"Pump or fan on a VFD with a control valve or damper after it.":["VFD par pump ya fan, jiske baad control valve ya damper ho.","VFD पर पंप या फैन, जिसके बाद कंट्रोल वाल्व या डैम्पर हो।"],
+"PID # holds the PV with the valve.":["PID # valve se PV ko sambhalta hai.","PID # वाल्व से PV को संभालता है।"],
+"It is fast.":["Ye tez hai.","यह तेज है।"],
+"Use the output of PID # as the PV of a second controller, ZIC.":["PID # ke output ko dusre controller ZIC ka PV banao.","PID # के आउटपुट को दूसरे कंट्रोलर ZIC का PV बनाएं।"],
+"ZIC setpoint is the target opening, # to # %.":["ZIC ka setpoint target opening hai, # se # %.","ZIC का सेटपॉइंट लक्ष्य ओपनिंग है, # से # %."],
+"ZIC output is the VFD speed, with a lowest speed limit.":["ZIC ka output VFD speed hai, sabse kam speed ki limit ke saath.","ZIC का आउटपुट VFD गति है, न्यूनतम गति सीमा के साथ।"],
+"Make ZIC direct acting and at least five times slower than PID #.":["ZIC ko direct acting aur PID # se kam se kam paanch guna slow rakho.","ZIC को डायरेक्ट एक्टिंग और PID # से कम से कम पांच गुना धीमा रखें।"],
+"When demand rises the valve opens first, then speed follows.":["Demand badhne par pehle valve khulta hai, phir speed badhti hai.","मांग बढ़ने पर पहले वाल्व खुलता है, फिर गति बढ़ती है।"],
+"When demand falls the valve closes a little, and ZIC slowly brings the speed down.":["Demand ghatne par valve thoda band hota hai, aur ZIC dheere speed niche lata hai.","मांग घटने पर वाल्व थोड़ा बंद होता है, और ZIC धीरे-धीरे गति नीचे लाता है।"],
+"Tune PID # at fixed speed.":["PID # ko fixed speed par tune karo.","PID # को स्थिर गति पर ट्यून करें।"],
+"Then start ZIC with a long Ti.":["Phir ZIC ko lambe Ti ke saath chalu karo.","फिर ZIC को लंबे Ti के साथ चालू करें।"],
+"Making both fast.":["Dono ko tez rakhna.","दोनों को तेज रखना।"],
+"Valve and speed then fight each other.":["Phir valve aur speed aapas me ladte hain.","फिर वाल्व और गति आपस में लड़ते हैं।"],
+"Air to fuel, additive to clinker, reagent to flow.":["Air aur fuel, additive aur clinker, reagent aur flow.","हवा और ईंधन, एडिटिव और क्लिंकर, रिएजेंट और फ्लो।"],
+"AI for the wild stream PV #.":["Wild stream PV # ka AI.","वाइल्ड धारा PV # का AI."],
+"Multiply by ratio R, add bias.":["Ratio R se guna karo, bias jodo.","अनुपात R से गुणा करें, बायस जोड़ें।"],
+"PID # controls its own stream to SP #.":["PID # apni stream ko SP # par rakhta hai.","PID # अपनी धारा को SP # पर रखता है।"],
+"Mode Ratio uses the calculated SP.":["Ratio mode calculated SP leta hai.","अनुपात मोड गणना किया SP लेता है।"],
+"Mode Auto uses a local SP.":["Auto mode local SP leta hai.","ऑटो मोड लोकल SP लेता है।"],
+"The wild stream moves, the setpoint moves with it, the PID follows.":["Wild stream badalti hai, uske saath setpoint badalta hai, PID follow karta hai.","वाइल्ड धारा बदलती है, उसके साथ सेटपॉइंट बदलता है, PID अनुसरण करता है।"],
+"Tune PID # as a normal flow loop.":["PID # ko normal flow loop ki tarah tune karo.","PID # को सामान्य फ्लो लूप की तरह ट्यून करें।"],
+"Limit R to a safe band.":["R ko safe band me limit karo.","R को सुरक्षित बैंड में सीमित करें।"],
+"Controlling the calculated value PV# / PV# directly.":["PV# / PV# ki calculated value ko seedha control karna.","PV# / PV# के गणना किए मान को सीधे कंट्रोल करना।"],
+"Its gain changes with load.":["Iska gain load ke saath badalta hai.","इसका गेन लोड के साथ बदलता है।"],
+"Motor current, pump minimum pressure or any limit that has priority.":["Motor current, pump ka minimum pressure ya koi bhi limit jise priority chahiye.","मोटर करंट, पंप का न्यूनतम प्रेशर या कोई भी सीमा जिसे प्राथमिकता चाहिए।"],
+"PID # for the normal PV, PID # for the limit.":["Normal PV ke liye PID #, limit ke liye PID #.","सामान्य PV के लिए PID #, सीमा के लिए PID #."],
+"SP # is the limit.":["SP # hi limit hai.","SP # ही सीमा है।"],
+"Low selector for a high limit when opening raises PV #.":["Opening se PV # badhta ho to high limit ke liye low selector.","ओपनिंग से PV # बढ़ता हो तो उच्च सीमा के लिए लो सिलेक्टर।"],
+"High selector for the opposite case.":["Ulte case me high selector.","उल्टी स्थिति में हाई सिलेक्टर।"],
+"Send the selected output back to both PIDs as external reset.":["Chuna hua output dono PID ko external reset ki tarah wapas do.","चुना हुआ आउटपुट दोनों PID को एक्सटर्नल रीसेट के रूप में वापस दें।"],
+"Show which controller is in control.":["Dikhao ki kaunsa controller control me hai.","दिखाएं कि कौन-सा कंट्रोलर कंट्रोल में है।"],
+"Both PIDs run.":["Dono PID chalte hain.","दोनों PID चलते हैं।"],
+"The selector passes the safer output.":["Selector zyada safe output aage bhejta hai.","सिलेक्टर अधिक सुरक्षित आउटपुट आगे भेजता है।"],
+"The waiting PID follows it, so takeover has no delay.":["Wait karne wala PID use follow karta hai, isliye takeover me deri nahi hoti.","प्रतीक्षा वाला PID उसका अनुसरण करता है, इसलिए कंट्रोल लेने में देरी नहीं होती।"],
+"Tune both alone.":["Dono ko alag-alag tune karo.","दोनों को अलग-अलग ट्यून करें।"],
+"Then force the limit and watch the takeover and the return.":["Phir limit tak le jao aur takeover aur wapsi dekho.","फिर सीमा तक ले जाएं और कंट्रोल लेना और लौटाना देखें।"],
+"No external reset.":["External reset na hona.","एक्सटर्नल रीसेट न होना।"],
+"The waiting PID winds up and takes over too late.":["Wait karne wala PID wind up ho jata hai aur der se control leta hai.","प्रतीक्षा वाला PID वाइंडअप हो जाता है और देर से कंट्रोल लेता है।"],
+"One PV, two elements with opposite effect:":["Ek PV, do element jinka asar ulta hai:","एक PV, दो एलिमेंट जिनका असर उल्टा है:"],
+"heating and cooling, make-up and dump.":["heating aur cooling, make-up aur dump.","हीटिंग और कूलिंग, मेक-अप और डंप।"],
+"One PID, output #–# %.":["Ek PID, output #–# %.","एक PID, आउटपुट #–# %."],
+"OP #–# % opens A from # to # %.":["OP #–# % par A # se # % khulta hai.","OP #–# % पर A # से # % खुलता है।"],
+"OP #–# % opens B from # to # %.":["OP #–# % par B # se # % khulta hai.","OP #–# % पर B # से # % खुलता है।"],
+"Leave a small gap at # %.":["# % par chhota gap chhodo.","# % पर छोटा गैप छोड़ें।"],
+"Two AO blocks.":["Do AO block.","दो AO ब्लॉक।"],
+"Check the fail position of each.":["Dono ki fail position check karo.","दोनों की फेल पोजीशन जांचें।"],
+"At # % both are closed.":["# % par dono band hain.","# % पर दोनों बंद हैं।"],
+"The output moves to one side or the other as the PV needs.":["PV ki zarurat ke hisab se output ek ya dusri taraf jata hai.","PV की जरूरत के अनुसार आउटपुट एक या दूसरी ओर जाता है।"],
+"If A and B have different strength, shift the split point so loop gain stays similar.":["A aur B ki taakat alag ho to split point khiskao, taaki loop gain barabar rahe.","A और B की ताकत अलग हो तो स्प्लिट पॉइंट खिसकाएं, ताकि लूप गेन बराबर रहे।"],
+"No gap, so both open together and waste energy.":["Gap na hona, jisse dono ek saath khulte hain aur energy barbaad hoti hai.","गैप न होना, जिससे दोनों एक साथ खुलते हैं और ऊर्जा बर्बाद होती है।"],
+"Two PVs and two outputs where each output moves both PVs.":["Do PV aur do output, jahan har output dono PV ko hilata hai.","दो PV और दो आउटपुट, जहां हर आउटपुट दोनों PV को बदलता है।"],
+"Two complete PID loops.":["Do pure PID loop.","दो पूरे PID लूप।"],
+"Find the cross gains by step tests:":["Step test se cross gain nikalo:","स्टेप टेस्ट से क्रॉस गेन निकालें:"],
+"k# and k#.":["k# aur k#.","k# और k#."],
+"Calculate the RGA λ.":["RGA λ nikalo.","RGA λ निकालें।"],
+"Pair the loops where λ is closest to #.":["Jahan λ, # ke sabse paas ho wahi jodi banao.","जहां λ, # के सबसे पास हो वही जोड़ी बनाएं।"],
+"Subtract k# × m# from output #, and k# × m# from output #.":["Output #3 se k#1 × m#2 ghatao, aur output #6 se k#4 × m#5.","आउटपुट #3 से k#1 × m#2 घटाएं, और आउटपुट #6 से k#4 × m#5."],
+"When loop # moves, the decoupler moves output # in advance to cancel the effect.":["Loop # hilne par decoupler pehle hi output # badal kar asar cancel karta hai.","लूप # बदलने पर डीकपलर पहले ही आउटपुट # बदलकर असर रद्द करता है।"],
+"Tune one loop with the other in Manual.":["Ek loop tune karo jab dusra Manual me ho.","एक लूप ट्यून करें जब दूसरा मैनुअल में हो।"],
+"Then switch the decoupler on.":["Phir decoupler on karo.","फिर डीकपलर चालू करें।"],
+"Decoupling with poor models, or when λ is negative.":["Kharab model ke saath, ya λ negative hone par decoupling karna.","खराब मॉडल के साथ, या λ ऋणात्मक होने पर डीकपलिंग करना।"],
+"Change the pairing first.":["Pehle jodi badlo.","पहले जोड़ी बदलें।"],
+"Steps for any new loop":["Kisi bhi naye loop ke steps","किसी भी नए लूप के चरण"],
+"From process to running in Auto":["Process se Auto me chalne tak","प्रोसेस से ऑटो में चलने तक"],
+"Write down the PV, its normal value, range and unit.":["PV, uski normal value, range aur unit likho.","PV, उसका सामान्य मान, रेंज और यूनिट लिखें।"],
+"Decide what moves it:":["Tay karo use kya badalta hai:","तय करें उसे क्या बदलता है:"],
+"valve, damper or VFD.":["valve, damper ya VFD.","वाल्व, डैम्पर या VFD."],
+"Ask:":["Pucho:","पूछें:"],
+"when the element opens, does PV rise or fall?":["element khulne par PV badhta hai ya ghatta hai?","एलिमेंट खुलने पर PV बढ़ता है या घटता है?"],
+"This fixes Reverse or Direct action.":["Isi se Reverse ya Direct action tay hota hai.","इसी से रिवर्स या डायरेक्ट एक्शन तय होता है।"],
+"List what disturbs it.":["Kya cheez use disturb karti hai, list banao.","क्या चीज उसे डिस्टर्ब करती है, सूची बनाएं।"],
+"If you can measure or control that, use feedforward or cascade.":["Agar use nap ya control kar sakte ho to feedforward ya cascade lagao.","यदि उसे माप या कंट्रोल कर सकते हैं तो फीडफॉरवर्ड या कैस्केड लगाएं।"],
+"Decide the fail position with the process team.":["Fail position process team ke saath tay karo.","फेल पोजीशन प्रोसेस टीम के साथ तय करें।"],
+"Draw the blocks:":["Blocks banao:","ब्लॉक बनाएं:"],
+"Add tracking wherever a block can be switched off.":["Jahan bhi block off ho sakta hai wahan tracking lagao.","जहां भी ब्लॉक बंद हो सकता है वहां ट्रैकिंग लगाएं।"],
+"Simulate the #–# mA signal and check range, alarms and trip before starting.":["Start se pehle #–# mA signal simulate karke range, alarm aur trip check karo.","शुरू करने से पहले #–# mA सिग्नल सिमुलेट करके रेंज, अलार्म और ट्रिप जांचें।"],
+"Start in Manual, stroke the element, then run a small step test.":["Manual me start karo, element ko stroke karo, phir chhota step test karo.","मैनुअल में शुरू करें, एलिमेंट को स्ट्रोक करें, फिर छोटा स्टेप टेस्ट करें।"],
+"Tune, switch to Auto at normal load and test a small setpoint change.":["Tune karo, normal load par Auto me dalo aur chhota setpoint change test karo.","ट्यून करें, सामान्य लोड पर ऑटो में डालें और छोटा सेटपॉइंट बदलाव जांचें।"],
+"Other logics you will meet":["Dusre logic jo aapko milenge","दूसरे लॉजिक जो आपको मिलेंगे"],
+"Explained here, not simulated":["Yahan sirf samjhaya hai, simulate nahi hota","यहां केवल समझाया है, सिमुलेट नहीं होता"],
+"Level PID plus steam feedforward, without feedwater flow.":["Level PID aur steam feedforward, feedwater flow ke bina.","लेवल PID और स्टीम फीडफॉरवर्ड, फीडवाटर फ्लो के बिना।"],
+"Try it with the Feedforward strategy.":["Ise Feedforward strategy se try karo.","इसे फीडफॉरवर्ड स्ट्रैटेजी से आजमाएं।"],
+"Below roughly # to # % load the plant runs on level only, then changes over with tracking so there is no bump.":["Lagbhag # se # % load ke niche plant sirf level par chalta hai, phir tracking ke saath bina jhatke badalta hai.","लगभग # से # % लोड के नीचे प्लांट केवल लेवल पर चलता है, फिर ट्रैकिंग के साथ बिना झटके बदलता है।"],
+"Air rises before fuel, and fuel falls before air, using a high and a low selector.":["High aur low selector se air fuel se pehle badhti hai, aur fuel air se pehle ghatta hai.","हाई और लो सिलेक्टर से हवा ईंधन से पहले बढ़ती है, और ईंधन हवा से पहले घटता है।"],
+"Protects a low limit, for example pump minimum flow.":["Low limit ko bachata hai, jaise pump ka minimum flow.","न्यूनतम सीमा को बचाता है, जैसे पंप का न्यूनतम फ्लो।"],
+"Three transmitters, the middle value is used.":["Teen transmitter, beech wali value li jati hai.","तीन ट्रांसमीटर, बीच वाला मान लिया जाता है।"],
+"One failed signal does not disturb the loop.":["Ek signal kharab hone se loop disturb nahi hota.","एक सिग्नल खराब होने से लूप डिस्टर्ब नहीं होता।"],
+"Different Kc and Ti by load, for nonlinear loops such as pH.":["Load ke hisab se alag Kc aur Ti, pH jaise nonlinear loop ke liye.","लोड के अनुसार अलग Kc और Ti, pH जैसे नॉनलीनियर लूप के लिए।"],
+"A model removes the effect of long dead time from the loop.":["Model loop se lambe dead time ka asar hatata hai.","मॉडल लूप से लंबे डेड टाइम का असर हटाता है।"],
+"No action near SP.":["SP ke paas koi action nahi.","SP के पास कोई क्रिया नहीं।"],
+"Good for surge tanks and to save valves.":["Surge tank ke liye aur valve bachane ke liye achha.","सर्ज टैंक के लिए और वाल्व बचाने के लिए अच्छा।"],
+"Which parameter controls what":["Kaunsa parameter kisse control hota hai","कौन-सा पैरामीटर किससे कंट्रोल होता है"],
+"Typical pairings in power and cement plants":["Power aur cement plant ki aam jodiyan","पावर और सीमेंट प्लांट की आम जोड़ियां"],
+"Hold this PV":["Ye PV sambhalna hai","यह PV संभालना है"],
+"By moving":["Isse chala kar","इसे चलाकर"],
+"Laws and theorems used":["Use kiye gaye law aur theorem","उपयोग किए गए नियम और प्रमेय"],
+"P acts on the present error, I on the past, D on the trend.":["P abhi ke error par, I purane error par, D trend par kaam karta hai.","P वर्तमान एरर पर, I पुराने एरर पर, D रुझान पर काम करता है।"],
+"Gain and phase margin tell how far the loop is from that limit.":["Gain aur phase margin batate hain loop us limit se kitna door hai.","गेन और फेज मार्जिन बताते हैं लूप उस सीमा से कितना दूर है।"],
+"In practice the scan time is kept at one fifth to one tenth of the process lag or less.":["Practice me scan time process lag ka paanchwa se daswa hissa ya usse kam rakhte hain.","व्यवहार में स्कैन समय प्रोसेस लैग का पांचवां से दसवां हिस्सा या उससे कम रखते हैं।"],
+"Shows which output should control which PV when loops interact.":["Batata hai ki loops ke aapas me asar hone par kaunsa output kis PV ko control kare.","बताता है कि लूप के आपसी असर में कौन-सा आउटपुट किस PV को कंट्रोल करे।"],
+"Standards followed":["Follow kiye gaye standard","पालन किए गए मानक"],
+"Tag letters and symbols.":["Tag ke akshar aur symbol.","टैग के अक्षर और प्रतीक।"],
+"LT is a level transmitter, LIC an indicating controller, LV a valve.":["LT level transmitter hai, LIC indicating controller, LV valve.","LT लेवल ट्रांसमीटर है, LIC इंडिकेटिंग कंट्रोलर, LV वाल्व।"],
+"The circle inside a square means a shared display function in the DCS.":["Square ke andar circle matlab DCS ka shared display function.","वर्ग के अंदर वृत्त यानी DCS का शेयर्ड डिस्प्ले फंक्शन।"],
+"Grey graphics, with strong colour kept for abnormal conditions.":["Grey graphics, tez rang sirf abnormal halat ke liye.","ग्रे ग्राफिक्स, तेज रंग केवल असामान्य स्थिति के लिए।"],
+"Alarm states:":["Alarm ki states:","अलार्म की स्थितियां:"],
+"unacknowledged, acknowledged, returned to normal.":["unacknowledged, acknowledged, normal me wapas.","अनएक्नॉलेज, एक्नॉलेज, सामान्य में वापस।"],
+"Each alarm has a priority and a deadband of # % of span.":["Har alarm ki priority hoti hai aur span ka # % deadband.","हर अलार्म की प्राथमिकता होती है और स्पैन का # % डेडबैंड।"],
+"Function block diagram.":["Function block diagram.","फंक्शन ब्लॉक डायग्राम।"],
+"The standard draws signals left to right; this page runs them top to bottom so they fit a phone.":["Standard me signal left se right jate hain; yahan upar se niche hain taaki phone me fit ho.","मानक में सिग्नल बाएं से दाएं जाते हैं; यहां ऊपर से नीचे हैं ताकि फोन में फिट हों।"],
+"# to # mA signal, valid from # to # mA.":["# se # mA signal, # se # mA tak valid.","# से # mA सिग्नल, # से # mA तक मान्य।"],
+"Below # mA or above # mA is a sensor fault.":["# mA se kam ya # mA se zyada sensor fault hai.","# mA से कम या # mA से अधिक सेंसर फॉल्ट है।"],
+"Control valve inherent characteristics:":["Control valve ki inherent characteristic:","कंट्रोल वाल्व की मूल कैरेक्टरिस्टिक:"],
+"linear, equal percentage (R = #).":["linear, equal percentage (R = #).","लीनियर, इक्वल परसेंटेज (R = #)।"],
+"Quick opening is approximated as a square root.":["Quick opening ko square root se approximate kiya hai.","क्विक ओपनिंग को वर्गमूल से लगभग माना है।"],
+"The interlock here is a simulated DCS trip for learning.":["Yahan ka interlock seekhne ke liye simulated DCS trip hai.","यहां का इंटरलॉक सीखने के लिए सिमुलेटेड DCS ट्रिप है।"],
+"In a real plant, safety trips belong in a separate safety instrumented system.":["Asli plant me safety trip alag safety instrumented system me hona chahiye.","असली प्लांट में सुरक्षा ट्रिप अलग सेफ्टी इंस्ट्रूमेंटेड सिस्टम में होना चाहिए।"],
+"Try these six exercises":["Ye chhah exercise karo","ये छह अभ्यास करें"],
+"Bumpless transfer":["Bumpless transfer","बिना झटके ट्रांसफर"],
+"Put the loop in Manual, move the output, then return to Auto.":["Loop Manual me dalo, output badlo, phir Auto me wapas jao.","लूप मैनुअल में डालें, आउटपुट बदलें, फिर ऑटो में लौटें।"],
+"The output does not jump, because the integral is back-calculated.":["Output jump nahi karta, kyunki integral back-calculate hota hai.","आउटपुट उछलता नहीं, क्योंकि इंटीग्रल की उल्टी गणना होती है।"],
+"Wrong controller action":["Galat controller action","गलत कंट्रोलर एक्शन"],
+"In Setup change Reverse to Direct.":["Setup me Reverse ko Direct karo.","सेटअप में रिवर्स को डायरेक्ट करें।"],
+"The error grows until the output saturates.":["Error tab tak badhta hai jab tak output limit par na pahunche.","एरर तब तक बढ़ता है जब तक आउटपुट सीमा पर न पहुंचे।"],
+"This is the most common commissioning mistake.":["Ye commissioning ki bahut common galti hai.","यह कमीशनिंग की बहुत आम गलती है।"],
+"This is a common commissioning mistake.":["Ye commissioning ki common galti hai.","यह कमीशनिंग की आम गलती है।"],
+"Cascade benefit":["Cascade ka fayda","कैस्केड का फायदा"],
+"Drop the supply pressure to # % in a cascade loop, then repeat it in a single loop.":["Cascade loop me supply # % tak ghatao, phir single loop me wahi karo.","कैस्केड लूप में सप्लाई # % तक घटाएं, फिर सिंगल लूप में वही करें।"],
+"The secondary corrects it before the primary PV moves much.":["Primary PV zyada hilne se pehle secondary use sudhar deta hai.","प्राइमरी PV अधिक बदलने से पहले सेकेंडरी उसे सुधार देता है।"],
+"Sticky valve":["Atakne wala valve","अटकने वाला वाल्व"],
+"Select Sticky valve.":["Fault me \"Valve atakta hai\" chuno.","फॉल्ट में \"वाल्व अटकता है\" चुनें।"],
+"A slow cycle appears that tuning cannot remove.":["Ek slow cycle dikhega jise tuning nahi hata sakti.","एक धीमा चक्र दिखेगा जिसे ट्यूनिंग नहीं हटा सकती।"],
+"The valve needs maintenance.":["Valve ko maintenance chahiye.","वाल्व को रखरखाव चाहिए।"],
+"Transmitter failure":["Transmitter failure","ट्रांसमीटर की खराबी"],
+"Select Open circuit, # mA.":["Fault me \"Wire khula, # mA\" chuno.","फॉल्ट में \"तार खुला, # mA\" चुनें।"],
+"The PV goes bad, the last value is held and the loop falls to Manual.":["PV bad hota hai, aakhri value hold hoti hai aur loop Manual me aata hai.","PV खराब होता है, आखिरी मान रुकता है और लूप मैनुअल में आता है।"],
+"Proportional only":["Sirf Proportional","केवल प्रोपोर्शनल"],
+"Set Ti to # and change the load.":["Ti ko # karo aur load badlo.","Ti को # करें और लोड बदलें।"],
+"A steady offset remains, and that is why integral action exists.":["Ek sthir offset reh jata hai, isiliye integral zaruri hai.","एक स्थिर ऑफसेट रह जाता है, इसीलिए इंटीग्रल जरूरी है।"],
+"What is simplified":["Kya simplify kiya hai","क्या सरल किया गया है"],
+"Each process is a normalised model built from the laws listed here, scaled to the range you enter.":["Har process in laws se bana normalised model hai, jo aapki range par scale hota hai.","हर प्रोसेस इन नियमों से बना नॉर्मलाइज्ड मॉडल है, जो आपकी रेंज पर स्केल होता है।"],
+"Use it to learn structure, action, tuning and fault response.":["Isse structure, action, tuning aur fault response seekho.","इससे संरचना, एक्शन, ट्यूनिंग और फॉल्ट प्रतिक्रिया सीखें।"],
+"Do not copy these tuning numbers into a running plant:":["Ye tuning numbers chalte plant me mat dalna:","ये ट्यूनिंग संख्याएं चलते प्लांट में न डालें:"],
+"run a step test on the real loop, with permission from operations.":["asli loop par operations ki permission se step test karo.","असली लूप पर ऑपरेशन की अनुमति से स्टेप टेस्ट करें।"],
+"For training purposes only.":["Sirf training ke liye.","केवल प्रशिक्षण के लिए।"],
+"It is not affiliated with any DCS supplier.":["Iska kisi DCS supplier se sambandh nahi hai.","इसका किसी DCS सप्लायर से संबंध नहीं है।"],
+"Different Kc and Ti by load, for nonlinear loops such as #.":["Load ke hisab se alag Kc aur Ti, # jaise nonlinear loop ke liye.","लोड के अनुसार अलग Kc और Ti, # जैसे नॉनलीनियर लूप के लिए।"],
+"If # and B have different strength, shift the split point so loop gain stays similar.":["# aur B ki taakat alag ho to split point khiskao, taaki loop gain barabar rahe.","# और B की ताकत अलग हो तो स्प्लिट पॉइंट खिसकाएं, ताकि लूप गेन बराबर रहे।"],
+"OP #–# % opens # from # to # %.":["OP #–# % par # # se # % khulta hai.","OP #–# % पर # # से # % खुलता है।"],
+"If you want the lowest # always":["Agar hamesha sabse kam # chahiye","यदि हमेशा न्यूनतम # चाहिए"],
+"# High high":["# High high","# अति उच्च"],
+"# High":["# High","# उच्च"],
+"# Low":["# Low","# निम्न"],
+"# Low low":["# Low low","# अति निम्न"],
+"# Bad PV, NE # signal fault":["# PV kharab, NE # signal fault","# PV खराब, NE # सिग्नल फॉल्ट"],
+"# Interlock trip":["# Interlock trip","# इंटरलॉक ट्रिप"],
+"# Actuator to fail position":["# Actuator fail position par","# एक्चुएटर फेल पोजीशन पर"],
+"# Override active":["# Override active","# ओवरराइड सक्रिय"],
+"Direct action, damper":["Direct action, damper","डायरेक्ट एक्शन, डैम्पर"],
+"Reverse action, damper":["Reverse action, damper","रिवर्स एक्शन, डैम्पर"],
+"Direct action, vfd drive":["Direct action, VFD drive","डायरेक्ट एक्शन, VFD ड्राइव"],
+"Reverse action, vfd drive":["Reverse action, VFD drive","रिवर्स एक्शन, VFD ड्राइव"],
+"Trip on HH on, on LL off.":["HH par trip on, LL par off.","HH पर ट्रिप चालू, LL पर बंद।"],
+"Trip on HH off, on LL off.":["HH par trip off, LL par off.","HH पर ट्रिप बंद, LL पर बंद।"],
+"Trip on HH off, on LL on.":["HH par trip off, LL par on.","HH पर ट्रिप बंद, LL पर चालू।"],
+"Trip on HH on, on LL on.":["HH par trip on, LL par on.","HH पर ट्रिप चालू, LL पर चालू।"],
+"PID loop module":["PID loop module","PID लूप मॉड्यूल"],
+"PID Loop Trainer":["PID Loop Trainer","PID लूप ट्रेनर"],
+"Proportional band":["Proportional band","प्रोपोर्शनल बैंड"],
+"Repeats per minute":["Repeats per minute","रिपीट प्रति मिनट"]};
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';'),KEY='pid-loop-module-v1';
 const WHY={single:'One PV, one setpoint, one final element.',cascade:'The primary PV sets the target of a faster secondary PV.',five:'Three element, with level corrected for drum pressure and steam flow corrected for pressure and temperature.',combo:'Level sets the flow target. Flow drives the valve. Pressure takes over at its limit.',vpc:'The valve holds the PV. A slow controller brings the VFD down until the valve is almost open.',three:'Cascade plus a third measurement that sees the load change first. Used for boiler drum level.',ratio:'Keeps PV 1 in proportion to an uncontrolled (wild) PV 2.',ff:'PV 2 measures the disturbance and corrects before PV 1 moves.',override:'PV 1 controls normally. PV 2 takes over at its limit.',split:'One controller drives two elements, one raising and one lowering PV 1.',dec:'Two PVs, two setpoints, two outputs that disturb each other.'};
+/* Language: English text is the key. Numbers and tags become #, so one entry covers every value. */
+let LG='en';try{LG=localStorage.getItem('pid-loop-lang')||'en'}catch(e){}const MISS=new Map,NUM=/[A-Z]{1,4}-\d+[AB]?|[-−+]?\d+(?:\.\d+)?|(?<=[\s,/]|\d )(?:k?Nm³\/(?:h|min)|m³\/h|L\/min|L\/s|t\/h|kg\/h|kg\/min|kg\/s|kg\/cm²|kg\/m³|g\/cm³|mg\/Nm³|mmWC|mbar|kPa|MPa|psi|bar|Pa|mm|m|ft|°C|°F|rpm|rps|% vol|%RH|pH|kW|MW|A|K)(?=$|[\s,./]|\/min)/g,CA=new Map;
+const one=s=>{const v=[],k=s.replace(NUM,m=>{v.push(m);return'#'}),d=TR[k];if(!d){if(/[A-Za-z]{3}/.test(k))MISS.set(k,s);return null}let i=0;return(LG==='hi'?d[1]:d[0]).replace(/#(\d?)/g,(m,n)=>n?v[n-1]:v[i++])};
+function tl(s){if(LG==='en'||!/[A-Za-z]{2}/.test(s))return s;const c=CA.get(s);if(c!==undefined)return c;const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),b=m[2];let o=TR[b.replace(NUM,'#')]?one(b):null;if(o===null)o=b.split(/(?<=[.!?:])\s+/).map(x=>{const q=one(x);return q===null?x:q}).join(' ');if(CA.size>4000)CA.clear();CA.set(s,o=m[1]+o+m[3]);return o}
+const skip='#fbd,#scada,script,style,code,#lang';
+function trDom(r){if(r.nodeType===3){const p=r.parentElement;if(!p||p.closest(skip))return;const v=r.nodeValue;if(r.__t!==v||r.__en===undefined){r.__en=v}const o=tl(r.__en);if(o!==v)r.nodeValue=o;r.__t=o;return}if(r.nodeType!==1||r.matches(skip))return;for(const c of[...r.childNodes])trDom(c)}
 let C,S,run=true,tab='operate',fpN=1,selB='PID1',ident=null,uiMsg='';
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&STR[j.strat]&&T[j.p1.type]&&T[j.p2.type]){const d=defCfg(j.strat,okP1(j.strat).includes(j.p1.type)?j.p1.type:okP1(j.strat)[0],okP2(j.strat).includes(j.p2.type)?j.p2.type:okP2(j.strat)[0],j.p3&&T[j.p3.type]?j.p3.type:'steam');return{...d,...j,p1:{...d.p1,...j.p1},p2:{...d.p2,...j.p2},p3:{...d.p3,...j.p3},al:{...d.al,...j.al},trip:{...d.trip,...j.trip}}}}catch(e){}return null}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 function start(c,tune=true){C=c;if(tune)retune(C);S=new Sim(C);fpN=1;selB='PID1';ident=null;closeSheet();drawAll();save()}
-function say(t){uiMsg=t;const m=$('msg');if(m)m.textContent=t}
+function say(t){uiMsg=t;const m=$('msg');if(m)m.textContent=tl(t)}
 const el2=()=>loopsOf(C.strat).length>1, el3=()=>C.strat==='combo', u=p=>p.unit, elN=()=>({valve:'Control valve',damper:'Damper',vfd:'VFD drive'})[C.el], elT=n=>{if(n===2&&C.strat==='vpc')return'SC-'+C.p2.no;const p=n===2&&C.strat==='dec'?C.p2:isCas(C.strat)?C.p2:C.p1;return(C.el==='vfd'?'SC':T[p.type].L+'V')+'-'+p.no+(n===2&&C.strat==='split'?'B':C.strat==='split'?'A':'')};
 const f1=v=>(Math.abs(v)<.05?0:v).toFixed(1);
 
@@ -346,7 +1183,7 @@ function scada(){
  txt=(x,y,s,o='')=>g+=`<text x="${X(x)}" y="${y}" text-anchor="middle" font-size="16" ${o}>${s}</text>`,
  arr=(x,y)=>g+=`<path d="M${X(x)-7},${y-8}l14,8l-14,8z" fill="var(--ink)"/>`,
  bub=(x,y,a,b,dcs,o)=>g+=`<g class="hit" tabindex="0" role="button" aria-label="${a}-${b}" data-o="${o?o:dcs?(b===n1?'C1':'C2'):b===n1?'AI1':b===n2?'AI2':'AI3'}"><rect x="${X(x)-32}" y="${y-32}" width="64" height="64" fill="transparent"/>`+(dcs?`<rect x="${X(x)-25}" y="${y-25}" width="50" height="50" fill="var(--eq)" stroke="var(--ink)" stroke-width="1.6"/>`:'')+`<circle cx="${X(x)}" cy="${y}" r="25" fill="var(--eq)" stroke="var(--ink)" stroke-width="1.6"/>`+(dcs?`<path d="M${X(x)-25},${y}h50" stroke="var(--ink)"/>`:'')+`<text x="${X(x)}" y="${y-4}" text-anchor="middle" font-size="16" font-weight="600">${a}</text><text x="${X(x)}" y="${y+16}" text-anchor="middle" font-size="15">${b}</text></g>`,
- box=(x,y,id,rows)=>{const w=122,l=mir?520-x-w:x;g+=`<g class="hit" data-o="${rows.length>1?'C'+id[1]:'AI'+id[1]}"><rect id="${id}" x="${l}" y="${y}" width="${w}" height="${rows.length*20+6}" fill="var(--in)" stroke="var(--ln)" stroke-width="1.5"/>`;rows.forEach((r,i)=>g+=`<text x="${l+6}" y="${y+19+i*20}" font-size="15">${r}</text><text class="mv" id="${id}${r}" x="${l+w-6}" y="${y+19+i*20}" font-size="17" text-anchor="end"></text>`);g+='</g>'},
+ box=(x,y,id,rows)=>{const w=122,l=mir?520-x-w:x;g+=`<g class="hit" data-o="${rows.length>1?'C'+id[1]:'AI'+id[1]}"><rect id="${id}" x="${l}" y="${y}" width="${w}" height="${rows.length*20+6}" fill="var(--in)" stroke="var(--ln)" stroke-width="1.5"/>`;rows.forEach((r,i)=>g+=(r==='PV'?`<g data-o="AI${id[1]}"><rect x="${l}" y="${y}" width="${w}" height="24" fill="transparent"/><path d="M${l+30},${y+22}h${w-36}" stroke="var(--pv)" stroke-width="1" stroke-dasharray="2 2"/>`:'')+`<text ${r==='PV'?`id="${id}L"`:''} x="${l+6}" y="${y+19+i*20}" font-size="15">${r}</text><text class="mv" id="${id}${r}" x="${l+w-6}" y="${y+19+i*20}" font-size="17" text-anchor="end"></text>`+(r==='PV'?'</g>':''));g+='</g>'},
  fin=(x,y,id,tg,el=C.el)=>{const x0=X(x);g+=`<g class="hit" tabindex="0" role="button" aria-label="${tg}" data-o="AO${id[1]}"><rect x="${x0-40}" y="${y-52}" width="80" height="114" fill="transparent"/>`;if(el==='vfd')g+=`<circle cx="${x0}" cy="${y}" r="21" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/><text x="${x0}" y="${y+7}" text-anchor="middle" font-size="19" font-weight="700">M</text><rect x="${x0-24}" y="${y-58}" width="48" height="26" fill="var(--eq)" stroke="var(--ink)"/><text x="${x0}" y="${y-39}" text-anchor="middle" font-size="15" font-weight="600">VFD</text><path d="M${x0},${y-32}v11" stroke="var(--ink)" stroke-width="2"/>`;
   else g+=(el==='damper'?`<rect x="${x0-20}" y="${y-17}" width="40" height="34" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/><path id="${id}d" d="M-17,0h34" transform="translate(${x0},${y})" stroke="var(--ink)" stroke-width="4"/>`:`<path d="M${x0-21},${y-14}L${x0+21},${y+14}V${y-14}L${x0-21},${y+14}z" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/>`)+`<path d="M${x0},${y}v-32" stroke="var(--ink)" stroke-width="2"/><path d="M${x0-19},${y-32}a19,19 0 0 1 38,0z" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/>`;
   g+=`<text x="${x0}" y="${y+40}" text-anchor="middle" font-size="15">${tg}</text><text id="${id}" class="mv" x="${x0}" y="${y+60}" text-anchor="middle" font-size="17"></text></g>`};
@@ -380,12 +1217,12 @@ function scada(){
 let ang=0;
 function liveScada(dt){const q=(i,s)=>{const e=$(i);if(e&&e.textContent!==s)e.textContent=s},c=C,b2=c.strat;
  q('b1PV',S.q1?fmt(c.p1,S.pv1):'BAD');q('b1SP',fmt(c.p1,S.w1));q('b1OP',f1(isCas(b2)?S.o1:S.op1)+'%');q('b2PV',fmt(c.p2,S.pv2));q('b3PV',fmt(c.p3,S.pv3));q('b3SP',fmt(c.p3,S.w3));q('b3OP',f1(S.d.out)+'%');q('b4P',S.pl.dp+' bar');q('b5T',S.pl.dt+' °C');q('b2SP',fmt(c.p2,S.w2));q('b2OP',f1(b2==='dec'||b2==='vpc'?S.op2:b2==='combo'?S.b.out:b2==='override'?S.b.out:S.op1)+'%');
- const v=(i,x)=>q(i,c.el==='vfd'||i==='v2'&&b2==='vpc'?(x/2).toFixed(1)+' Hz':f1(x)+'%');v('v1',S.pl.v1);v('v2',S.pl.v2);q('ldv',Math.round(S.pl.ld)+'%');
+ for(const n of[1,2,3]){const e=$('b'+n+'L');if(e){q('b'+n+'L',S.fs[n]?'SIM':'PV');e.style.fill=S.fs[n]?'var(--op)':'';e.style.fontWeight=S.fs[n]?'700':''}}const v=(i,x)=>q(i,c.el==='vfd'||i==='v2'&&b2==='vpc'?(x/2).toFixed(1)+' Hz':f1(x)+'%');v('v1',S.pl.v1);v('v2',S.pl.v2);q('ldv',Math.round(S.pl.ld)+'%');
  const x=S.pl.x1,e=$('lv');if(e){const h=clamp(x,0,100)*1.66;e.setAttribute('height',h);e.setAttribute('y',419-h)}const n=$('ndl');if(n)n.setAttribute('transform',`translate(270,335) rotate(${-130+2.6*clamp(x,0,100)})`);
  ang=(ang+dt*(40+S.pl.v1*6))%360;const r=$('rot');if(r)r.setAttribute('transform',`translate(270,${T[c.p1.type].pic==='fan'?340:346}) rotate(${ang})`);const mx=$('mixr');if(mx)mx.setAttribute('transform',`translate(270,346) scale(${Math.cos(ang/28)},1)`);const fl=$('fl');if(fl)fl.setAttribute('stroke-dashoffset',-ang);const ld=$('ld');if(ld)ld.setAttribute('transform',`translate(0,${316*(1-x/100)}) scale(1,${Math.max(.02,x/100)})`);
  for(const[i,k]of[['v1d',S.pl.v1],['v2d',S.pl.v2]]){const d=$(i);if(d)d.setAttribute('transform',d.getAttribute('transform').replace(/ rotate.*/,'')+` rotate(${90-k*.9})`)}
  const al=S.alarms.find(a=>a.on&&a.pri<3),b=$('b1');if(b){b.setAttribute('stroke',al?(al.pri===1?'var(--al)':'var(--wa)'):'var(--ln)');b.setAttribute('stroke-width',al?4:1.5)}
- $('clock').textContent='Simulated time '+new Date(Math.max(0,S.t)*1000).toISOString().slice(11,19)}
+ wt($('clock'),'Simulated time '+new Date(Math.max(0,S.t)*1000).toISOString().slice(11,19))}
 
 /* ---------- faceplate ---------- */
 const loopP=n=>n===1?C.p1:n===2?C.p2:C.p3, opOf=n=>n===3?S.d.out:n===1?(isCas(C.strat)?S.o1:S.op1):['dec','vpc'].includes(C.strat)?S.op2:C.strat==='override'||C.strat==='combo'?S.b.out:S.op1;
@@ -393,7 +1230,17 @@ function modes(n){const s=C.strat;if(n===1)return s==='ratio'?['MAN','AUTO','CAS
 const canOP=n=>n===3?false:n===1?S.m1==='MAN'&&!(isCas(C.strat)&&S.m2!=='CAS'):S.m2==='MAN'&&C.strat!=='override';
 const canSP=n=>n===3?true:n===1?S.m1==='AUTO'||(S.m1==='MAN'&&!C.spTrack):C.strat==='override'||S.m2==='AUTO';
 let sheet=null;
-function openSheet(k){sheet=k;uiMsg='';$('sheet').hidden=false;document.body.classList.add('sh');if(k[0]==='C'){fpN=+k[1];face()}else{$('fp').innerHTML='<div class="row bar"><b class="mut">Details</b><button data-x>Close</button></div><div id="sd"></div>';fillInfo($('sd'),k)}markHit()}
+function openSheet(k){sheet=k;uiMsg='';$('sheet').hidden=false;document.body.classList.add('sh');if(k[0]==='C'){fpN=+k[1];face()}else{$('fp').innerHTML='<div class="row bar"><b class="mut">Details</b><button data-x>Close</button></div><div id="simp"></div><div id="sd"></div>';simPanel();fillInfo($('sd'),k)}markHit()}
+const simN=()=>sheet&&/^AI[123]$/.test(sheet)&&!(C.strat==='vpc'&&sheet==='AI2')?+sheet[2]:0;let simD={};
+function simPanel(){const n=simN(),b=$('simp');if(!n){b.innerHTML='';return}const p=loopP(n),f=S.fs[n],k=C.strat+p.type+p.lo+p.hi+n,d=simD[k]||(simD[k]={m:'real',v:+fmt(p,S['pv'+n]),lo:+fmt(p,40),hi:+fmt(p,60),T:120,s:'sine'});d.m=f?f.m:d.m;const I=(i,l,v)=>`<label>${l}<input id="${i}" type="number" step="any" inputmode="decimal" value="${v}"></label>`;
+ b.innerHTML=`<h2 style="margin-bottom:8px">${tag(p,'T')} <span id="spv" style="color:var(--pv)"></span></h2><div class="seg">${[['real','Real PV'],['fix','Fixed'],['vary','Vary']].map(([m,l])=>`<button data-sm="${m}" aria-pressed="${m===d.m}">${l}</button>`).join('')}</div>
+ ${d.m==='fix'?`<div class="f">${I('sv','Fixed value, '+esc(p.unit),d.v)}<label>&nbsp;<button class="go" data-sgo>Enter</button></label></div>`:d.m==='vary'?`<div class="f">${I('slo','From, '+esc(p.unit),d.lo)}${I('shi','To, '+esc(p.unit),d.hi)}${I('sT','Time for one cycle, s',d.T)}<label>Pattern<select id="ss">${[['sine','Smooth wave'],['ramp','Straight ramp'],['step','Step jump'],['rand','Random']].map(([v,l])=>`<option value="${v}" ${v===d.s?'selected':''}>${l}</option>`).join('')}</select></label></div><button class="go" data-sgo style="width:100%;margin-top:10px">Enter</button>`:''}
+ <p class="mut" style="margin:8px 0">${d.m==='real'?'PV comes from the process. Choose Fixed or Vary to feed your own PV and watch what the PID does.':d.m==='fix'?'PV stays at your value and no longer answers to the valve. If it is not equal to SP, the integral keeps moving the output up to its limit. This is normal.':'PV moves between your two values. Watch the output: the output moves to correct the PV, and Kc, Ti and Td decide how much and how fast.'}</p><b id="smg" role="status" style="color:var(--op)"></b><p id="sop" style="margin:4px 0 12px;font-weight:600"></p>`;liveSim()}
+function liveSim(){const n=simN();if(!n||!$('spv'))return;const p=loopP(n),k=n===1?1:n,c=n===3&&!el3()?0:n===2&&!el2()?0:k;wt($('spv'),fmt(p,S['pv'+n])+' '+p.unit);wt($('sop'),c?`SP ${fmt(p,S['w'+c])}   OP ${f1(opOf(c))} %   ${S['fs'][n]?'SIM':''}`:'')}
+$('fp').addEventListener('click',e=>{const n=simN(),b=e.target.closest('[data-sm],[data-sgo]');if(!n||!b)return;const p=loopP(n),d=simD[C.strat+p.type+p.lo+p.hi+n];if(b.dataset.sm){d.m=b.dataset.sm;if(d.m==='real')S.setSim(n,null);else{if(d.m==='fix'&&!S.fs[n])d.v=+fmt(p,S['pv'+n]);sendSim(n,p,d)}simPanel()}
+ else{const g=i=>parseFloat($(i).value),x=d.m==='fix'?{v:g('sv')}:{lo:g('slo'),hi:g('shi'),T:g('sT'),s:$('ss').value},ok=v=>isFinite(v)&&pct(p,v)>=-1e-6&&pct(p,v)<=100+1e-6,er=d.m==='fix'?(ok(x.v)?'':1):ok(x.lo)&&ok(x.hi)?(x.lo<x.hi?(x.T>=2&&x.T<=3600?'':'Cycle time must be 2 to 3600 s'):'From must be below To'):1;if(er){wt($('smg'),tl(er===1?`Allowed values: ${fmt(p,0)} to ${fmt(p,100)} ${p.unit}`:er));return}Object.assign(d,x);sendSim(n,p,d);simPanel();wt($('smg'),tl('Applied'))}pills()});
+$('fp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('#simp'))$('fp').querySelector('[data-sgo]')?.click()});
+const sendSim=(n,p,d)=>S.setSim(n,d.m==='fix'?{m:'fix',v:pct(p,d.v)}:{m:'vary',lo:pct(p,d.lo),hi:pct(p,d.hi),T:d.T,s:d.s});
 function closeSheet(){sheet=null;$('sheet').hidden=true;document.body.classList.remove('sh');markHit()}
 const markHit=()=>document.querySelectorAll('#scada .hit').forEach(g=>g.classList.toggle('on',!!sheet&&g.dataset.o===sheet));
 function face(){const n=fpN,p=loopP(n),role=n===3?'Limit: ':C.strat==='vpc'&&n===2?'Drives the VFD: ':isCas(C.strat)?(n===1?'Primary: ':'Secondary: '):C.strat==='override'?(n===1?'Normal: ':'Limit: '):'';
@@ -406,14 +1253,14 @@ function face(){const n=fpN,p=loopP(n),role=n===3?'Limit: ':C.strat==='vpc'&&n==
 function liveFace(first){const n=fpN,p=loopP(n),pv=n===1?S.pv1:n===2?S.pv2:S.pv3,sp=n===1?S.w1:n===2?S.w2:S.w3,op=opOf(n);
  for(const[k,x,s]of[['PV',pv,n===1&&!S.q1?'BAD':fmt(p,pv)],['SP',sp,fmt(p,sp)],['OP',op,f1(op)]]){const e=$('t'+k);if(e.textContent!==s)e.textContent=s;$('x'+k).firstChild.style.width=clamp(x,0,100)+'%'}
  const m=n===1?S.m1:S.m2;document.querySelectorAll('#mds [data-m]').forEach(b=>{b.setAttribute('aria-pressed',!S.ilk&&b.dataset.m===m);b.disabled=!!S.ilk});
- $('mst').textContent=S.ilk?'TRIP '+S.ilk:C.strat==='override'||el3()&&n>1?(S.sel===n?'In control':'Waiting'):isCas(C.strat)&&n===1&&S.m2!=='CAS'?'Tracking':'';$('rst').hidden=!S.ilk;
+ wt($('mst'),S.ilk?'TRIP '+S.ilk:C.strat==='override'||el3()&&n>1?(S.sel===n?'In control':'Waiting'):isCas(C.strat)&&n===1&&S.m2!=='CAS'?'Tracking':'');$('rst').hidden=!S.ilk;
  const a=document.activeElement;if(first||a!==$('spi')&&!$('spi').dataset.d)$('spi').value=fmt(p,S['sp'+n]);if(first||a!==$('opi')&&!$('opi').dataset.d)$('opi').value=f1(op);
  const cs=canSP(n)&&!S.ilk,co=canOP(n)&&!S.ilk;$('esp').hidden=!cs;$('eop').hidden=!co;
- const w=S.ilk?'The output is held at its fail position until you reset.':isCas(C.strat)&&n===1&&S.m2!=='CAS'?`${tag(C.p2,'IC')} is not in Cascade, so this controller only tracks it.`:isCas(C.strat)&&n===2&&S.m2==='CAS'?`Setpoint comes from ${tag(C.p1,'IC')}. Select Auto to set it yourself.`:C.strat==='ratio'&&S.m1==='CAS'?`Setpoint = ${C.ratio} × ${tag(C.p2,'T')}${C.bias?' + '+C.bias:''}. Select Auto to set it yourself.`:n===3?'Takes the valve when PV reaches this limit.':C.strat==='vpc'&&n===2&&m==='AUTO'?'PV here is the valve opening. Speed falls while the valve is below this setpoint.':m==='MAN'&&C.strat!=='override'?'Manual: you move the output'+(C.spTrack?', setpoint follows PV.':'.'):'';if($('why').textContent!==w)$('why').textContent=w}
+ const w=S.ilk?'The output is held at its fail position until you reset.':isCas(C.strat)&&n===1&&S.m2!=='CAS'?`${tag(C.p2,'IC')} is not in Cascade, so this controller only tracks it.`:isCas(C.strat)&&n===2&&S.m2==='CAS'?`Setpoint comes from ${tag(C.p1,'IC')}. Select Auto to set it yourself.`:C.strat==='ratio'&&S.m1==='CAS'?`Setpoint = ${C.ratio} × ${tag(C.p2,'T')}${C.bias?' + '+C.bias:''}. Select Auto to set it yourself.`:n===3?'Takes the valve when PV reaches this limit.':C.strat==='vpc'&&n===2&&m==='AUTO'?'PV here is the valve opening. Speed falls while the valve is below this setpoint.':m==='MAN'&&C.strat!=='override'?'Manual: you move the output'+(C.spTrack?', setpoint follows PV.':'.'):'';wt($('why'),w)}
 $('fp').addEventListener('input',e=>e.target.dataset.d=1);$('fp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='spi')nud('sp');if(e.key==='Enter'&&e.target.id==='opi')nud('op')});addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet()});
 $('fp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)closeSheet();else if(b.dataset.m){const ok=S.setMode(fpN,b.dataset.m);say(ok?'':'PV is bad, so Auto is not allowed');liveFace(true)}else if(b.dataset.n)nud(b.dataset.n);else if(b.id==='rst'){say(S.resetIlk()||'Interlock reset. The loop is in Manual.');liveFace(true)}});
 const hitGo=e=>{const g=e.target.closest('[data-o]');if(g)openSheet(g.dataset.o)};$('scada').addEventListener('click',hitGo);$('scada').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hitGo(e)}});$('pills').addEventListener('click',e=>{if(e.target.closest('[data-dist]')){closeSheet();$('dsd').open=true;$('dsd').scrollIntoView({block:'center'})}else hitGo(e)});
-function pills(){const L=[['C1',tag(C.p1,'IC')]];if(el2())L.push(['C2',tag(C.p2,'IC')]);if(el3())L.push(['C3',tag(C.p3,'IC')]);$('pills').innerHTML=L.map(([o,t])=>`<button data-o="${o}">${t} faceplate</button>`).join('')+'<button data-dist>Change load or add fault</button>';$('note').innerHTML=C.note?`<b>${esc(C.name)}.</b> Check: ${esc(C.note)}`:''}
+function pills(){const L=[['C1',tag(C.p1,'IC')]];if(el2())L.push(['C2',tag(C.p2,'IC')]);if(el3())L.push(['C3',tag(C.p3,'IC')]);$('pills').innerHTML=L.map(([o,t])=>`<button data-o="${o}">${t} faceplate</button>`).join('')+[1,2,3].filter(n=>n===1||n===2&&hasP2(C.strat)&&C.strat!=='vpc'||n===3&&hasP3(C.strat)).map(n=>`<button data-o="AI${n}" aria-pressed="${!!S.fs[n]}">${S.fs[n]?'PV simulated':'Simulate PV'} ${tag(loopP(n),'T')}</button>`).join('')+'<button data-dist>Change load or add fault</button>';$('note').innerHTML=C.note?`<b>${esc(C.name)}.</b> Check: ${esc(C.note)}`:''}
 function nud(k){const n=fpN,p=loopP(n),sp=k.startsWith('sp'),i=$(sp?'spi':'opi'),d=k.slice(2);let v=parseFloat(i.value);if(!isFinite(v))return say('Enter a number');
  if(sp){let x=pct(p,v)+(d==='+'?1:d==='-'?-1:0);const lo=n===1?C.spLo:0,hi=n===1?C.spHi:100;if(x<lo-1e-6||x>hi+1e-6)return say(`Allowed setpoint: ${fmt(p,lo)} to ${fmt(p,hi)} ${p.unit}`);S.setSP(n,x);p.sp=S['sp'+n];save();say('')}
  else{v+=d==='+'?1:d==='-'?-1:0;if(v<C.opLo||v>C.opHi)return say(`Allowed output: ${C.opLo} to ${C.opHi} %`);S.setOP(n,v);say('')}
@@ -441,14 +1288,14 @@ function trend(){const[g,w,h]=canvas($('trend')),W=+$('win').value,L=58,B=h-24,T
 $('trend').addEventListener('pointermove',e=>cur=e.offsetX);$('trend').addEventListener('pointerdown',e=>cur=e.offsetX);$('trend').addEventListener('pointerleave',()=>cur=null);
 
 /* ---------- alarms ---------- */
-let aKey='';function alarmUI(){const un=S.alarms.filter(a=>a.on||!a.ack),on=S.alarms.filter(a=>a.on),top=un.slice().sort((a,b)=>a.pri-b.pri)[0],k=S.alarms.map(a=>a.id+a.t+a.on+a.ack).join();const c=$('achip');c.textContent=top?(on.length?on.length+' ':'')+top.txt:'No alarm';c.className=top?(top.pri===1?'p1':top.pri===2?'p2':''):'';if(k===aKey)return;aKey=k;
+let aKey='';function alarmUI(){const un=S.alarms.filter(a=>a.on||!a.ack),on=S.alarms.filter(a=>a.on),top=un.slice().sort((a,b)=>a.pri-b.pri)[0],k=S.alarms.map(a=>a.id+a.t+a.on+a.ack).join();const c=$('achip');wt(c,top?(on.length?on.length+' ':'')+top.txt:'No alarm');c.className=top?(top.pri===1?'p1':top.pri===2?'p2':''):'';if(k===aKey)return;aKey=k;
  $('alist').innerHTML=S.alarms.slice(0,12).map(a=>`<div class="${a.ack?'':'un'}"><i class="${a.on?'on'+a.pri:''}">P${a.pri}</i><span><b>${a.tag}</b> ${a.txt}<br><span class="mut">At ${new Date(a.t*1000).toISOString().slice(11,19)}, ${a.on?'active':'returned to normal'}${a.ack?', acknowledged':''}</span></span></div>`).join('')||'<p class="mut">No alarm yet. Push the load or change the setpoint to raise one.</p>'}
 $('ack').onclick=()=>{S.ackAll();S.alarms=S.alarms.filter(a=>a.on);alarmUI()};$('achip').onclick=()=>{go('operate');$('ald').open=true;$('ack').scrollIntoView({block:'center'})};
 
 /* ---------- function block diagram ---------- */
 let N={},ND=[];
 const sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2),n2=v=>v.toFixed(2);
-function blocks(){const s=C.strat,p1=C.p1,p2=C.p2,pid=(o,p,t,m)=>({t:'PID',n:tag(p,'IC'),r:[['Mode',m],['P term',()=>n2(o.P)],['I term',()=>n2(o.I)],['D term',()=>n2(o.D)],['Out',()=>n2(o.out)+' %']]}),ai=(p,k)=>({t:'AI, scale + filter',n:tag(p,'T'),r:[['Signal',()=>S['mA'+k].toFixed(2)+' mA'],['PV',()=>fmt(p,S['pv'+k])+' '+esc(p.unit)],['PV',()=>n2(S['pv'+k])+' %'],['Quality',()=>S['q'+k]?'GOOD':'BAD']]});
+function blocks(){const s=C.strat,p1=C.p1,p2=C.p2,pid=(o,p,t,m)=>({t:'PID',n:tag(p,'IC'),r:[['Mode',m],['P term',()=>n2(o.P)],['I term',()=>n2(o.I)],['D term',()=>n2(o.D)],['Out',()=>n2(o.out)+' %']]}),ai=(p,k)=>({t:'AI, scale + filter',n:tag(p,'T'),r:[['Signal',()=>S['mA'+k].toFixed(2)+' mA'],['PV',()=>fmt(p,S['pv'+k])+' '+esc(p.unit)],['PV',()=>n2(S['pv'+k])+' %'],['Quality',()=>S.fs[k]?'SIMULATED':S['q'+k]?'GOOD':'BAD']]});
  const sp1={t:'Setpoint',n:s==='ratio'?'Ratio SP':'Local SP',r:[['Target',()=>fmt(p1,S.sp1)+' '+esc(p1.unit)],['Working',()=>fmt(p1,S.w1)],['SP limits',()=>fmt(p1,C.spLo)+' … '+fmt(p1,C.spHi)],['Ramp',()=>C.ramp?C.ramp+'/min':'Off']]};
  const ao=(k,n)=>({t:'AO, 4–20 mA',n:elT(n),r:[[s==='vpc'&&n===2||C.el==='vfd'&&s!=='vpc'?'Speed':'Open',()=>f1(S[k])+' %'],['Signal',()=>mAo(S[k],n).toFixed(2)+' mA']]});
  N={SP1:sp1,AI1:ai(p1,1),PID1:pid(S.a,p1,C.t1,()=>S.ilk?'ILK':isCas(s)&&S.m2!=='CAS'?'TRACK':S.m1),AI2:s==='vpc'?{t:'Valve opening',n:'from OP 1',r:[['PV 2',()=>n2(S.pv2)+' %'],['Source',()=>'PID 1 output']]}:ai(p2,2),AI3:ai(C.p3,3),
@@ -478,7 +1325,7 @@ function pick(i){selB=i;$('fbd').querySelectorAll('g[data-id]').forEach(g=>g.cla
 $('fbd').addEventListener('click',e=>{const g=e.target.closest('g[data-id]');if(g){pick(g.dataset.id);if(!wide.matches)openSheet(g.dataset.id)}});$('fbd').addEventListener('keydown',e=>{const g=e.target.closest('g[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id);if(!wide.matches)openSheet(g.dataset.id)}});
 const LAW={flow:['Bernoulli equation','Q = Cv · f(x) · √(ΔP / SG)','Flow through a restriction rises with the square root of pressure drop. Back-pressure lowers ΔP.'],level:['Mass balance and Torricelli law','A · dh/dt = Qin − Qout,  Qout = a · √(2 g h)','Level integrates the difference of the flows. Outflow rises with √h.'],press:['Gas mass balance and ideal gas law','dP/dt = (R T / V) · (min − mout)','Pressure rises while more gas enters than leaves.'],temp:['Energy balance','m · Cp · dT/dt = Qheat − w · Cp · (T − Tin)','Heat in, less heat carried away by the process flow, sets the rate of temperature change. Transport adds dead time.'],ph:['Acid-base titration curve','pH = −log10[H⁺]','Gain is steep near neutral and flat at the ends, so one tuning cannot be ideal everywhere.'],lag:['First order plus dead time','τ · dy/dt + y = K · u(t − θ)','Inertia gives the lag τ. Transport or measurement delay gives θ.']};
 function info(i){const c=C,p1=c.p1,p2=c.p2,L=T[p1.type],pid=(o,t,p,act,sp,pv)=>({t:'PID controller '+tag(p,'IC'),w:`ISA standard form, ${{A:'P, I and D on error',B:'P and I on error, D on PV, so an SP change gives no derivative kick',C:'I on error, P and D on PV, for the softest SP response'}[c.eq]}. ${act==='rev'?'Reverse':'Direct'} acting: output ${act==='rev'?'falls':'rises'} when PV rises. All terms are in % of span.`,q:`OP = Kc · [ e + (1/Ti) ∫ e dt + Td · d/dt ]`,v:`e = ${act==='rev'?'SP − PV = '+n2(sp)+' − '+n2(pv):'PV − SP = '+n2(pv)+' − '+n2(sp)} = ${n2(o.e)} %\nP = ${c.eq==='C'?'Kc × PV part':t.Kc+' × '+n2(o.e)} = ${n2(o.P)}\nI = accumulated = ${n2(o.I)}\nD = ${n2(o.D)}\nOut = ${n2(o.P)} ${sg(o.I)} ${sg(o.D)} = ${n2(o.P+o.I+o.D)} → ${n2(o.out)} %`,s:`Kc ${t.Kc} (proportional band ${(100/t.Kc).toFixed(0)} %), Ti ${t.Ti} s, Td ${t.Td} s, scan ${c.scan} s. ${o.hold?'Output is limited, so the integral is frozen (anti-windup).':'Integral is free.'}`});
- const ai=(p,k)=>({t:'Analog input '+tag(p,'T'),w:'Converts the 4–20 mA signal to the engineering range, checks quality and filters noise.'+(k===1&&c.sqrt&&L.m==='flow'?' The transmitter sends differential pressure, so the block takes the square root.':''),q:k===1&&c.sqrt&&L.m==='flow'?'PV = LO + (HI − LO) · √((mA − 4) / 16)':'PV = LO + (HI − LO) · (mA − 4) / 16',v:`Signal = ${S['mA'+k].toFixed(3)} mA\nRaw = ${n2(S['raw'+k])} % of span\nFiltered = ${n2(S['pv'+k])} %\nPV = ${fmt(p,0)} + ${(p.hi-p.lo).toFixed(dec(p))} × ${(S['pv'+k]/100).toFixed(4)} = ${fmt(p,S['pv'+k])} ${p.unit}`,s:`Filter time ${c.tf} s. Below 3.6 or above 21 mA is BAD (NE 43): the last good value is held and the loop falls to Manual.`});
+ const ai=(p,k)=>({t:'Analog input '+tag(p,'T'),w:'Converts the 4–20 mA signal to the engineering range, checks quality and filters noise.'+(k===1&&c.sqrt&&L.m==='flow'?' The transmitter sends differential pressure, so the block takes the square root.':''),q:k===1&&c.sqrt&&L.m==='flow'?'PV = LO + (HI − LO) · √((mA − 4) / 16)':'PV = LO + (HI − LO) · (mA − 4) / 16',v:`Signal = ${S['mA'+k].toFixed(3)} mA${S.fs[k]?' (not used, PV is simulated)':''}\nRaw = ${n2(S['raw'+k])} % of span\nFiltered = ${n2(S['pv'+k])} %\nPV = ${fmt(p,0)} + ${(p.hi-p.lo).toFixed(dec(p))} × ${(S['pv'+k]/100).toFixed(4)} = ${fmt(p,S['pv'+k])} ${p.unit}`,s:`Filter time ${c.tf} s. Below 3.6 or above 21 mA is BAD (NE 43): the last good value is held and the loop falls to Manual.`});
  return({SP1:()=>({t:'Setpoint handling',w:'Limits the operator target and ramps it, so the process is not shocked.'+(c.spTrack?' In Manual the setpoint tracks PV for a bumpless return to Auto.':''),q:'SPw = ramp( limit( SP, lo, hi ) )',v:`Target ${fmt(p1,S.sp1)} ${p1.unit} = ${n2(S.sp1)} %\nWorking ${fmt(p1,S.w1)} ${p1.unit} = ${n2(S.w1)} %`,s:c.ramp?`Ramp ${c.ramp} ${p1.unit} per minute.`:'Ramp is off. Set it in Setup.'}),
  AI1:()=>ai(p1,1),AI2:()=>c.strat==='vpc'?{t:'Valve opening as PV',w:'The output of PID 1 is the measured value of the second controller. No extra transmitter is needed.',q:'PV2 = OP1',v:`PV2 = ${n2(S.pv2)} %`,s:'If the valve has a position transmitter, use that instead.'}:ai(p2,2),AI3:()=>ai(c.p3,3),AI4:()=>({t:'Drum pressure PT-104',w:'Used only to correct level and steam flow for density.',q:'P = 160 · (mA − 4) / 16',v:`${(4+S.pl.dp/10).toFixed(2)} mA = ${S.pl.dp} bar abs`,s:'Design value 100 bar abs. Change it under Disturb the process.'}),AI5:()=>({t:'Steam temperature TT-105',w:'Used only to correct steam flow for density.',q:'T = 600 · (mA − 4) / 16',v:`${(4+16*S.pl.dt/600).toFixed(2)} mA = ${S.pl.dt} °C`,s:'Design value 540 °C.'}),
  COMP:()=>{const[w,x]=sat(S.pl.dp);return{t:'Density correction',w:'The transmitters measure differential pressure and are scaled for design density. When pressure or temperature moves, the reading is wrong until it is corrected.',q:'Level: h/H = [ (ρr − ρs) − ΔP / (g H) ] / (ρw − ρs)\nSteam: W = Wread · √( P/Pd · Td/T )',v:`At ${S.pl.dp} bar: ρw = ${w.toFixed(0)}, ρs = ${x.toFixed(1)} kg/m³\nLevel ${n2(S.ind1)} % read → ${n2(S.raw1)} % used\nSteam factor = ${flK(S.pl.dp,S.pl.dt).toFixed(3)}\nSteam ${n2(S.ind3)} % read → ${n2(S.raw3)} % used`,s:(c.comp?'Correction is on.':'Correction is off: compare True PV in the process block.')+' T is in kelvin. Densities are rounded steam table values; plants use full tables.'}},
@@ -493,8 +1340,8 @@ function info(i){const c=C,p1=c.p1,p2=c.p2,L=T[p1.type],pid=(o,t,p,act,sp,pv)=>(
  SPLIT:()=>({t:'Split range',w:'The upper half of the output opens element A, the lower half opens element B. The gap stops both opening together.',q:'A = (OP − 50 − g/2) / (50 − g/2),  B = (50 − g/2 − OP) / (50 − g/2)',v:`OP ${n2(S.op1)} %  →  A ${f1(S.c1)} %,  B ${f1(S.c2)} %`,s:'A raises the PV, B lowers it.'}),
  AO1:()=>ao(1),AO2:()=>ao(2),PROC:()=>{const l=c.strat==='dec'||c.strat==='split'?LAW.lag:LAW[L.m];return{t:'Process: '+l[0],w:l[2],q:l[1],v:`Position ${f1(S.pl.v1)} %, flow effect f(x) = ${F(S.pl.v1,c.ch).toFixed(3)}\nLoad ${Math.round(S.pl.ld)} %, supply ${Math.round(S.pl.sup)} %\nPV = ${fmt(p1,S.pl.x1)} ${p1.unit}`,s:c.sign>0||!hasSign(c.strat)?'More opening raises PV: positive process gain, so the controller must be reverse acting.':'More opening lowers PV: negative process gain, so the controller must be direct acting.'}}}[i])()
  function ao(n){const v=S['c'+n],fo=mAo(0,n)===20;return{t:'Analog output '+elT(n),w:`Sends the ${n===2&&c.strat==='vpc'?'speed demand to the VFD':'opening demand to the '+elN().toLowerCase()}. ${fo?'Fail open: the signal is inverted, so loss of signal opens it.':'Fail closed: loss of signal closes or stops it.'}`,q:fo?'mA = 20 − 16 · OP / 100':'mA = 4 + 16 · OP / 100',v:`OP = ${n2(v)} %  →  ${mAo(v,n).toFixed(2)} mA`,s:'The faceplate always shows % open, so the controller action does not depend on the fail position.'}}}
-const wt=(e,s)=>{if(e.textContent!==s)e.textContent=s},wide=matchMedia('(min-width:900px)');
-function fillInfo(b,id){const d=info(id),k=id+C.strat;if(b.dataset.k!==k||!b.firstChild){b.dataset.k=k;b.innerHTML='<h2></h2><p></p><code></code><code></code><p class="mut"></p>'}[d.t,d.w,d.q,d.v,d.s].forEach((s,i)=>wt(b.children[i],s))}
+const wt=(e,s)=>{s=tl(s);if(e.textContent!==s)e.textContent=s},wide=matchMedia('(min-width:900px)');
+function fillInfo(b,id){const d=info(id),k=id+C.strat;if(b.dataset.k!==k||!b.firstChild){b.dataset.k=k;b.innerHTML='<h2></h2><p></p><code></code><code></code><p class="mut"></p>'}[d.t,d.w,d.q,d.v,d.s].forEach((s,i)=>{const e=b.children[i];if(i===2||i===3){if(e.textContent!==s)e.textContent=s}else wt(e,s)})}
 function detail(){if(wide.matches)fillInfo($('det'),selB)}
 function liveLogic(){for(const[e,f]of ND){const s=String(f()).replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c));if(e.textContent!==s)e.textContent=s}const f=$('fbd');f.querySelector('[data-id=AI1]').classList.toggle('bad',!S.q1);f.querySelector('[data-id=ILK]').classList.toggle('bad',!!S.ilk);
  if(C.strat==='override'||el3())for(const[w,n]of el3()?[['PID2<SEL',2],['PID3-SEL',3]]:[['PID1<SEL',1],['PID2-SEL',2]])f.querySelector(`[data-w="${w}"]`).classList.toggle('off',S.sel!==n);detail()}
@@ -503,9 +1350,9 @@ function liveLogic(){for(const[e,f]of ND){const s=String(f()).replace(/&#(\d+);/
 let openS='ex',exG='Power';const PST=PRE.map(p=>p[2]().strat);
 function setup(){const c=C,s=c.strat,opt=(o,v)=>o.map(([k,l])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(l)}</option>`).join(''),
  num=(k,l,v,x='')=>`<label>${l}<input id="s-${k}" data-k="${k}" type="number" step="any" inputmode="decimal" value="${v}" ${x}></label>`,sel=(k,l,o,v,w='')=>`<label class="${w}">${l}<select id="s-${k}" data-k="${k}">${opt(o,v)}</select></label>`,chk=(k,l,v)=>`<label class="chk"><input id="s-${k}" data-k="${k}" type="checkbox" ${v?'checked':''}>${l}</label>`,
- par=n=>{const p=c['p'+n],E=x=>+fmt(p,x);if(p.type==='pos')return`<div class="f">${num('p2.sp','Target valve opening, %',E(p.sp))}${num('minSp','Lowest VFD speed, %',c.minSp)}</div>`;return`<div class="f">${sel('p'+n+'.type','Process parameter',(n===1?okP1:n===2?okP2:okP3)(s).map(k=>[k,T[k].n]),p.type,'w2')}${sel('p'+n+'.unit','Unit',Object.keys(T[p.type].u).map(k=>[k,k]),p.unit)}${num('p'+n+'.no','Loop number',p.no)}${num('p'+n+'.lo','Range low',p.lo)}${num('p'+n+'.hi','Range high',p.hi)}${n===1&&s!=='ratio'||n===2&&['override','dec','vpc'].includes(s)||n===3&&s==='combo'?num('p'+n+'.sp',(n===2&&s==='override'?'Limit setpoint, ':'Setpoint, ')+esc(p.unit),E(p.sp)):''}${n===1?num('spLo','SP range low',E(c.spLo))+num('spHi','SP range high',E(c.spHi))+num('ramp','SP ramp, '+esc(p.unit)+'/min (0 = off)',c.ramp):''}</div>`};
+ par=n=>{const p=c['p'+n],E=x=>+fmt(p,x);if(p.type==='pos')return`<div class="f">${num('p2.sp','Target valve opening, %',E(p.sp))}${num('minSp','Lowest VFD speed, %',c.minSp)}</div>`;const nt=isCas(s)?(n===1?'Primary is the PV you finally want to hold. Its controller does not touch the valve. It only decides how much the secondary must deliver.':n===2?'Secondary is the helper loop. It moves the valve to deliver what the primary asks for, and corrects supply changes before the primary PV feels them. Its setpoint comes from the primary.':s==='combo'?'This PV has a limit. When it is reached, its controller takes the valve.':'This is only an early signal. When the load changes, the output changes at once, before the primary PV moves.'):'';return`${nt?`<p>${nt}</p>`:''}<div class="f">${sel('p'+n+'.type','Process parameter',(n===1?okP1:n===2?okP2:okP3)(s).map(k=>[k,T[k].n]),p.type,'w2')}${sel('p'+n+'.unit','Unit',Object.keys(T[p.type].u).map(k=>[k,k]),p.unit)}${num('p'+n+'.no','Loop number',p.no)}${num('p'+n+'.lo','Range low',p.lo)}${num('p'+n+'.hi','Range high',p.hi)}${n===1&&s!=='ratio'||n===2&&['override','dec','vpc'].includes(s)||n===3&&s==='combo'?num('p'+n+'.sp',(n===2&&s==='override'?'Limit setpoint, ':'Setpoint, ')+esc(p.unit),E(p.sp)):''}${n===1?num('spLo','SP range low',E(c.spLo))+num('spHi','SP range high',E(c.spHi))+num('ramp','SP ramp, '+esc(p.unit)+'/min (0 = off)',c.ramp):''}</div>`};
  const A=k=>+fmt(c.p1,c.al[k]),wrong=c.act1!==rightAct(c,1)||(el2()&&s!=='vpc'&&c.act2!=='rev');
- const sec=(k,t,sub,body)=>`<details class="pan" data-s="${k}" ${openS===k?'open':''}><summary>${t}<span>${sub}</span></summary><div class="bd">${body}</div></details>`,pt={1:isCas(s)?'Primary parameter':s==='ratio'?'Controlled stream':'Process parameter'+(hasP2(s)?' 1':''),2:{cascade:'Secondary parameter',three:'Secondary flow',ratio:'Wild stream',ff:'Measured disturbance',override:'Constraint parameter',dec:'Process parameter 2',five:'Secondary flow',combo:'Secondary flow',vpc:'Valve position and VFD speed'}[s],3:s==='combo'?'Pressure or other limit':'Measured load'},ps=n=>{const p=c['p'+n];return`${tag(p,n===3&&!el3()||n===2&&!el2()?'T':'IC')}, ${T[p.type].n}, ${fmt(p,0)} to ${fmt(p,100)} ${esc(p.unit)}`};
+ const sec=(k,t,sub,body)=>`<details class="pan" data-s="${k}" ${openS===k?'open':''}><summary>${t}<span>${sub}</span></summary><div class="bd">${body}</div></details>`,pt={1:isCas(s)?'Primary parameter (final PV)':s==='ratio'?'Controlled stream':'Process parameter'+(hasP2(s)?' 1':''),2:{cascade:'Secondary parameter (helper loop)',three:'Secondary flow (helper loop)',ratio:'Wild stream',ff:'Measured disturbance',override:'Constraint parameter',dec:'Process parameter 2',five:'Secondary flow (helper loop)',combo:'Secondary flow (helper loop)',vpc:'Valve position and VFD speed'}[s],3:s==='combo'?'Pressure or other limit':'Measured load'},ps=n=>{const p=c['p'+n];return`${tag(p,n===3&&!el3()||n===2&&!el2()?'T':'IC')}, ${T[p.type].n}, ${fmt(p,0)} to ${fmt(p,100)} ${esc(p.unit)}`};
  $('setup').innerHTML=`${wrong?`<p class="warn">Controller action is wrong for this process. The loop will run away. Correct action for ${tag(c.p1,'IC')}: ${rightAct(c,1)==='rev'?'Reverse':'Direct'}.</p>`:''}<b id="smsg" role="status"></b>
  ${sec('ex','Example loops',PRE.length+' ready loops for power, cement and general use',`<div class="seg">${['Power','Cement','General'].map(g=>`<button data-g="${g}" aria-pressed="${g===exG}">${g}</button>`).join('')}</div><div class="lst">${PRE.map((p,i)=>p[0]===exG?`<button data-pre="${i}">${p[1]}<span>${STR[PST[i]]}</span></button>`:'').join('')}</div>`)}
  ${sec('st','Control strategy',STR[s],`<div class="lst">${Object.keys(STR).map(k=>`<button data-st="${k}" aria-pressed="${k===s}">${STR[k]}<span>${WHY[k]}</span></button>`).join('')}</div>`)}
@@ -517,7 +1364,7 @@ $('setup').addEventListener('toggle',e=>{if(e.target.open){openS=e.target.datase
 function loadEx(i){const p=PRE[i],c=p[2]();c.name=p[1];c.note=p[3];start(c);go('operate')}
 $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){exG=b.dataset.g;setup()}else if(b.dataset.pre)loadEx(b.dataset.pre);else if(b.dataset.st){const s=b.dataset.st,a=okP1(s).includes(C.p1.type)?C.p1.type:okP1(s)[0],q=okP2(s).includes(C.p2.type)&&C.p2.type!==a?C.p2.type:okP2(s).find(k=>k!==a)||okP2(s)[0],c=defCfg(s,a,q,C.p3.type);if(C.p1.type===a)Object.assign(c.p1,C.p1);if(C.p2.type===q)Object.assign(c.p2,{...C.p2,sp:c.p2.sp});if(c.p3.type===C.p3.type)Object.assign(c.p3,{...C.p3,sp:c.p3.sp});uniq(c);if(s==='ratio')c.ratio=+((c.p1.hi-c.p1.lo)/(c.p2.hi-c.p2.lo)).toPrecision(4);openS='p1';start(c);sm('Strategy ready and tuned')}else if(b.id==='see')go('operate');else if(b.id==='def'){start(defCfg(C.strat,C.p1.type,C.p2.type,C.p3.type));sm('Defaults restored')}});
 const uniq=c=>{const u=[];for(const k of['p1','p2','p3']){while(u.includes(c[k].no))c[k].no++;u.push(c[k].no)}};
-const sm=t=>{const e=$('smsg');if(e)e.textContent=t};
+const sm=t=>{const e=$('smsg');if(e)e.textContent=tl(t)};
 $('setup').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const c=C,[a,b]=k.split('.'),raw=e.target.type==='checkbox'?e.target.checked:e.target.value,v=e.target.type==='number'?parseFloat(raw):raw,no=t=>{setup();sm(t)};if(e.target.type==='number'&&!isFinite(v))return no('Enter a number');let how='';
  if(['p1','p2','p3'].includes(a)){const p=c[a];
   if(b==='type'){const q=k=>a===k?v:c[k].type,n=defCfg(c.strat,q('p1'),q('p2'),q('p3'));for(const k of['p1','p2','p3'])if(k!==a)n[k]={...c[k]};n[a].no=p.no;if(c.strat==='ratio')n.ratio=+((n.p1.hi-n.p1.lo)/(n.p2.hi-n.p2.lo)).toPrecision(4);start(n);return sm('Loop rebuilt and tuned')}
@@ -533,15 +1380,29 @@ $('setup').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return
  if(how==='tune')start(c);else if(how==='restart')start(c,false);else{drawAll();save()}sm('Applied')});
 
 /* ---------- tuning ---------- */
+const PID3={P:['P, gain Kc','Acts on the error of this moment. A bigger error gives a bigger push.',[['Half Kc',t=>({...t,Kc:t.Kc/2}),'Slower and calmer. PV takes longer to reach SP, and a load change pushes it further away.'],['Double Kc',t=>({...t,Kc:t.Kc*2}),'Faster, with a smaller error after a load change. Overshoot usually grows and the valve moves more.'],['4 × Kc',t=>({...t,Kc:t.Kc*4}),'Too much for most loops. PV swings quickly and may never settle.']],'Raise Kc when the loop is slow and shows no swing. Lower Kc when PV and valve swing fast.'],
+I:['I, integral time Ti','Adds up past error, so PV finally reaches SP exactly. A smaller Ti is a stronger integral.',[['Integral off',t=>({...t,Ti:0}),'PV stops near SP but not on it. This gap is called offset.'],['Half Ti (stronger)',t=>({...t,Ti:t.Ti/2}),'The gap closes sooner, but PV overshoots and swings slowly.'],['Double Ti (weaker)',t=>({...t,Ti:t.Ti*2}),'Less overshoot. After a load change PV creeps back to SP slowly.']],'Lower Ti when PV stays away from SP for a long time. Raise Ti when PV makes long slow waves around SP.'],
+D:['D, derivative time Td','Acts on how fast PV is moving. It brakes early, before PV crosses SP.',[['Derivative off',t=>({...t,Td:0}),'Normal for flow, pressure, draft and level.'],['Small Td',(t,m)=>({...t,Td:+(m.th/2).toPrecision(2)}),'A little less overshoot on slow loops such as temperature.'],['Large Td',(t,m)=>({...t,Td:+(m.th*2.5).toPrecision(2)}),'Too much. The valve shakes with every small PV noise and the loop can become unstable.']],'Add Td only on slow, clean signals with dead time, mainly temperature. Remove it when PV is noisy or the valve shakes.']};
+let cP='P',cI=1;function cmp(){const m=ident&&ident.m,b=$('cmp');if(!b)return;if(!m){b.innerHTML='<p>No model yet.</p>';return}const t=C['t'+tN],X=PID3[cP],o=X[2][cI],n=lim(o[1](t,m));if(cP==='I'&&cI===0)n.Ti=0;const H0=clamp(14*Math.max(t.Ti,3*m.th,m.tau*.6),10,6000),H=clamp(2.4*Math.max(3*(tryPID(m,t,H0).st??H0/6),2.5*t.Ti,8*m.th),8,H0),A=tryPID(m,t,H),B=tryPID(m,n,H),g=margins(m,n),bad=g.gm!==null&&g.gm<=1.02||g.pm!==null&&g.pm<=0,sc=v=>v===null?tl('Not settled'):v.toFixed(0)+' s';
+ b.innerHTML=`<div class="seg">${['P','I','D'].map(k=>`<button data-cp="${k}" aria-pressed="${k===cP}">${k}</button>`).join('')}</div><h3>${X[0]}</h3><p>${X[1]}</p><div class="seg">${X[2].map((v,i)=>`<button data-ci="${i}" aria-pressed="${i===cI}">${v[0]}</button>`).join('')}</div>
+ <div class="row leg"><span style="color:var(--mut)">Now</span><span style="color:var(--pv)">After the change</span><span style="color:var(--sp)">SP</span></div><canvas id="ccv"></canvas><p class="mut" style="margin:4px 0 8px">Setpoint step at the start, load change at the middle.</p>
+ <table><tr><th></th><th>Now</th><th>After</th></tr><tr><td>Kc / Ti / Td</td><td>${t.Kc} / ${t.Ti} / ${t.Td}</td><td>${n.Kc} / ${n.Ti} / ${n.Td}</td></tr><tr><td>Overshoot</td><td>${A.os.toFixed(0)} %</td><td>${B.os.toFixed(0)} %</td></tr><tr><td>Settling</td><td>${sc(A.st)}</td><td>${sc(B.st)}</td></tr><tr><td>Left from SP at the end</td><td>${Math.abs(A.off*10).toFixed(0)} %</td><td>${Math.abs(B.off*10).toFixed(0)} %</td></tr></table>
+ <p style="margin-top:10px"><b>${o[2]}</b></p><p><b>When to change it:</b> <span>${X[3]}</span></p>${bad?'<p class="warn">This change makes the loop unstable. Do not try it on a real loop.</p>':`<p>${Math.max(...A.y.map((v,i)=>Math.abs(v-B.y[i])))<.4?'On this loop it makes almost no difference.':'On this loop it stays stable.'}</p>`}<button class="go" data-cu>Use this in my loop</button>`;
+ const[x,w,h]=canvas($('ccv')),Y=v=>h-8-(clamp(v,-3,18)+3)/21*(h-16);x.lineWidth=1.5;x.strokeStyle=col.sp;x.setLineDash([7,4]);x.beginPath();x.moveTo(0,Y(10));x.lineTo(w,Y(10));x.stroke();x.setLineDash([3,4]);x.strokeStyle=col.ln;x.beginPath();x.moveTo(w/2,4);x.lineTo(w/2,h-4);x.stroke();x.setLineDash([]);
+ for(const[d,c,lw]of[[A.y,'mut',2],[B.y,'pv',2.6]]){x.strokeStyle=col[c];x.lineWidth=lw;x.beginPath();d.forEach((v,i)=>i?x.lineTo(i/599*w,Y(v)):x.moveTo(0,Y(v)));x.stroke()}b._n=n}
+$('tune').addEventListener('click',e=>{const b=e.target.closest('[data-cp],[data-ci],[data-cu]');if(!b)return;if(b.dataset.cp){cP=b.dataset.cp;cI=cP==='D'?1:cP==='I'?1:1;cmp()}else if(b.dataset.ci){cI=+b.dataset.ci;cmp()}else setT($('cmp')._n)});
+const SYM=[['Slow, no swing, valve hardly moves','Raise Kc by 20 to 30 %'],['Fast swing of PV and valve','Lower Kc by 30 to 50 %'],['Long slow waves around SP','Raise Ti by about 50 %'],['PV stays beside SP for a long time','Lower Ti by about 30 %'],['Big overshoot on a slow temperature loop','Raise Ti, or add a small Td'],['Valve shakes, PV looks normal','Remove Td, lower Kc, add a small PV filter'],['Saw-tooth output with square PV','Sticky valve. Repair it, do not tune'],['Swing goes on even in Manual','The cause is outside this loop. Find the other loop or equipment']];
 let tN=1;function tune(){const two=el2(),slow=C.strat==='vpc'&&tN===2,t=C['t'+tN],p=loopP(tN);if(!ident||ident.n!==tN){let m=slow?null:identify(C,tN,{ld:S.pl.ld,sup:S.pl.sup,wild:S.pl.wild,stress:S.pl.stress});if(m&&tN===1&&isCas(C.strat)){const i=identify(C,2);if(i)m.K/=i.K}if(m&&C.strat==='dec'&&C.dec)m.K*=1-C.k12*C.k21;ident={n:tN,m}}const m=ident.m;
  const g=m&&margins(m,t),ok=g&&(g.gm===null||g.gm>=1.7)&&(g.pm===null||g.pm>=30),bad=g&&((g.gm!==null&&g.gm<=1)||(g.pm!==null&&g.pm<=0)),ser=t.Ti>=4*t.Td&&t.Ti>0;let sr=null;if(ser){const q=Math.sqrt(1-4*t.Td/t.Ti);sr=[t.Kc*(1+q)/2,t.Ti*(1+q)/2,t.Ti*(1-q)/2]}
  $('tune').innerHTML=`${two?`<div class="row" style="margin-bottom:10px">${loopsOf(C.strat).map(i=>`<button data-tn="${i}" aria-pressed="${i===tN}">${tag(loopP(i),'IC')}</button>`).join('')}<span class="mut">${isCas(C.strat)?'Tune the secondary first':''}</span></div>`:''}<div class="grid two">
+ <div class="pan"><h2>What P, I and D do</h2><p class="mut">Tap P, I or D, then a change. The graph compares your loop now with the loop after the change.</p><div id="cmp"></div></div>
+ <div class="pan"><h2>What you see, what to change</h2><div class="sym">${SYM.map(v=>`<div><span>${v[0]}</span><b>${v[1]}</b></div>`).join('')}</div><h3 style="margin-top:14px">Rules for a real loop</h3><ol style="margin:0;padding-left:22px"><li>Check the transmitter, valve and controller action first.</li><li>Change one term at a time, by 20 to 30 %.</li><li>Wait for one full response before the next change.</li><li>Write down the old values so you can go back.</li><li>Check how your DCS counts P and I. Proportional band is 100 / Kc, so a smaller band is stronger. In repeats per minute, a bigger number is a stronger integral.</li></ol></div>
  <div class="pan"><h2>Tuning of ${tag(p,'IC')}</h2><div class="f">${[['Kc','Gain Kc'],['Ti','Integral Ti, s (0 = off)'],['Td','Derivative Td, s']].map(([k,l])=>`<label>${l}<input id="t-${k}" type="number" step="any" min="0" inputmode="decimal" value="${t[k]}"></label>`).join('')}<label>&nbsp;<button class="go" id="tset">Enter</button></label></div><b id="tmsg" role="status" style="color:var(--op)"></b>
  <table style="margin-top:10px"><tr><th>Same tuning in</th><th>P</th><th>I</th><th>D</th></tr><tr><td>Proportional band</td><td>${(100/t.Kc).toFixed(1)} %</td><td>${t.Ti} s</td><td>${t.Td} s</td></tr><tr><td>Repeats per minute</td><td>${t.Kc}</td><td>${t.Ti?(60/t.Ti).toFixed(2):0}</td><td>${(t.Td/60).toFixed(3)} min</td></tr><tr><td>Parallel Kp, Ki, Kd</td><td>${t.Kc}</td><td>${t.Ti?(t.Kc/t.Ti).toFixed(3):0} /s</td><td>${(t.Kc*t.Td).toFixed(2)} s</td></tr><tr><td>Series form</td>${sr?`<td>${sr[0].toFixed(2)}</td><td>${sr[1].toFixed(1)} s</td><td>${sr[2].toFixed(2)} s</td>`:'<td colspan="3">Needs Ti of at least 4 × Td</td>'}</tr></table></div>
  <div class="pan"><h2>Stability margins (Nyquist)</h2>${g?`<div class="met" style="grid-template-columns:repeat(2,1fr);margin:0 0 10px"><div><span class="mut">Gain margin</span><b>${g.gm===null?'Very large':g.gm.toFixed(2)+' ×'}</b></div><div><span class="mut">Phase margin</span><b>${g.pm===null?'Very large':g.pm.toFixed(0)+'°'}</b></div></div><p><b>${bad?'Unstable. The loop will oscillate with growing size.':ok?'Healthy. A good target is gain margin above 1.7 and phase margin above 30°.':'Too aggressive. Reduce Kc or raise Ti.'}</b></p><p class="mut">Calculated on the fitted model below. Shannon rule of thumb: scan ${C.scan} s ${C.scan<=m.tau/5?'is fast enough':'is slow'} for τ = ${m.tau.toFixed(1)} s.</p>`:slow?'<p>This controller must be slow. Its input is the output of the first loop, so keep it at least five times slower than that loop. If valve and speed start chasing each other, raise Ti.</p>':'<p>No model yet.</p>'}</div>
  <div class="pan"><div class="row bar"><h2 style="margin:0">Open-loop step test</h2><button id="tst">Run again</button></div>${m?`<p class="mut">Output stepped ${m.du>0?'+':''}${m.du} % on a copy of the process at the present load. Your loop is not disturbed.</p><canvas id="step"></canvas><div class="met"><div><span class="mut">Gain K</span><b>${m.K.toFixed(2)}</b></div><div><span class="mut">Lag τ</span><b>${m.tau.toFixed(1)} s</b></div><div><span class="mut">Delay θ</span><b>${m.th.toFixed(1)} s</b></div><div><span class="mut">θ / τ</span><b>${(m.th/m.tau).toFixed(2)}</b></div></div>`:slow?'<p>No step test here. Tune the valve loop first, then watch the valve return to its target in several minutes.</p>':'<p>The PV did not move enough to fit a model.</p>'}</div>
  <div class="pan"><h2>Tuning rules</h2>${m?`<table><tr><th>Method</th><th>Kc</th><th>Ti</th><th>Td</th><th></th></tr>${rules(m).map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1].Kc}</td><td>${r[1].Ti}</td><td>${r[1].Td}</td><td><button class="s" data-r="${i}">Use</button></td></tr>`).join('')}</table><p class="mut" style="margin-top:8px">Ziegler-Nichols and Cohen-Coon aim for quarter decay, so expect overshoot. SIMC and Lambda are calmer and suit most plants.</p>`:''}</div></div>`;
- if(m&&$('step')){const[x,w,h]=canvas($('step')),d=m.d,n=Math.min(d.length,Math.round((m.th+6*m.tau)/DT)),e=d[d.length-1],lo=Math.min(m.x0,e),hi=Math.max(m.x0,e),X=i=>12+i/n*(w-24),Y=v=>h-24-(v-lo)/(hi-lo||1)*(h-44);for(const[c,lw,f,ds]of[['pv',2.5,i=>d[i],[]],['op',2,i=>m.x0+(e-m.x0)*(i*DT<m.th?0:1-Math.exp(-(i*DT-m.th)/m.tau)),[6,4]]]){x.strokeStyle=col[c];x.lineWidth=lw;x.setLineDash(ds);x.beginPath();for(let i=0;i<n;i+=Math.max(1,n>>9))i?x.lineTo(X(i),Y(f(i))):x.moveTo(X(i),Y(f(i)));x.stroke()}x.setLineDash([]);x.textAlign='right';x.fillStyle=col.pv;x.fillText('Process',w-12,h-46);x.fillStyle=col.op;x.fillText('Fitted model',w-12,h-28);x.fillStyle=col.mut;x.fillText(Math.round(n*DT)+' s',w-12,h-7)}}
+ cmp();if(m&&$('step')){const[x,w,h]=canvas($('step')),d=m.d,n=Math.min(d.length,Math.round((m.th+6*m.tau)/DT)),e=d[d.length-1],lo=Math.min(m.x0,e),hi=Math.max(m.x0,e),X=i=>12+i/n*(w-24),Y=v=>h-24-(v-lo)/(hi-lo||1)*(h-44);for(const[c,lw,f,ds]of[['pv',2.5,i=>d[i],[]],['op',2,i=>m.x0+(e-m.x0)*(i*DT<m.th?0:1-Math.exp(-(i*DT-m.th)/m.tau)),[6,4]]]){x.strokeStyle=col[c];x.lineWidth=lw;x.setLineDash(ds);x.beginPath();for(let i=0;i<n;i+=Math.max(1,n>>9))i?x.lineTo(X(i),Y(f(i))):x.moveTo(X(i),Y(f(i)));x.stroke()}x.setLineDash([]);x.textAlign='right';x.fillStyle=col.pv;x.fillText('Process',w-12,h-46);x.fillStyle=col.op;x.fillText('Fitted model',w-12,h-28);x.fillStyle=col.mut;x.fillText(Math.round(n*DT)+' s',w-12,h-7)}}
 const setT=t=>{C['t'+tN]=t;S.bump=true;save();tune();$('tmsg').textContent='Tuning applied without a bump'};
 $('tune').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tn){tN=+b.dataset.tn;tune()}else if(b.id==='tst'){ident=null;tune()}else if(b.dataset.r)setT({...rules(ident.m)[b.dataset.r][1]});else if(b.id==='tset'){const v=['Kc','Ti','Td'].map(k=>parseFloat($('t-'+k).value));if(v.some(x=>!isFinite(x)||x<0)||v[0]<=0||v[0]>100)return $('tmsg').textContent='Kc must be above 0 and up to 100. Ti and Td cannot be negative.';setT({Kc:v[0],Ti:v[1],Td:v[2]})}});
 
@@ -570,11 +1431,15 @@ function go(t,top){if(t!==tab)closeSheet();tab=t;for(const k of TABS)$(k).hidden
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 let ts=null;$('main').addEventListener('touchstart',e=>{ts=e.touches.length===1&&!e.target.closest('input,select,canvas')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 $('main').addEventListener('touchend',e=>{if(!ts)return;const x=e.changedTouches[0].clientX-ts[0],y=e.changedTouches[0].clientY-ts[1];ts=null;if(Math.abs(x)>60&&Math.abs(x)>2*Math.abs(y)){const i=TABS.indexOf(tab)+(x<0?1:-1);if(TABS[i])go(TABS[i])}},{passive:true});
-$('run').onclick=()=>{run=!run;$('run').textContent=run?'Pause':'Run';document.body.classList.toggle('paused',!run)};
-function drawAll(){$('sub').textContent=`${STR[C.strat]}, ${tag(C.p1,'IC')} ${T[C.p1.type].n.toLowerCase()}`;uiMsg='';if(!loopsOf(C.strat).includes(fpN))fpN=1;scada();if(sheet&&sheet[0]==='C')face();pills();markHit();dist();blocks();setup();if(!loopsOf(C.strat).includes(tN))tN=1;if(tab==='tune'){ident=null;tune()}aKey='x';alarmUI();live(0)}
-function live(dt){alarmUI();if(sheet){if(sheet[0]==='C')liveFace();else fillInfo($('sd'),sheet)}if(tab==='operate'){liveScada(dt);trend()}else if(tab==='logic')liveLogic()}
+$('run').onclick=()=>{run=!run;wt($('run'),run?'Pause':'Run');document.body.classList.toggle('paused',!run)};
+function drawAll(){wt($('sub'),`${STR[C.strat]}, ${tag(C.p1,'IC')} ${T[C.p1.type].n.toLowerCase()}`);uiMsg='';if(!loopsOf(C.strat).includes(fpN))fpN=1;scada();if(sheet&&sheet[0]==='C')face();pills();markHit();dist();blocks();setup();if(!loopsOf(C.strat).includes(tN))tN=1;if(tab==='tune'){ident=null;tune()}aKey='x';alarmUI();live(0)}
+function live(dt){alarmUI();if(sheet){if(sheet[0]==='C')liveFace();else{fillInfo($('sd'),sheet);liveSim()}}if(tab==='operate'){liveScada(dt);trend()}else if(tab==='logic')liveLogic()}
 cols();new MutationObserver(cols).observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',cols);
-const boot=d=>{const l=load();if(l)start(l,false);else {const p=PRE[0],c=p[2]();c.name=p[1];c.note=p[3];start(c)};go(d&&TABS.includes(d.tab)?d.tab:'operate',false);
+new MutationObserver(l=>{if(LG!=='en')for(const m of l)for(const n of m.addedNodes)if(n.isConnected)trDom(n)}).observe(document.body,{childList:true,subtree:true});
+const setLang=l=>{LG=l;CA.clear();document.documentElement.lang=l==='hi'?'hi':l==='hg'?'hi-Latn':'en';$('lang').value=l;try{localStorage.setItem('pid-loop-lang',l)}catch(e){}trDom(document.body);if(S)relang()};
+function relang(){const k=sheet,o=[...document.querySelectorAll('#learn details[open]')];aKey='x';drawAll();if(k)openSheet(k);o.forEach(d=>d.open=true);trDom(document.body)}
+$('lang').onchange=e=>setLang(e.target.value);
+const boot=d=>{setLang(['en','hg','hi'].includes(LG)?LG:'en');const l=load();if(l)start(l,false);else {const p=PRE[0],c=p[2]();c.name=p[1];c.note=p[3];start(c)};go(d&&TABS.includes(d.tab)?d.tab:'operate',false);
  let last=performance.now(),acc=0,ui=0;const fr=n=>{const d=Math.min(.25,(n-last)/1000);last=n;if(run&&S){acc+=d*+$('spd').value;let k=0;while(acc>=DT&&k++<400){S.tick();acc-=DT}if(k>=400)acc=0}ui+=d;if(ui>.1){live(run?ui:0);ui=0}requestAnimationFrame(fr)};requestAnimationFrame(fr)};
 boot({tab:location.hash.slice(1)});
 }

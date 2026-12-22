@@ -87,6 +87,12 @@
       var r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd},o.tap);lsSet('owh_drv_file_'+o.app,r.id)}
     lsSet('owh_drv_sync_'+o.app,String(Date.now()));return true;
   }
+  /* pictures and other files (MediTrack photos): putFile -> Drive id, getFile -> Blob, delFile */
+  async function putFile(o){var fo=await folder(o.folder,o.tap),fd=new FormData();
+    fd.append('metadata',new Blob([JSON.stringify({name:o.name,parents:[fo]})],{type:'application/json'}));fd.append('file',o.blob);
+    var r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd},o.tap);return r.id}
+  async function getFile(id,tap){var r=await api('files/'+id+'?alt=media',{raw:true},tap);return await r.blob()}
+  async function delFile(id){await api('files/'+id,{method:'DELETE',raw:true},false);return true}
   function synced(app){return +(lsGet('owh_drv_sync_'+app)||0)}
   function linked(){return !!lsGet('owh_drv_email')}
   function signOut(){try{sessionStorage.removeItem(TK)}catch(e){}try{Object.keys(localStorage).forEach(function(k){if(/^owh_drv_(email|fold_|file_)/.test(k))localStorage.removeItem(k)})}catch(e){}}
@@ -103,5 +109,5 @@
     if(/network|Failed to fetch/i.test(m))return 'No internet. Check the connection and try again.';
     return m||'Something went wrong.'}
   function ago(t){if(!t)return 'never';var d=Math.floor((Date.now()-t)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'}
-  window.OWHDrive={pull:pull,push:push,synced:synced,linked:linked,signOut:signOut,token:token,backup:backup,list:list,read:read,last:last,auto:auto,due:due,ready:ready,email:email,why:why,ago:ago};
+  window.OWHDrive={putFile:putFile,getFile:getFile,delFile:delFile,pull:pull,push:push,synced:synced,linked:linked,signOut:signOut,token:token,backup:backup,list:list,read:read,last:last,auto:auto,due:due,ready:ready,email:email,why:why,ago:ago};
 })();

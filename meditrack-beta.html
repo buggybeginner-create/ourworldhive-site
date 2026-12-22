@@ -239,7 +239,7 @@ textarea.inp{min-height:80px;resize:vertical}
 /* MediTrack: medicine dose tracker. (c) DUKEKRRISH. All rights reserved.
    Data lives on this phone (localStorage) and in the user's own Google Drive (folder "MediTrack", file meditrack-data.json).
    No Firebase database reads or writes, except a Contact Us message when the user sends one. */
-var MT_VER='2026-12-22.1';
+var MT_VER='2026-12-22.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const KEY='mt_data_v1',SKEY='mt_set_v1';
@@ -795,17 +795,17 @@ async function webCandidates(name,max,manual){const all=[],seen=new Set(),DW=dru
  for(const [q,must] of webQueries(name,manual)){const L=await wikiTry(q);
   L.forEach((x,i)=>{if(seen.has(x.url))return;const t=' '+mkey(x.t)+' ';if(t.indexOf(' '+must+' ')<0&&t.indexOf(' '+must+'s ')<0)return;seen.add(x.url);
    let sc=-i*.05;if(/ tablets?| tbl| strips?| tabs| capsules?| pills?| blister| \d+ ?mg| syrup| injection| inhaler| box| pack/.test(t))sc+=2;if(/jpe?g/.test(x.mime))sc+=1;else sc-=1;
-   t.split(' ').forEach(w=>{if(w.length>=6&&w!==must&&DW.has(w))sc-=3});x.sc=sc;all.push(x)})}
+   if(/ crystals?| powder| molecule| synthesis| factory| plant| sign| advert| poster| chart| book| bottle cap/.test(t))sc-=2;t.split(' ').forEach(w=>{if(w.length>=6&&w!==must&&DW.has(w))sc-=3});x.sc=sc;all.push(x)})}
  return all.sort((a,b)=>b.sc-a.sc).slice(0,max)}
 async function saveWeb(c,key,name){const r=await fetch(c.url);if(!r.ok)throw new Error('download');const b=await r.blob();
  return savePhoto(b,key,name,{src:'web',credit:c.art,lic:c.lic,page:c.page,title:c.t})}
 /* after a course is saved: for each medicine with no photo yet, bring one picture from the web (once per medicine) */
 async function autoWebPhotos(meds){let tried={};try{tried=JSON.parse(localStorage.getItem('mt_webtry')||'{}')}catch(e){}let got=0;
  for(const m of meds){const k=mkey(m.name);if(!k||photosOf(k).length||tried[k])continue;tried[k]=Date.now();
-  try{const c=(await webCandidates(m.name,3)).filter(x=>x.sc>=2.5)[0];if(c){await saveWeb(c,k,m.name);got++}}catch(e){}}
+  try{const c=(await webCandidates(m.name,3)).filter(x=>x.sc>=1)[0];if(c){await saveWeb(c,k,m.name);got++}}catch(e){}}
  try{localStorage.setItem('mt_webtry',JSON.stringify(tried))}catch(e){}if(got){save();render();toast('🖼️ '+got+' medicine photo'+(got>1?'s':'')+' added from the web. Check them in Gallery.')}}
 async function findOnline(key,name){openSheet(sTop('Photos From The Web')+`<div class="small muted mb">Searching free pictures for <b>${esc(name)}</b>…</div><div id="wl" class="pgrid"></div>`);
- $('#shb').dataset.view='web|'+key;let L=[];try{L=await webCandidates(name,9,true)}catch(e){}const el=$('#wl');if(!el)return;window.__webL=L;
+ $('#shb').dataset.view='web|'+key;let L=[];try{L=(await webCandidates(name,12,true)).filter(x=>x.sc>-1.5).slice(0,9)}catch(e){}const el=$('#wl');if(!el)return;const sm=el.previousElementSibling;if(sm)sm.remove();window.__webL=L;
  el.outerHTML=L.length?`<div class="small muted mb">Tap the picture that matches your medicine. Pictures from Wikimedia Commons; they may show the medicine in general, not your exact brand.</div><div class="pgrid">${L.map((c,i)=>`<button class="pt" data-a="webPick" data-v="${i}" data-k="${esc(key)}" data-n="${esc(name)}"><img src="${esc(c.url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><i>${esc(c.lic||'Free')}</i></button>`).join('')}</div>`
   :`<div class="card pad">No free picture was found for this medicine online. Take a photo of the strip or box and add it.</div><label class="btn w" style="margin-top:10px">${I('plus')} Add Photo<input type="file" accept="image/*" multiple hidden data-c="phAdd" data-k="${esc(key)}" data-n="${esc(name)}"></label>`}
 /* all medicines the user has, by name: key -> {name, uses:[{c,m,p}]} */

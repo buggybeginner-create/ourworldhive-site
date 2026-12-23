@@ -37,6 +37,7 @@ summary::after{content:"";position:absolute;right:8px;top:50%;width:9px;height:9
 svg text.wl{fill:var(--op);font-weight:600}svg text.rm{font-weight:700;fill:var(--ink)}#chain{display:grid;gap:6px;margin:6px 0 10px}#chain button{text-align:left;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;line-height:1.3}#chain span{flex:1 1 100%;color:var(--op);font-size:15px}#chain span.off{color:var(--mut)}#chain i,#goes{font-style:normal}#chain i{font-size:13px;padding:1px 7px;border-radius:3px;border:1px solid var(--ln)}#chain i.rl{background:var(--ink);color:var(--pan);border-color:var(--ink)}#goes{color:var(--op);font-weight:600}
 svg text.tv{fill:var(--pv);font-weight:700;paint-order:stroke;stroke:var(--pan);stroke-width:5px;stroke-linejoin:round}svg text.tv.m{font-weight:500;fill:var(--ink)}#stabs{max-width:640px;margin:0 auto 10px}#stabs button{padding:6px 4px;line-height:1.15;font-size:15px}.st{margin-bottom:8px}.st code{margin:2px 0 0}#qmsg{color:var(--op)}#calc:empty,#sd:empty{display:none}.f .chk input{width:22px!important}
 #now{margin:0 0 8px;padding-left:20px}#now li{margin-bottom:4px}svg text.wt{fill:var(--pv);font-weight:700}svg text.pu{fill:var(--mut)}#howd{margin-bottom:8px}
+#drill{position:sticky;top:62px;z-index:4;border:2px solid var(--act);max-height:44vh;overflow:auto}#operate>#drill{grid-column:1/-1}#drill p{margin:6px 0}#dhh{color:var(--op);font-weight:700}#dhh:empty{display:none}#dl{font-weight:600;color:var(--pv);font-size:15px;white-space:pre-wrap}.pb{height:6px;background:var(--in);margin:8px 0;border-radius:3px;overflow:hidden}.pb i{display:block;height:100%;background:var(--act)}.rs>div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:4px 0;font-size:15px}.rs i{font-style:normal;font-weight:700;color:var(--sp)}.rs .no i{color:var(--al)}svg text.ac{fill:var(--mut);font-weight:600}svg text.ac.bad{fill:var(--al)}#chain i.bad{background:var(--al);color:#fff}body.sh #drill{max-height:30vh}#pills .go{flex-basis:100%}
 </style></head><body>
 <style>
 header{background:var(--pan);border-bottom:1px solid var(--ln);padding-top:14px}
@@ -64,9 +65,10 @@ nav div{max-width:1600px;margin:auto;display:grid;grid-template-columns:repeat(5
 #alist .un i{animation:fl 1s steps(2) infinite}@keyframes fl{50%{opacity:.35}}
 @media(min-width:740px) and (orientation:landscape),(min-width:900px){#operate:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#scada{max-height:calc(100vh - 380px);min-height:300px}#trend{height:clamp(200px,calc(100vh - 420px),460px)}}
 </style>
-<section id="operate">
+<section id="operate"><div class="pan" id="drill" hidden></div>
 <div class="pan"><div class="row bar"><h2 style="margin:0">Process view</h2><span class="mut" id="clock"></span></div><svg id="scada" viewBox="0 0 520 540" role="img" aria-label="Live process mimic"></svg><div class="row leg" style="margin:6px 0 2px;font-size:14px"><span style="color:var(--pv)">→ PV</span><span style="color:var(--op)">→ OP</span><span style="color:var(--p2)">→ Feedforward</span><span class="mut">→ Not in use</span></div><h3 style="margin-top:10px">What is happening now</h3><ul id="now"></ul><h3 style="margin-top:8px">Who controls what</h3><div id="chain"></div><details id="howd"><summary>How this control works<span>What it is and why it is used</span></summary><div class="bd" id="how"></div></details><p class="mut" style="margin:6px 0">Tap any item to operate it, see its live calculation, or change its limits.</p><div class="row" id="pills"></div><p id="note" style="margin:10px 0 0"></p></div>
 <div class="pan" id="trp"><div class="row bar"><h2 style="margin:0">Trend</h2><select id="win" aria-label="Trend window"><option value="120">2 min</option><option value="300" selected>5 min</option><option value="900">15 min</option><option value="3000">50 min</option></select></div><div class="row leg" id="leg"></div><canvas id="trend"></canvas><div class="met" id="met"></div></div>
+<details class="pan" id="tsd"><summary>Guided tests<span>Load change, mode switching, faults and operator mistakes</span></summary><div class="bd" id="tests"></div></details>
 <details class="pan" id="dsd"><summary>Disturb the process<span>Load, supply and faults</span></summary><div class="bd" id="dist"></div></details>
 <details class="pan" id="ald"><summary>Alarm list<span>History and acknowledge</span></summary><div class="bd"><button id="ack">Acknowledge all</button><div id="alist" style="margin-top:8px"></div></div></details>
 </section>
@@ -96,6 +98,8 @@ table.pair td,table.pair th{text-align:left}table{border-collapse:collapse;width
 <div class="pan" style="margin-bottom:8px"><h2>Which control strategy do I need?</h2><p class="mut">Tap the question that matches your process.</p><div class="lst" id="gpick"></div></div>
 <details class="pan"><summary>VFD doubt: will speed come down after PV matches SP?<span>Short answer: not by itself</span></summary><div class="bd"><p><b>When PV equals SP, the error is zero and the PID holds the speed where it is.</b> That speed is what the process needs at this moment.</p><h3>When speed does come down</h3><ul><li>PV goes above SP. The error changes sign and the PID reduces speed.</li><li>The load falls. Less speed is needed for the same SP.</li><li>After a fast start, speed often peaks and then settles lower by itself.</li></ul><h3>If you want the lowest rpm always</h3><ul><li><b>Only a VFD, no valve:</b> each load and SP has one matching speed. To run slower you must lower the SP or the load. A high speed limit only stops the PV from reaching SP.</li><li><b>VFD with a valve or damper:</b> many pairs give the same flow. Add the slow position controller. It brings speed down until the valve is about 85 % open.</li></ul><p>Pump and fan power changes with speed cubed: 80 % speed needs about 51 % power, when static head is small.</p><button class="go" data-ex="Cooling water flow at lowest pump speed">Load example: lowest pump speed</button></div></details>
 <details class="pan"><summary>Why do both PID outputs look almost the same?<span>Master and slave in cascade</span></summary><div class="bd"><p><b>It is correct, but the two numbers mean different things.</b></p><ul><li>Master output is a flow request, in percent of the flow range.</li><li>Slave output is the valve opening, in percent.</li></ul><p>In steady state the slave flow is equal to its setpoint. If the valve gives exactly 100 % flow at 100 % opening, both numbers become equal. That is a coincidence of the valve size, not a rule.</p><p>Real valves are larger than needed. Here the valve gives 130 % flow when fully open, so the slave output is lower. Change valve capacity or supply pressure and watch only the slave output move, while the master output stays.</p></div></details>
+<details class="pan"><summary>How to find Kp, Kd and Kff<span>Gains for feedforward</span></summary><div class="bd"><p>These gains describe the process, not the PID. Kd here is the disturbance gain. It is not the derivative term.</p><ol><li>Put the loop in Manual and wait until PV and load are steady.</li><li>Step the output by 3 to 5 %. Wait. Kp = change in PV / change in output.</li><li>Go back to the start point and wait again.</li><li>Change the load by a small known amount, output fixed. Kd = change in PV / change in load.</li><li>Kff = −Kd / Kp. The minus sign makes the output cancel the disturbance.</li><li>Start with 70 to 80 % of this Kff, test a load change, then adjust.</li></ol><p>Use percent of range for all three values. If level never becomes steady, compare the slopes instead of the final values.</p><p><b>Shortcut from plant data:</b> take two steady points in Auto at different loads with the same setpoint. Kff = change in output / change in load.</p></div></details>
+<details class="pan"><summary>Direct or reverse action?<span>How to choose it</span></summary><div class="bd"><ul><li>Ask: when the output rises, does PV rise or fall?</li><li>PV rises: use Reverse. PV too high must lower the output.</li><li>PV falls: use Direct. PV too high must raise the output.</li></ul><p>Examples of Reverse: heating steam, feedwater to a drum, coal feed. Examples of Direct: cooling water, spray water, tank outlet valve, ID fan on draft.</p><p>The fail position of the valve does not change this rule here, because the output always means percent open.</p></div></details>
 <details class="pan"><summary>Meaning of every label<span>PV, SP, OP, modes and status words</span></summary><div class="bd"><dl><dt>PV, SP, OP</dt><dd>Measured value, target, and output to the valve or VFD.</dd><dt>Manual (MAN), Auto, Cascade (CAS)</dt><dd>You move the output. The PID moves it to your setpoint. The PID follows a setpoint from another block.</dd><dt>TRACK, FOLLOW, ACTIVE</dt><dd>Copying another block for a bumpless switch. Waiting behind a selector. In control now.</dd><dt>ILK, TRIP</dt><dd>Interlock holds the output at its fail position until reset.</dd><dt>BAD</dt><dd>The transmitter signal is outside 3.6 to 21 mA.</dd><dt>P, I, D term</dt><dd>Share of the output from present error, past error and trend.</dd><dt>Overshoot, Settling, IAE</dt><dd>How far PV passed SP, how long it took to stay near SP, and the total error area. Lower is better.</dd><dt>Load, Supply, Stress</dt><dd>Disturbances you can push to test the loop.</dd></dl></div></details>
 <h2 style="margin:16px 4px 8px">Build each strategy</h2><div id="glist"></div>
 <details class="pan"><summary>Steps for any new loop<span>From process to running in Auto</span></summary><div class="bd"><ol><li>Write down the PV, its normal value, range and unit.</li><li>Decide what moves it: valve, damper or VFD.</li><li>Ask: when the element opens, does PV rise or fall? This fixes Reverse or Direct action.</li><li>List what disturbs it. If you can measure or control that, use feedforward or cascade.</li><li>Decide the fail position with the process team.</li><li>Draw the blocks: AI, SP, PID, interlock, AO. Add tracking wherever a block can be switched off.</li><li>Simulate the 4–20 mA signal and check range, alarms and trip before starting.</li><li>Start in Manual, stroke the element, then run a small step test.</li><li>Tune, switch to Auto at normal load and test a small setpoint change.</li></ol></div></details>
@@ -154,12 +158,14 @@ const hasP3=s=>s==='combo'||isThr(s), okP3=s=>s==='combo'?['press','cur','pow','
 /* load change raises the PV for these; for the others it lowers the PV */
 const RISE=['draft','dp','nox','cur','pow'];
 const loadName=c=>{const t=T[c.p1.type];return c.strat==='split'?'Load (raises PV)':c.strat==='dec'?'Load (lowers PV)':c.sign<0&&['level','press'].includes(t.m)?'Inflow':c.sign<0&&t.m==='ph'?'Alkali load':t.load};
+/* process flow at 100 % load, used where the PV itself is not a flow */
+const FD={draft:[400000,'Nm³/h'],o2:[400000,'Nm³/h'],dp:[400000,'Nm³/h'],nox:[2000,'kg/h'],press:[100,'t/h'],hum:[20000,'Nm³/h'],ph:[500,'L/h']};
 const DT=.1, TV=.5;
 function mkP(type,no){const t=T[type];return{type,unit:t.d,lo:t.lo,hi:t.hi,sp:50,no}}
 function defCfg(strat='single',a='level',b='flow',d='steam'){
  const c={name:'',strat,p1:mkP(a,101),p2:mkP(b,102),p3:mkP(okP3(strat).includes(d)?d:okP3(strat)[0],103),sign:T[a].sign||1,el:T[isCas(strat)?b:a].el,fail:'FC',ch:'lin',
  act1:'rev',act2:'rev',spLo:0,spHi:100,opLo:0,opHi:100,ramp:0,scan:.25,tf:.5,sqrt:false,eq:'B',spTrack:true,
- al:{HH:92,H:85,L:15,LL:8},trip:{HH:false,LL:false},t1:{Kc:1,Ti:20,Td:0},t2:{Kc:1,Ti:5,Td:0},t3:{Kc:1,Ti:5,Td:0},comp:true,minSp:30,cap:130,ratio:1,bias:0,gap:2,k12:.4,k21:.3,dec:true,ff:true,kff:0};
+ al:{HH:92,H:85,L:15,LL:8},trip:{HH:false,LL:false},t1:{Kc:1,Ti:20,Td:0},t2:{Kc:1,Ti:5,Td:0},t3:{Kc:1,Ti:5,Td:0},comp:true,minSp:30,cap:isCas(strat)?130:100,fd:FD[a]?FD[a][0]:200,fu:FD[a]?FD[a][1]:'m³/h',hz:50,rpm:1480,v:2,ratio:1,bias:0,gap:2,k12:.4,k21:.3,dec:true,ff:true,kff:0};
  if(strat==='override')c.p2.sp=70;if(strat==='combo')c.p3.sp=70;if(strat==='vpc'){c.p2.sp=85;if(c.el==='vfd')c.el='valve'}if(strat==='ratio')c.ratio=+((c.p1.hi-c.p1.lo)/(c.p2.hi-c.p2.lo)).toPrecision(4);fixAct(c);return c}
 /* correct controller action: process gain + needs reverse, process gain - needs direct */
 const rightAct=(c,n)=>n===1&&c.sign<0&&hasSign(c.strat)?'dir':'rev';
@@ -188,7 +194,7 @@ class Plant{
  delay(b,v,th){b.push(v);const n=Math.round(th/DT);while(b.length>n+1)b.shift();return b.length>n?b[0]:b[0]}
  /* one 0.1 s step of the physical law for the controlled variable; f = 0..1 opening effect */
  main(f,s,sign){const c=this.c,t=T[c.p1.type],L=this.ld/100,x=this.x1;let d;
-  if(t.m==='flow'){const q=100*root(s)*(sign>0?f:1-f)*root(1.5-L);d=(q-x)/t.tau}
+  if(t.m==='flow'){const q=100*root(s)*(sign>0?f:Math.max(0,1-f))*root(1.5-L);d=(q-x)/t.tau}
   else if(t.m==='level')d=sign>0?(f*root(s)-L*root(x/50))*100/t.tau:(L*root(s)-f*root(x/50))*100/t.tau;
   else if(t.m==='press')d=sign>0?(f*root(1.5*s-x/100)-L*x/50)*100/t.tau:(L*root(1.5*s-x/100)-f*x/50)*100/t.tau;
   else{const g=this.delay(this.b1,f,t.th);
@@ -197,9 +203,9 @@ class Plant{
    else d=(100*(sign>0?g*root(s):1-g*root(s))*(RISE.includes(c.p1.type)?.75+L/2:1.25-L/2)-x)/t.tau}
   this.x1=clamp(x+d*DT,t.m==='level'?0:-5,t.m==='level'?100:105)}
  step(a,b=0){const c=this.c,s=this.sup/100;if(!this.air){a=c.fail==='FO'?100:0;b=c.strat==='split'?100-a:a}
-  this.v1=this.act(this.v1,a,0);this.v2=this.act(this.v2,b,1);const f=F(this.v1,c.ch),f2=F(this.v2,c.ch),t=T[c.p1.type];
+  this.v1=this.act(this.v1,a,0);this.v2=this.act(this.v2,b,1);const k=c.cap/100,f=k*F(this.v1,c.ch),f2=k*F(this.v2,c.ch),t=T[c.p1.type];
   switch(c.strat){
-  case'five':case'combo':case'three':case'cascade':{const tau=Math.min(T[c.p2.type].tau,t.tau/5),drum=isThr(c.strat)&&t.m==='level';if(drum)this.x1=this.ms;this.x2=clamp(this.x2+(c.cap*f*root(s)-this.x2)*DT/tau,0,105);this.main(clamp(this.x2/100,0,1),1,c.sign);
+  case'five':case'combo':case'three':case'cascade':{const tau=Math.min(T[c.p2.type].tau,t.tau/5),drum=isThr(c.strat)&&t.m==='level';if(drum)this.x1=this.ms;this.x2=clamp(this.x2+(100*f*root(s)-this.x2)*DT/tau,0,105);this.main(clamp(this.x2/100,0,1),1,c.sign);
    if(c.strat==='combo')this.x3=clamp(this.x3+(100*f*root(s)*(.3+.016*this.stress)-this.x3)*DT/2.5,0,105);else this.x3+=(this.ld-this.x3)*DT/.5;if(drum){/* drum swell and shrink: a load rise lifts the level for a while */this.ms=this.x1;this.sw+=(this.ld-this.sw)*DT/12;this.x1=clamp(this.ms+.3*(this.ld-this.sw),0,100)}break}
   case'ratio':this.x2+=(this.wild-this.x2)*DT/3;this.main(f,s,1);break;
   case'ff':this.x2+=(this.ld-this.x2)*DT/.5;this.main(f,s,c.sign);break;
@@ -303,6 +309,80 @@ function retune(c){const m1=identify(c,1);let m2=null;if(isCas(c.strat)||['overr
  if(m1){const m={...m1};if(isCas(c.strat)&&m2)m.K=m1.K/m2.K;if(c.strat==='dec'&&c.dec)m.K*=1-c.k12*c.k21;c.t1=rules(m)[T[c.p1.type].m==='temp'&&c.strat!=='cascade'?2:0][1]}
  if(c.strat==='combo'){const m=identify(c,3);if(m)c.t3=rules(m)[0][1]}if(c.strat==='vpc')c.t2=lim({Kc:.5,Ti:Math.max(20,3*c.t1.Ti)});
  if(c.strat==='ff'||isThr(c.strat)){const a=identify(c,1,{ld:50}),b=identify(c,1,{ld:60}),g=m=>isThr(c.strat)?c.cap*F(m.u0,c.ch):m.u0;c.kff=a&&b?+((g(b)-g(a))/10).toFixed(2):0}}
+/* Gains for feedforward, found the same way as in a plant: move one thing, hold the other, read PV */
+let ffC={};function ffTest(c){const key=JSON.stringify([c.strat,c.p1,c.p2,c.p3,c.sign,c.cap,c.ch]);if(ffC.key===key)return ffC;const LEN={flow:40,lag:180,level:900,press:250,temp:450,ph:240}[T[c.p1.type].m];
+ const m=identify(c,1,{ld:50});if(!m)return null;const thr=isThr(c.strat),at=(v,ld)=>{const p=new Plant(c,{ld});for(let i=0;i<LEN/DT;i++)p.step(v,50);return p},D=thr?1/(c.cap/100):1,a=at(m.u0-D,50),b=at(m.u0+D,50),l=at(m.u0,49),h=at(m.u0,51),oa=thr?a.x2:m.u0-1,ob=thr?b.x2:m.u0+1;
+ const Kp=(b.x1-a.x1)/(ob-oa),Kd=(h.x1-l.x1)/2;return ffC={key,Kp,Kd,Kff:-Kd/Kp,oa,ob,pa:a.x1,pb:b.x1,la:l.x1,lb:h.x1}}
+/* ===== Guided tests: an operator session with a check after every step =====
+   op: a step the operator does (waited for in practice mode). a: action, w: action was done, c: finished and passed, max: seconds */
+const REV=a=>a==='rev'?'dir':'rev';
+const T_OK=(d,b=1.3)=>d.near(b),BACK={t:'Everything is set back to normal. Wait until PV is steady at SP.',a:d=>d.restore(),c:d=>T_OK(d),max:1500,r:d=>`Back at setpoint after ${d.sec()} s`};
+const AUTO=(t)=>({op:1,t,h:'Tap {1}, then Auto',a:d=>{if(isCas(d.C.strat)&&d.S.m2!=='CAS')d.S.setMode(2,'CAS');d.S.setMode(1,d.m1)},w:d=>d.S.m1!=='MAN'&&(!isCas(d.C.strat)||d.S.m2==='CAS'),c:d=>d.sec()>=2,max:20,ok:d=>d.C.strat==='ratio'||Math.abs(d.S.op1-d.x.op)<3+d.C.t1.Kc*1.5,r:d=>d.C.strat==='ratio'?'Control is back, and the setpoint follows the ratio again':`Output moved ${Math.abs(d.S.op1-d.x.op).toFixed(1)} % during the switch: bumpless`});
+const SPB={op:1,t:'Set the setpoint back to its old value.',h:'Tap {1}, enter the setpoint {sp}',a:d=>{if(d.C.strat!=='ratio')d.S.setSP(1,d.sp1)},w:d=>d.C.strat==='ratio'||Math.abs(d.S.sp1-d.sp1)<1,c:d=>T_OK(d),max:1500,r:d=>`PV reached setpoint in ${d.sec()} s`};
+const TESTS=[
+{k:'load',n:'Load change',g:'Disturbance',l:'Feedback, or feedforward plus feedback, brings PV back without the operator.',s:[
+ {t:'The load is raised by 12 %. Watch PV leave SP and the output move to bring it back.',a:d=>{d.S.pl.ld=d.ld+12},c:d=>d.sec()>20&&T_OK(d),max:1500,r:d=>`Largest error ${d.dev.toFixed(1)} %, back in ${d.sec()} s`},
+ {t:'The load returns to normal. Watch the opposite movement.',a:d=>{d.S.pl.ld=d.ld},c:d=>d.sec()>20&&T_OK(d),max:1500,r:d=>`Largest error ${d.dev.toFixed(1)} %, back in ${d.sec()} s`}]},
+{k:'sup',n:'Supply pressure drop',g:'Disturbance',on:c=>c.strat!=='split',l:'The final element must open more to pass the same flow. In cascade the slave does this before the main PV notices.',s:[
+ {t:'Supply to the final element falls to 80 %. Watch the output open more.',a:d=>{d.S.pl.sup=80},c:d=>d.sec()>20&&T_OK(d),max:1500,r:d=>`Largest error ${d.dev.toFixed(1)} %. Output went from ${d.x.op.toFixed(0)} to ${d.S.op1.toFixed(0)} %`},
+ {t:'Supply is normal again.',a:d=>{d.S.pl.sup=100},c:d=>d.sec()>20&&T_OK(d),max:1500,r:d=>`Largest error ${d.dev.toFixed(1)} %, back in ${d.sec()} s`}]},
+{k:'sp',n:'Setpoint change',g:'Disturbance',on:c=>c.strat!=='ratio',l:'Overshoot and settling time show the quality of tuning.',s:[
+ {op:1,t:'Change the setpoint by 8 % of range.',h:'Tap {1}, enter the setpoint {sp2}',a:d=>d.S.setSP(1,d.sp1+d.dir*8),w:d=>Math.abs(d.S.sp1-d.sp1)>3,c:d=>d.sec()>15&&T_OK(d),max:1500,r:d=>`PV reached the new setpoint in ${d.sec()} s`},SPB]},
+{k:'vpc',n:'Will VFD speed come down again?',g:'Disturbance',on:c=>c.strat==='vpc',l:'Speed rises only while the valve needs it. The second controller then brings it down to the lowest useful speed.',s:[
+ {op:1,t:'Raise the setpoint. The valve opens first, then the speed follows.',h:'Tap {1}, enter the setpoint {sp2}',a:d=>d.S.setSP(1,d.sp1+18),w:d=>Math.abs(d.S.sp1-d.sp1)>3,c:d=>d.sec()>60&&T_OK(d)&&Math.abs(d.S.pv2-d.S.w2)<2,max:1500,r:d=>`Speed went from ${d.x.op2.toFixed(0)} to ${d.S.op2.toFixed(0)} %`},
+ {op:1,t:'Set the setpoint back to its old value.',h:'Tap {1}, enter the setpoint {sp}',a:d=>d.S.setSP(1,d.sp1),w:d=>Math.abs(d.S.sp1-d.sp1)<1,c:d=>d.sec()>60&&T_OK(d)&&Math.abs(d.S.pv2-d.S.w2)<2,max:1500,r:d=>`Speed came down from ${d.x.op2.toFixed(0)} to ${d.S.op2.toFixed(0)} %`}]},
+{k:'man',n:'Auto to Manual and back',g:'Operator switching',l:'The integral follows the output in Manual, so the switch gives no jump.',s:[
+ {op:1,t:'Switch {1} to Manual. The output must stay where it is.',h:'Tap {1}, then Manual',a:d=>d.S.setMode(1,'MAN'),w:d=>d.S.m1==='MAN',c:d=>d.sec()>=3,max:20,ok:d=>Math.abs(d.S.op1-d.x.op)<3,r:d=>`Output moved ${Math.abs(d.S.op1-d.x.op).toFixed(1)} % during the switch: bumpless`},
+ {op:1,t:'Move the output by 5 %. Nobody corrects PV now.',h:'Tap {1}, change the output, Enter',a:d=>d.S.setOP(1,d.S.man1+d.odir*5),w:d=>Math.abs(d.S.man1-d.x.man)>=2,c:d=>d.sec()>=60,max:90,r:d=>`PV moved ${Math.abs(d.S.pv1-d.x.pv).toFixed(1)} % and stays there`},
+ AUTO('Switch {1} back to Auto.'),SPB]},
+{k:'cas',n:'Cascade to Auto and back',g:'Operator switching',on:c=>isCas(c.strat),l:'While the slave is out of Cascade the master only tracks, so returning is safe.',s:[
+ {op:1,t:'Switch the slave {2} from Cascade to Auto. It keeps its last setpoint.',h:'Tap {2}, then Auto',a:d=>d.S.setMode(2,'AUTO'),w:d=>d.S.m2==='AUTO',c:d=>d.sec()>=3,max:20,ok:d=>Math.abs(d.S.sp2-d.x.sp2)<2,r:d=>`Slave setpoint moved ${Math.abs(d.S.sp2-d.x.sp2).toFixed(1)} %: bumpless`},
+ {op:1,t:'Change the slave setpoint yourself by 6 %. The main PV drifts, because {1} has no control now.',h:'Tap {2}, change the setpoint, Enter',a:d=>d.S.setSP(2,d.S.sp2+(d.S.sp2>70?-6:6)),w:d=>Math.abs(d.S.sp2-d.x.sp2)>=2,c:d=>d.sec()>=60,max:90,r:d=>`Main PV moved ${Math.abs(d.S.pv1-d.x.pv).toFixed(1)} % with no correction`},
+ {op:1,t:'Switch the slave {2} back to Cascade. {1} takes over again.',h:'Tap {2}, then Cascade',a:d=>d.S.setMode(2,'CAS'),w:d=>d.S.m2==='CAS',c:d=>d.sec()>5&&T_OK(d),max:1500,r:d=>`PV reached setpoint in ${d.sec()} s`}]},
+{k:'rat',n:'Ratio to Auto and back',g:'Operator switching',on:c=>c.strat==='ratio',l:'In Auto the controlled stream no longer follows the wild stream, and the ratio is lost.',s:[
+ {op:1,t:'Switch {1} from Ratio to Auto. It keeps its last setpoint.',h:'Tap {1}, then Auto',a:d=>d.S.setMode(1,'AUTO'),w:d=>d.S.m1==='AUTO',c:d=>d.sec()>=3,max:20,r:d=>`Output moved ${Math.abs(d.S.op1-d.x.op).toFixed(1)} % during the switch: bumpless`},
+ {t:'The wild stream changes by 12 %. {1} does not follow it.',a:d=>{d.S.pl.wild=d.wild+12},c:d=>d.sec()>=40,max:60,r:d=>`Wild stream moved ${Math.abs(d.S.pv2-d.x.pv2).toFixed(0)} %, setpoint moved ${Math.abs(d.S.sp1-d.x.sp).toFixed(0)} %`},
+ {op:1,t:'Switch {1} back to Ratio.',h:'Tap {1}, then Ratio',a:d=>d.S.setMode(1,'CAS'),w:d=>d.S.m1==='CAS',c:d=>d.sec()>5&&T_OK(d),max:900,r:d=>`PV reached setpoint in ${d.sec()} s`},BACK]},
+{k:'lim',n:'Limit controller takes over',g:'Operator switching',on:c=>c.strat==='override'||c.strat==='combo',l:'The limit has priority. The normal PV is given up until the limit is safe again.',s:[
+ {t:'Stress on the limited PV rises. Watch the low selector change over.',a:d=>{d.S.pl.stress=100;d.S.pl.ld=Math.min(85,d.ld+12)},c:d=>d.S.sel===(d.C.strat==='combo'?3:2)&&d.sec()>60,max:900,ok:d=>Math.abs(d.S['pv'+(d.C.strat==='combo'?3:2)]-d.S['w'+(d.C.strat==='combo'?3:2)])<3,r:d=>`The limit controller holds its PV within 3 % of the limit`},
+ {t:'The stress is gone. The normal controller takes the valve back.',a:d=>{d.S.pl.stress=d.stress;d.S.pl.ld=d.ld},c:d=>d.S.sel===(d.C.strat==='combo'?2:1)&&T_OK(d),max:1500,r:d=>`PV reached setpoint in ${d.sec()} s`}]},
+{k:'split',n:'Change over between valves A and B',g:'Operator switching',on:c=>c.strat==='split',l:'Only one valve works at a time. The gap in the middle keeps them apart.',s:[
+ {t:'The load falls. Valve A must do the work.',a:d=>{d.S.pl.ld=30},c:d=>d.sec()>20&&T_OK(d)&&d.S.c1>1&&d.S.c2<.5,max:1500,r:d=>`A ${d.S.c1.toFixed(0)} %, B ${d.S.c2.toFixed(0)} %`},
+ {t:'The load rises. Valve B must do the work.',a:d=>{d.S.pl.ld=72},c:d=>d.sec()>20&&T_OK(d)&&d.S.c2>1&&d.S.c1<.5,max:1500,r:d=>`A ${d.S.c1.toFixed(0)} %, B ${d.S.c2.toFixed(0)} %`},BACK]},
+{k:'forget',n:'Loop left in Manual',g:'Operator mistake',l:'A loop in Manual cannot answer a load change. Always note why a loop is in Manual, and return it to Auto.',s:[
+ {op:1,t:'Switch {1} to Manual and leave it there.',h:'Tap {1}, then Manual',a:d=>d.S.setMode(1,'MAN'),w:d=>d.S.m1==='MAN',c:d=>d.sec()>=3,max:20,r:d=>`Output is fixed at ${d.S.op1.toFixed(0)} %`},
+ {t:'Now the load changes by 15 %. Watch PV drift away with no correction.',a:d=>{d.S.pl.ld=d.ld+15},c:d=>d.sec()>=40&&Math.abs(d.S.pv1-d.x.pv)>3||d.sec()>240,max:260,r:d=>`PV drifted ${Math.abs(d.S.pv1-d.x.pv).toFixed(1)} % in ${d.sec()} s`},
+ {t:'The load returns to normal.',a:d=>{d.S.pl.ld=d.ld},c:d=>d.sec()>=5,max:10,r:d=>'Ready to return to Auto'},AUTO('Switch {1} back to Auto.'),SPB]},
+{k:'act',n:'Wrong controller action',g:'Operator mistake',l:'With the wrong action every correction makes the error bigger. Check Direct or Reverse before the first start.',s:[
+ {op:1,t:'Set the action of {1} the wrong way round, and give PV a small push.',h:'Tap {1}, Limits and settings, change Action',a:d=>{d.C.act1=REV(d.act)},w:d=>d.C.act1!==d.act,p:d=>{d.S.pl.ld=d.ld+4;if(d.C.strat==='ratio')d.S.pl.wild=d.wild+4;else d.S.setSP(1,d.S.sp1+d.dir*2)},c:d=>Math.abs(d.S.pv1-d.S.w1)>8||d.S.a.hold,max:1500,r:d=>`Error grew to ${Math.abs(d.S.pv1-d.S.w1).toFixed(0)} % and the loop ran away`},
+ {op:1,t:'Set the correct action again. The loop recovers.',h:'Tap {1}, Limits and settings, change Action',a:d=>{d.C.act1=d.act},w:d=>d.C.act1===d.act,p:d=>{d.restore()},c:d=>T_OK(d),max:2400,r:d=>`Back at setpoint after ${d.sec()} s`}]},
+{k:'tx',n:'Transmitter wire break',g:'Fault',l:'0 mA is outside the valid range, so the DCS does not trust it. The operator must run the loop by hand until it is repaired.',s:[
+ {t:'The wire of {t1} breaks and the signal falls to 0 mA. The loop must go to Manual and hold.',a:d=>{d.S.fault='open'},c:d=>d.S.m1==='MAN'&&!d.S.q1&&d.sec()>=5,max:30,ok:d=>Math.abs(d.S.op1-d.x.op)<3,r:d=>`Loop is in Manual, output held at ${d.S.op1.toFixed(0)} %`},
+ {t:'The wire is repaired and the signal is good again.',a:d=>{d.S.fault='none'},c:d=>d.S.q1&&d.sec()>=5,max:30,r:d=>'Signal is GOOD, but the loop stays in Manual until the operator acts'},AUTO('Switch {1} back to Auto.'),SPB]},
+{k:'stick',n:'Sticky valve',g:'Fault',l:'A slow cycle that never ends points to the valve. Tuning cannot remove it.',s:[
+ {t:'The valve now sticks: it moves only after a 6 % change. Watch PV and output cycle.',a:d=>{d.S.fault='stick';d.S.pl.ld=d.ld+3},c:d=>d.sec()>=300,max:320,r:d=>`PV swings up to ${d.dev.toFixed(1)} % from setpoint`},
+ {t:'The valve is repaired. The cycle stops.',a:d=>{d.S.fault='none';d.S.pl.ld=d.ld},c:d=>d.sec()>20&&T_OK(d),max:1500,r:d=>`Back at setpoint after ${d.sec()} s`}]},
+{k:'air',n:'Actuator supply lost',g:'Fault',l:'The element goes to its fail position, whatever the PID asks. That position must be the safe one.',s:[
+ {t:'Air or power of the actuator is lost. The element moves to its fail position.',a:d=>{d.S.fault='air'},c:d=>d.sec()>=12,max:20,ok:d=>Math.abs(d.S.pl.v1-(d.C.fail==='FO'?100:0))<2,r:d=>`Position is ${d.S.pl.v1.toFixed(0)} %, while the PID asks for ${d.S.c1.toFixed(0)} %`},
+ {t:'The supply is back. The PID recovers the process.',a:d=>{d.S.fault='none'},c:d=>d.sec()>20&&T_OK(d),max:2400,r:d=>`Back at setpoint after ${d.sec()} s`}]},
+{k:'trip',n:'Interlock trip and restart',g:'Fault',l:'After a trip the loop restarts in Manual on purpose, so a person checks the plant first.',s:[
+ {t:'An interlock trips. The output goes to its fail position and all modes are locked.',a:d=>{d.S.ilk='TEST'},c:d=>d.sec()>=12,max:20,ok:d=>Math.abs(d.S.pl.v1-(d.C.fail==='FO'?100:0))<2,r:d=>`Position is ${d.S.pl.v1.toFixed(0)} %`},
+ {op:1,t:'Reset the interlock. The loop stays in Manual.',h:'Tap {1}, then Reset interlock',a:d=>d.S.resetIlk(),w:d=>!d.S.ilk,c:d=>d.sec()>=3,max:20,ok:d=>d.S.m1==='MAN',r:d=>'Reset done, the loop is in Manual'},
+ {op:1,t:'Switch {1} back to Auto, the slave first if there is one.',h:'Tap {1}, then Auto',a:d=>{if(isCas(d.C.strat))d.S.setMode(2,'CAS');if(d.C.strat==='dec')d.S.setMode(2,'AUTO');d.S.setMode(1,d.m1)},w:d=>d.S.m1!=='MAN'&&(!isCas(d.C.strat)||d.S.m2==='CAS'),c:d=>d.sec()>=3,max:20,r:d=>'The PID is in control again'},{...SPB,max:2400}]}];
+class Drill{
+ constructor(S,test,hand=false){this.S=S;this.C=S.c;this.test=test;this.hand=hand;const p=S.pl;Object.assign(this,{ld:p.ld,sup:p.sup,wild:p.wild,stress:p.stress,sp1:S.sp1,sp2:S.sp2,m1:S.m1,m2:S.m2,act:S.c.act1,i:-1,ph:'start',res:[],ok:0,dev:0});if(this.m1==='MAN')this.m1=S.c.strat==='ratio'?'CAS':'AUTO';
+  this.dir=S.sp1+8<=S.c.spHi&&S.sp1<75?1:-1;this.odir=S.op1>70?-1:1;S.fault='none';S.setSim(1,null);S.setSim(2,null);S.setSim(3,null);this.t0=S.t;this.x={}}
+ sec(){return Math.round(this.S.t-this.t0)}
+ near(b){return this.ok>=12&&Math.abs(this.S.pv1-this.S.w1)<b}
+ restore(){const S=this.S,p=S.pl;p.ld=this.ld;p.sup=this.sup;p.wild=this.wild;p.stress=this.stress;S.fault='none';S.ilk=null;this.C.act1=this.act;if(isCas(this.C.strat))S.setMode(2,'CAS');else if(this.C.strat==='dec'||this.C.strat==='vpc')S.setMode(2,this.m2);S.setMode(1,this.m1);if(this.C.strat!=='ratio'&&Math.abs(S.sp1-this.sp1)>.01)S.setSP(1,this.sp1)}
+ step(){return this.test.s[this.i]}
+ begin(){const S=this.S;this.x={op:S.op1,op2:S.op2,man:S.man1,pv:S.pv1,pv2:S.pv2,sp:S.sp1,sp2:S.sp2};this.dev=0;this.ok=0;this.t0=S.t;const s=this.step();if(s.op&&this.hand){this.ph='wait'}else{s.a(this);s.p&&s.p(this);this.ph='run'}}
+ next(){this.i++;if(this.i>=this.test.s.length){this.ph='done';this.restore()}else this.begin()}
+ tick(){const S=this.S,e=Math.abs(S.pv1-S.w1);this.ok=e<1.3?this.ok+DT:0;if(this.ph==='done'||this.ph==='stop')return;
+  if(this.ph==='start'){if(this.ok>=5||S.t-this.t0>900)this.next();return}
+  const s=this.step();if(this.ph==='wait'){if(s.w(this)){this.t0=S.t;this.dev=0;this.ok=0;s.p&&s.p(this);this.ph='run'}return}
+  this.dev=Math.max(this.dev,e);const sec=S.t-this.t0,ok=sec>.5&&s.c(this);if(ok||sec>s.max){const pass=ok&&(!s.ok||s.ok(this));this.res.push({ok:pass,t:s.t,r:pass?s.r(this):`Not reached in ${Math.round(sec)} s`});this.next()}}
+ stop(){if(this.ph!=='done'){this.ph='stop';this.restore()}}}
 /* Example loops: [group, name, builder, what to check] */
 const mkEx=(s,a,b,p1={},p2={},o={},d)=>()=>{const c=defCfg(s,a,b,d);Object.assign(c.p1,p1);Object.assign(c.p2,p2);const{p3,...q}=o;if(p3)Object.assign(c.p3,p3);Object.assign(c,q);if(s==='ratio'&&!q.ratio)c.ratio=+((c.p1.hi-c.p1.lo)/(c.p2.hi-c.p2.lo)).toPrecision(4);if(o.sp1!=null){c.p1.sp=pct(c.p1,o.sp1);delete c.sp1}if(o.sp3!=null){c.p3.sp=pct(c.p3,o.sp3);delete c.sp3}if(o.sp2!=null){c.p2.sp=pct(c.p2,o.sp2);delete c.sp2}fixAct(c);return c};
 const PRE=[
@@ -1310,7 +1390,221 @@ const TR={"Pause":["Roko","रोकें"],
 "The output is below the middle, so # works and # is closed.":["Output beech se niche hai, isliye # chal raha hai aur # band hai.","आउटपुट बीच से नीचे है, इसलिए # चल रहा है और # बंद है।"],
 "The output is at the middle, so both valves are closed.":["Output beech me hai, isliye dono valve band hain.","आउटपुट बीच में है, इसलिए दोनों वाल्व बंद हैं।"],
 "The decoupler corrects each output for the other loop.":["Decoupler har output ko dusre loop ke hisab se sudharta hai.","डीकपलर हर आउटपुट को दूसरे लूप के अनुसार सुधारता है।"],
-"The decoupler is off, so each loop disturbs the other.":["Decoupler off hai, isliye dono loop ek dusre ko disturb karte hain.","डीकपलर बंद है, इसलिए दोनों लूप एक-दूसरे को डिस्टर्ब करते हैं।"]};
+"The decoupler is off, so each loop disturbs the other.":["Decoupler off hai, isliye dono loop ek dusre ko disturb karte hain.","डीकपलर बंद है, इसलिए दोनों लूप एक-दूसरे को डिस्टर्ब करते हैं।"],
+"Guided tests":["Guided tests","गाइडेड टेस्ट"],
+"Load change, mode switching, faults and operator mistakes":["Load change, mode switching, fault aur operator ki galti","लोड बदलाव, मोड बदलना, फॉल्ट और ऑपरेटर की गलती"],
+"Each test runs on the live loop.":["Har test live loop par chalta hai.","हर टेस्ट लाइव लूप पर चलता है।"],
+"It tells you what to do, what to watch, and checks the result.":["Ye batata hai kya karna hai, kya dekhna hai, aur result check karta hai.","यह बताता है क्या करना है, क्या देखना है, और परिणाम जांचता है।"],
+"Show me":["Karke dikhao","करके दिखाएं"],
+"I will operate":["Main chalaunga","मैं चलाऊंगा"],
+"The test does the operator steps for you.":["Operator ke steps test khud karega.","ऑपरेटर के चरण टेस्ट खुद करेगा।"],
+"Just watch.":["Aap sirf dekho.","आप केवल देखें।"],
+"The test waits until you do each operator step yourself.":["Test tab tak rukega jab tak aap khud operator ka step na karo.","टेस्ट तब तक रुकेगा जब तक आप खुद ऑपरेटर का चरण न करें।"],
+"Run all tests":["Sab test chalao","सभी टेस्ट चलाएं"],
+"Disturbance":["Disturbance","डिस्टर्बेंस"],
+"Operator switching":["Operator switching","ऑपरेटर स्विचिंग"],
+"Operator mistake":["Operator ki galti","ऑपरेटर की गलती"],
+"Load change":["Load change","लोड बदलाव"],
+"Supply pressure drop":["Supply pressure girna","सप्लाई प्रेशर गिरना"],
+"Setpoint change":["Setpoint change","सेटपॉइंट बदलाव"],
+"Will VFD speed come down again?":["Kya VFD speed wapas niche aayegi?","क्या VFD गति वापस नीचे आएगी?"],
+"Auto to Manual and back":["Auto se Manual aur wapas","ऑटो से मैनुअल और वापस"],
+"Cascade to Auto and back":["Cascade se Auto aur wapas","कैस्केड से ऑटो और वापस"],
+"Ratio to Auto and back":["Ratio se Auto aur wapas","अनुपात से ऑटो और वापस"],
+"Limit controller takes over":["Limit controller control leta hai","लिमिट कंट्रोलर कंट्रोल लेता है"],
+"Change over between valves A and B":["Valve A aur B ke beech badlav","वाल्व A और B के बीच बदलाव"],
+"Change over between valves # and B":["Valve # aur B ke beech badlav","वाल्व # और B के बीच बदलाव"],
+"Loop left in Manual":["Loop Manual me chhod diya","लूप मैनुअल में छोड़ दिया"],
+"Transmitter wire break":["Transmitter ka wire toota","ट्रांसमीटर का तार टूटा"],
+"Interlock trip and restart":["Interlock trip aur restart","इंटरलॉक ट्रिप और पुनः चालू"],
+"Stop test":["Test roko","टेस्ट रोकें"],
+"Next test":["Agla test","अगला टेस्ट"],
+"Finish":["Khatam","समाप्त"],
+"Test finished.":["Test pura hua.","टेस्ट पूरा हुआ।"],
+"All checks passed":["Sab check pass","सभी जांच पास"],
+"Tests finished with a failed check":["Test pura hua, koi check fail","टेस्ट पूरा हुआ, कोई जांच फेल"],
+"What this shows:":["Isse kya seekha:","इससे क्या सीखा:"],
+"Your turn:":["Aapki baari:","आपकी बारी:"],
+"First the loop must be steady at its setpoint.":["Pehle loop setpoint par steady hona chahiye.","पहले लूप सेटपॉइंट पर स्थिर होना चाहिए।"],
+"Tap #, then Auto":["# par tap karo, phir Auto","# पर टैप करें, फिर ऑटो"],
+"Tap #, then Manual":["# par tap karo, phir Manual","# पर टैप करें, फिर मैनुअल"],
+"Tap #, then Cascade":["# par tap karo, phir Cascade","# पर टैप करें, फिर कैस्केड"],
+"Tap #, then Ratio":["# par tap karo, phir Ratio","# पर टैप करें, फिर अनुपात"],
+"Tap #, then Reset interlock":["# par tap karo, phir Interlock reset","# पर टैप करें, फिर इंटरलॉक रीसेट"],
+"Tap #, enter the setpoint # #":["# par tap karo, setpoint # # dalo","# पर टैप करें, सेटपॉइंट # # डालें"],
+"Tap #, enter the setpoint # %":["# par tap karo, setpoint # % dalo","# पर टैप करें, सेटपॉइंट # % डालें"],
+"Tap #, change the output, Enter":["# par tap karo, output badlo, Enter","# पर टैप करें, आउटपुट बदलें, दर्ज करें"],
+"Tap #, change the setpoint, Enter":["# par tap karo, setpoint badlo, Enter","# पर टैप करें, सेटपॉइंट बदलें, दर्ज करें"],
+"Tap #, Limits and settings, change Action":["# par tap karo, Limit aur settings me Action badlo","# पर टैप करें, सीमाएं और सेटिंग में एक्शन बदलें"],
+"Not reached in # s":["# s me nahi hua","# s में नहीं हुआ"],
+"Back at setpoint after # s":["# s baad setpoint par wapas","# s बाद सेटपॉइंट पर वापस"],
+"PV reached setpoint in # s":["PV # s me setpoint par pahuncha","PV # s में सेटपॉइंट पर पहुंचा"],
+"PV reached the new setpoint in # s":["PV # s me naye setpoint par pahuncha","PV # s में नए सेटपॉइंट पर पहुंचा"],
+"Output moved # % during the switch: bumpless":["Switch par output sirf # % hila: bina jhatke","स्विच पर आउटपुट केवल # % बदला: बिना झटके"],
+"Slave setpoint moved # %: bumpless":["Slave setpoint sirf # % hila: bina jhatke","स्लेव सेटपॉइंट केवल # % बदला: बिना झटके"],
+"Control is back, and the setpoint follows the ratio again":["Control wapas aaya, setpoint phir ratio follow kar raha hai","कंट्रोल वापस आया, सेटपॉइंट फिर अनुपात का अनुसरण कर रहा है"],
+"Largest error # %, back in # s":["Sabse bada error # %, # s me wapas","सबसे बड़ा एरर # %, # s में वापस"],
+"Largest error # %.":["Sabse bada error # %.","सबसे बड़ा एरर # %."],
+"Output went from # to # %":["Output # se # % gaya","आउटपुट # से # % गया"],
+"Speed went from # to # %":["Speed # se # % gayi","गति # से # % गई"],
+"Speed came down from # to # %":["Speed # se # % niche aayi","गति # से # % नीचे आई"],
+"PV moved # % and stays there":["PV # % hila aur wahin ruk gaya","PV # % बदला और वहीं रुक गया"],
+"Main PV moved # % with no correction":["Main PV # % hila, koi sudhar nahi hua","मुख्य PV # % बदला, कोई सुधार नहीं हुआ"],
+"Wild stream moved # %, setpoint moved # %":["Wild stream # % hili, setpoint # % hila","वाइल्ड धारा # % बदली, सेटपॉइंट # % बदला"],
+"The limit controller holds its PV within # % of the limit":["Limit controller apne PV ko limit ke # % ke andar rakhta hai","लिमिट कंट्रोलर अपने PV को सीमा के # % के भीतर रखता है"],
+"Output is fixed at # %":["Output # % par ruka hai","आउटपुट # % पर रुका है"],
+"PV drifted # % in # s":["PV # % hat gaya, # s me","PV # % हट गया, # s में"],
+"Ready to return to Auto":["Auto me lautne ke liye taiyar","ऑटो में लौटने के लिए तैयार"],
+"Error grew to # % and the loop ran away":["Error # % tak badha aur loop bahar bhag gaya","एरर # % तक बढ़ा और लूप नियंत्रण से बाहर गया"],
+"Loop is in Manual, output held at # %":["Loop Manual me hai, output # % par ruka","लूप मैनुअल में है, आउटपुट # % पर रुका"],
+"Signal is GOOD, but the loop stays in Manual until the operator acts":["Signal GOOD hai, par operator ke karne tak loop Manual me rahega","सिग्नल GOOD है, पर ऑपरेटर के करने तक लूप मैनुअल में रहेगा"],
+"PV swings up to # % from setpoint":["PV setpoint se # % tak jhoolta hai","PV सेटपॉइंट से # % तक झूलता है"],
+"Position is # %, while the PID asks for # %":["Position # % hai, jabki PID # % maang raha hai","पोजीशन # % है, जबकि PID # % मांग रहा है"],
+"Position is # %":["Position # % hai","पोजीशन # % है"],
+"Reset done, the loop is in Manual":["Reset hua, loop Manual me hai","रीसेट हुआ, लूप मैनुअल में है"],
+"The PID is in control again":["PID phir control me hai","PID फिर कंट्रोल में है"],
+"Everything is set back to normal.":["Sab wapas normal kar diya.","सब वापस सामान्य कर दिया।"],
+"Wait until PV is steady at SP.":["PV ke SP par steady hone tak ruko.","PV के SP पर स्थिर होने तक रुकें।"],
+"The load is raised by # %.":["Load # % badhaya gaya.","लोड # % बढ़ाया गया।"],
+"Watch PV leave SP and the output move to bring it back.":["Dekho PV, SP se hatta hai aur output use wapas lata hai.","देखें PV, SP से हटता है और आउटपुट उसे वापस लाता है।"],
+"The load returns to normal.":["Load normal ho gaya.","लोड सामान्य हो गया।"],
+"Watch the opposite movement.":["Ulti harkat dekho.","उल्टी हरकत देखें।"],
+"Supply to the final element falls to # %.":["Final element ki supply # % tak giri.","फाइनल एलिमेंट की सप्लाई # % तक गिरी।"],
+"Watch the output open more.":["Dekho output aur kholta hai.","देखें आउटपुट और खोलता है।"],
+"Supply is normal again.":["Supply phir normal hai.","सप्लाई फिर सामान्य है।"],
+"Change the setpoint by # % of range.":["Setpoint ko range ka # % badlo.","सेटपॉइंट को रेंज का # % बदलें।"],
+"Set the setpoint back to its old value.":["Setpoint wapas purani value par karo.","सेटपॉइंट वापस पुराने मान पर करें।"],
+"Raise the setpoint.":["Setpoint badhao.","सेटपॉइंट बढ़ाएं।"],
+"The valve opens first, then the speed follows.":["Pehle valve khulta hai, phir speed badhti hai.","पहले वाल्व खुलता है, फिर गति बढ़ती है।"],
+"Switch # to Manual.":["# ko Manual me dalo.","# को मैनुअल में डालें।"],
+"The output must stay where it is.":["Output wahin rehna chahiye.","आउटपुट वहीं रहना चाहिए।"],
+"Move the output by # %.":["Output # % badlo.","आउटपुट # % बदलें।"],
+"Nobody corrects PV now.":["Ab PV ko koi nahi sudhar raha.","अब PV को कोई नहीं सुधार रहा।"],
+"Switch # back to Auto.":["# ko wapas Auto me dalo.","# को वापस ऑटो में डालें।"],
+"Switch the slave # from Cascade to Auto.":["Slave # ko Cascade se Auto me dalo.","स्लेव # को कैस्केड से ऑटो में डालें।"],
+"It keeps its last setpoint.":["Wo apna aakhri setpoint rakhta hai.","वह अपना आखिरी सेटपॉइंट रखता है।"],
+"Change the slave setpoint yourself by # %.":["Slave ka setpoint khud # % badlo.","स्लेव का सेटपॉइंट खुद # % बदलें।"],
+"The main PV drifts, because # has no control now.":["Main PV hatega, kyunki ab # ka control nahi hai.","मुख्य PV हटेगा, क्योंकि अब # का कंट्रोल नहीं है।"],
+"Switch the slave # back to Cascade.":["Slave # ko wapas Cascade me dalo.","स्लेव # को वापस कैस्केड में डालें।"],
+"# takes over again.":["# phir control leta hai.","# फिर कंट्रोल लेता है।"],
+"Switch # from Ratio to Auto.":["# ko Ratio se Auto me dalo.","# को अनुपात से ऑटो में डालें।"],
+"The wild stream changes by # %.":["Wild stream # % badalti hai.","वाइल्ड धारा # % बदलती है।"],
+"# does not follow it.":["# use follow nahi karta.","# उसका अनुसरण नहीं करता।"],
+"Switch # back to Ratio.":["# ko wapas Ratio me dalo.","# को वापस अनुपात में डालें।"],
+"Stress on the limited PV rises.":["Limit wale PV par stress badhta hai.","सीमा वाले PV पर दबाव बढ़ता है।"],
+"Watch the low selector change over.":["Dekho low selector kaise badalta hai.","देखें लो सिलेक्टर कैसे बदलता है।"],
+"The stress is gone.":["Stress khatam.","दबाव समाप्त।"],
+"The normal controller takes the valve back.":["Normal controller valve wapas leta hai.","सामान्य कंट्रोलर वाल्व वापस लेता है।"],
+"Valve # must do the work.":["Kaam valve # ko karna hai.","काम वाल्व # को करना है।"],
+"Valve B must do the work.":["Kaam valve B ko karna hai.","काम वाल्व B को करना है।"],
+"The load rises.":["Load badha.","लोड बढ़ा।"],
+"Switch # to Manual and leave it there.":["# ko Manual me dalo aur wahin chhod do.","# को मैनुअल में डालें और वहीं छोड़ दें।"],
+"Now the load changes by # %.":["Ab load # % badalta hai.","अब लोड # % बदलता है।"],
+"Watch PV drift away with no correction.":["Dekho PV bina sudhar ke door jata hai.","देखें PV बिना सुधार के दूर जाता है।"],
+"Set the action of # the wrong way round, and give PV a small push.":["# ka action ulta karo, aur PV ko chhota dhakka do.","# का एक्शन उल्टा करें, और PV को छोटा धक्का दें।"],
+"Set the correct action again.":["Sahi action wapas lagao.","सही एक्शन वापस लगाएं।"],
+"The loop recovers.":["Loop sambhal jata hai.","लूप संभल जाता है।"],
+"The wire of # breaks and the signal falls to # mA.":["# ka wire tootta hai aur signal # mA ho jata hai.","# का तार टूटता है और सिग्नल # mA हो जाता है।"],
+"The loop must go to Manual and hold.":["Loop ko Manual me jakar hold karna chahiye.","लूप को मैनुअल में जाकर रुकना चाहिए।"],
+"The wire is repaired and the signal is good again.":["Wire theek hua aur signal phir sahi hai.","तार ठीक हुआ और सिग्नल फिर सही है।"],
+"The valve now sticks:":["Ab valve atakta hai:","अब वाल्व अटकता है:"],
+"it moves only after a # % change.":["ye # % change ke baad hi hilta hai.","यह # % बदलाव के बाद ही हिलता है।"],
+"Watch PV and output cycle.":["PV aur output ka cycle dekho.","PV और आउटपुट का चक्र देखें।"],
+"The valve is repaired.":["Valve theek ho gaya.","वाल्व ठीक हो गया।"],
+"The cycle stops.":["Cycle ruk jata hai.","चक्र रुक जाता है।"],
+"Air or power of the actuator is lost.":["Actuator ki air ya power gayi.","एक्चुएटर की हवा या पावर गई।"],
+"The element moves to its fail position.":["Element apni fail position par jata hai.","एलिमेंट अपनी फेल पोजीशन पर जाता है।"],
+"The supply is back.":["Supply wapas aayi.","सप्लाई वापस आई।"],
+"The PID recovers the process.":["PID process ko sambhal leta hai.","PID प्रोसेस को संभाल लेता है।"],
+"An interlock trips.":["Interlock trip hota hai.","इंटरलॉक ट्रिप होता है।"],
+"The output goes to its fail position and all modes are locked.":["Output fail position par jata hai aur sab mode lock ho jate hain.","आउटपुट फेल पोजीशन पर जाता है और सभी मोड लॉक हो जाते हैं।"],
+"Reset the interlock.":["Interlock reset karo.","इंटरलॉक रीसेट करें।"],
+"The loop stays in Manual.":["Loop Manual me rehta hai.","लूप मैनुअल में रहता है।"],
+"Switch # back to Auto, the slave first if there is one.":["# ko wapas Auto me dalo, slave ho to pehle use.","# को वापस ऑटो में डालें, स्लेव हो तो पहले उसे।"],
+"Feedback, or feedforward plus feedback, brings PV back without the operator.":["Feedback, ya feedforward aur feedback, bina operator ke PV wapas late hain.","फीडबैक, या फीडफॉरवर्ड और फीडबैक, बिना ऑपरेटर के PV वापस लाते हैं।"],
+"The final element must open more to pass the same flow.":["Utna hi flow dene ke liye final element ko zyada khulna padta hai.","उतना ही फ्लो देने के लिए फाइनल एलिमेंट को अधिक खुलना पड़ता है।"],
+"In cascade the slave does this before the main PV notices.":["Cascade me slave ye main PV ko pata chalne se pehle kar deta hai.","कैस्केड में स्लेव यह मुख्य PV को पता चलने से पहले कर देता है।"],
+"Overshoot and settling time show the quality of tuning.":["Overshoot aur settling time tuning ki quality batate hain.","ओवरशूट और सेटलिंग समय ट्यूनिंग की गुणवत्ता बताते हैं।"],
+"Speed rises only while the valve needs it.":["Speed tabhi badhti hai jab valve ko chahiye.","गति तभी बढ़ती है जब वाल्व को चाहिए।"],
+"The second controller then brings it down to the lowest useful speed.":["Phir dusra controller use sabse kam kaam ki speed par lata hai.","फिर दूसरा कंट्रोलर उसे न्यूनतम उपयोगी गति पर लाता है।"],
+"The integral follows the output in Manual, so the switch gives no jump.":["Manual me integral output ko follow karta hai, isliye switch par jhatka nahi aata.","मैनुअल में इंटीग्रल आउटपुट का अनुसरण करता है, इसलिए स्विच पर झटका नहीं आता।"],
+"While the slave is out of Cascade the master only tracks, so returning is safe.":["Slave Cascade se bahar ho to master sirf track karta hai, isliye wapsi safe hai.","स्लेव कैस्केड से बाहर हो तो मास्टर केवल ट्रैक करता है, इसलिए वापसी सुरक्षित है।"],
+"In Auto the controlled stream no longer follows the wild stream, and the ratio is lost.":["Auto me controlled stream wild stream ko follow nahi karti, aur ratio toot jata hai.","ऑटो में नियंत्रित धारा वाइल्ड धारा का अनुसरण नहीं करती, और अनुपात टूट जाता है।"],
+"The limit has priority.":["Limit ki priority hai.","सीमा की प्राथमिकता है।"],
+"The normal PV is given up until the limit is safe again.":["Limit safe hone tak normal PV chhod diya jata hai.","सीमा सुरक्षित होने तक सामान्य PV छोड़ दिया जाता है।"],
+"Only one valve works at a time.":["Ek samay par ek hi valve kaam karta hai.","एक समय पर एक ही वाल्व काम करता है।"],
+"The gap in the middle keeps them apart.":["Beech ka gap dono ko alag rakhta hai.","बीच का गैप दोनों को अलग रखता है।"],
+"A loop in Manual cannot answer a load change.":["Manual wala loop load change ka jawab nahi de sakta.","मैनुअल वाला लूप लोड बदलाव का जवाब नहीं दे सकता।"],
+"Always note why a loop is in Manual, and return it to Auto.":["Hamesha likho loop Manual me kyun hai, aur use Auto me wapas dalo.","हमेशा लिखें लूप मैनुअल में क्यों है, और उसे ऑटो में वापस डालें।"],
+"With the wrong action every correction makes the error bigger.":["Galat action me har sudhar error ko aur badhata hai.","गलत एक्शन में हर सुधार एरर को और बढ़ाता है।"],
+"Check Direct or Reverse before the first start.":["Pehle start se pehle Direct ya Reverse check karo.","पहली शुरुआत से पहले डायरेक्ट या रिवर्स जांचें।"],
+"# mA is outside the valid range, so the DCS does not trust it.":["# mA valid range se bahar hai, isliye DCS us par bharosa nahi karta.","# mA मान्य रेंज से बाहर है, इसलिए DCS उस पर भरोसा नहीं करता।"],
+"The operator must run the loop by hand until it is repaired.":["Theek hone tak operator ko loop haath se chalana hai.","ठीक होने तक ऑपरेटर को लूप हाथ से चलाना है।"],
+"A slow cycle that never ends points to the valve.":["Kabhi na rukne wala slow cycle valve ki taraf ishara hai.","कभी न रुकने वाला धीमा चक्र वाल्व की ओर इशारा है।"],
+"Tuning cannot remove it.":["Tuning ise nahi hata sakti.","ट्यूनिंग इसे नहीं हटा सकती।"],
+"The element goes to its fail position, whatever the PID asks.":["PID kuch bhi maange, element fail position par jata hai.","PID कुछ भी मांगे, एलिमेंट फेल पोजीशन पर जाता है।"],
+"That position must be the safe one.":["Wahi position safe honi chahiye.","वही पोजीशन सुरक्षित होनी चाहिए।"],
+"After a trip the loop restarts in Manual on purpose, so a person checks the plant first.":["Trip ke baad loop jaan bujh kar Manual me shuru hota hai, taaki koi pehle plant check kare.","ट्रिप के बाद लूप जानबूझकर मैनुअल में शुरू होता है, ताकि कोई पहले प्लांट जांचे।"],
+"Reverse action:":["Reverse action:","रिवर्स एक्शन:"],
+"Direct action:":["Direct action:","डायरेक्ट एक्शन:"],
+"PV rises, output falls.":["PV badhe to output ghate.","PV बढ़े तो आउटपुट घटे।"],
+"PV rises, output rises.":["PV badhe to output badhe.","PV बढ़े तो आउटपुट बढ़े।"],
+"REVERSE":["REVERSE","रिवर्स"],
+"DIRECT":["DIRECT","डायरेक्ट"],
+"Max flow at full opening, #":["Pura khulne par max flow, #","पूरा खुलने पर अधिकतम फ्लो, #"],
+"Max flow at full speed, #":["Full speed par max flow, #","पूरी गति पर अधिकतम फ्लो, #"],
+"Highest PV at full output, #":["Full output par max PV, #","पूरे आउटपुट पर अधिकतम PV, #"],
+"Process flow at # % load, #":["# % load par process flow, #","# % लोड पर प्रोसेस फ्लो, #"],
+"Max flow at full opening, L/h":["Pura khulne par max flow, L/h","पूरा खुलने पर अधिकतम फ्लो, L/h"],
+"Process flow at # % load, L/h":["# % load par process flow, L/h","# % लोड पर प्रोसेस फ्लो, L/h"],
+"Flow unit":["Flow unit","फ्लो यूनिट"],
+"VFD max frequency, Hz":["VFD max frequency, Hz","VFD अधिकतम फ्रीक्वेंसी, Hz"],
+"Speed at max frequency, #":["Max frequency par speed, #","अधिकतम फ्रीक्वेंसी पर गति, #"],
+"Flow from the speed (affinity law: Q ∝ n)":["Speed se flow (affinity law: Q ∝ n)","गति से फ्लो (एफिनिटी नियम: Q ∝ n)"],
+"Hold one thing, move the other, and divide the two changes.":["Ek cheez roko, dusri badlo, aur dono badlav ka bhaag karo.","एक चीज रोकें, दूसरी बदलें, और दोनों बदलावों का भाग करें।"],
+"These numbers come from this test on a copy of the process.":["Ye numbers process ki copy par isi test se aaye hain.","ये संख्याएं प्रोसेस की प्रति पर इसी टेस्ट से आई हैं।"],
+"Test #: load fixed, change the output a little":["Test #: load fix, output thoda badlo","टेस्ट #: लोड स्थिर, आउटपुट थोड़ा बदलें"],
+"Process gain Kp":["Process gain Kp","प्रोसेस गेन Kp"],
+"Test #: output fixed, change the load a little":["Test #: output fix, load thoda badlo","टेस्ट #: आउटपुट स्थिर, लोड थोड़ा बदलें"],
+"Disturbance gain Kd (not the derivative term)":["Disturbance gain Kd (derivative term nahi)","डिस्टर्बेंस गेन Kd (डेरिवेटिव टर्म नहीं)"],
+"Kff in use, and its work now":["Abhi wala Kff aur uska kaam","अभी वाला Kff और उसका काम"],
+"Use the tested Kff":["Test wala Kff lagao","टेस्ट वाला Kff लगाएं"],
+"On a real plant:":["Asli plant me:","असली प्लांट में:"],
+"put the loop in Manual at steady load, step the output by # to # %, wait until PV is steady and note both changes.":["steady load par loop Manual me dalo, output # se # % badlo, PV steady hone tak ruko aur dono badlav likho.","स्थिर लोड पर लूप मैनुअल में डालें, आउटपुट # से # % बदलें, PV स्थिर होने तक रुकें और दोनों बदलाव लिखें।"],
+"Do the same with the load.":["Load ke saath bhi yahi karo.","लोड के साथ भी यही करें।"],
+"The minus sign means the output must cancel the disturbance.":["Minus ka matlab: output ko disturbance cancel karna hai.","माइनस का अर्थ: आउटपुट को डिस्टर्बेंस रद्द करना है।"],
+"How to find Kp, Kd and Kff":["Kp, Kd aur Kff kaise nikale","Kp, Kd और Kff कैसे निकालें"],
+"Gains for feedforward":["Feedforward ke gains","फीडफॉरवर्ड के गेन"],
+"These gains describe the process, not the PID.":["Ye gains process ke hain, PID ke nahi.","ये गेन प्रोसेस के हैं, PID के नहीं।"],
+"Kd here is the disturbance gain.":["Yahan Kd disturbance gain hai.","यहां Kd डिस्टर्बेंस गेन है।"],
+"It is not the derivative term.":["Ye derivative term nahi hai.","यह डेरिवेटिव टर्म नहीं है।"],
+"Put the loop in Manual and wait until PV and load are steady.":["Loop Manual me dalo aur PV aur load steady hone tak ruko.","लूप मैनुअल में डालें और PV और लोड स्थिर होने तक रुकें।"],
+"Step the output by # to # %.":["Output # se # % step karo.","आउटपुट # से # % स्टेप करें।"],
+"Wait.":["Ruko.","रुकें।"],
+"Kp = change in PV / change in output.":["Kp = PV ka badlav / output ka badlav.","Kp = PV का बदलाव / आउटपुट का बदलाव।"],
+"Go back to the start point and wait again.":["Shuru wale point par wapas jao aur phir ruko.","शुरुआती बिंदु पर लौटें और फिर रुकें।"],
+"Change the load by a small known amount, output fixed.":["Output fix rakho, load thoda naap kar badlo.","आउटपुट स्थिर रखें, लोड थोड़ा मापकर बदलें।"],
+"Kd = change in PV / change in load.":["Kd = PV ka badlav / load ka badlav.","Kd = PV का बदलाव / लोड का बदलाव।"],
+"The minus sign makes the output cancel the disturbance.":["Minus se output disturbance ko cancel karta hai.","माइनस से आउटपुट डिस्टर्बेंस को रद्द करता है।"],
+"Start with # to # % of this Kff, test a load change, then adjust.":["Is Kff ka # se # % lagakar shuru karo, load change test karo, phir adjust karo.","इस Kff का # से # % लगाकर शुरू करें, लोड बदलाव जांचें, फिर समायोजित करें।"],
+"Use percent of range for all three values.":["Teeno values range ke percent me lo.","तीनों मान रेंज के प्रतिशत में लें।"],
+"If level never becomes steady, compare the slopes instead of the final values.":["Agar level kabhi steady na ho, to final value ki jagah slope compare karo.","यदि लेवल कभी स्थिर न हो, तो अंतिम मान की जगह ढलान की तुलना करें।"],
+"Shortcut from plant data:":["Plant data se shortcut:","प्लांट डेटा से शॉर्टकट:"],
+"take two steady points in Auto at different loads with the same setpoint.":["Auto me, same setpoint par, alag load ke do steady point lo.","ऑटो में, समान सेटपॉइंट पर, अलग लोड के दो स्थिर बिंदु लें।"],
+"Kff = change in output / change in load.":["Kff = output ka badlav / load ka badlav.","Kff = आउटपुट का बदलाव / लोड का बदलाव।"],
+"Direct or reverse action?":["Direct ya reverse action?","डायरेक्ट या रिवर्स एक्शन?"],
+"How to choose it":["Kaise chune","कैसे चुनें"],
+"when the output rises, does PV rise or fall?":["output badhne par PV badhta hai ya ghatta hai?","आउटपुट बढ़ने पर PV बढ़ता है या घटता है?"],
+"PV rises:":["PV badhe:","PV बढ़े:"],
+"use Reverse.":["Reverse lagao.","रिवर्स लगाएं।"],
+"PV too high must lower the output.":["PV zyada ho to output ghatna chahiye.","PV अधिक हो तो आउटपुट घटना चाहिए।"],
+"use Direct.":["Direct lagao.","डायरेक्ट लगाएं।"],
+"PV too high must raise the output.":["PV zyada ho to output badhna chahiye.","PV अधिक हो तो आउटपुट बढ़ना चाहिए।"],
+"Examples of Reverse:":["Reverse ke example:","रिवर्स के उदाहरण:"],
+"heating steam, feedwater to a drum, coal feed.":["heating steam, drum ka feedwater, coal feed.","हीटिंग स्टीम, ड्रम का फीडवाटर, कोयला फीड।"],
+"Examples of Direct:":["Direct ke example:","डायरेक्ट के उदाहरण:"],
+"cooling water, spray water, tank outlet valve, ID fan on draft.":["cooling water, spray water, tank outlet valve, draft par ID fan.","कूलिंग वाटर, स्प्रे वाटर, टैंक आउटलेट वाल्व, ड्राफ्ट पर ID फैन।"],
+"The fail position of the valve does not change this rule here, because the output always means percent open.":["Valve ki fail position se ye niyam yahan nahi badalta, kyunki output hamesha percent open hai.","वाल्व की फेल पोजीशन से यह नियम यहां नहीं बदलता, क्योंकि आउटपुट हमेशा प्रतिशत खुला है।"]};
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';'),KEY='pid-loop-module-v1';
 const WHY={single:'One PV, one setpoint, one final element.',cascade:'The primary PV sets the target of a faster secondary PV.',five:'Three element, with level corrected for drum pressure and steam flow corrected for pressure and temperature.',combo:'Level sets the flow target. Flow drives the valve. Pressure takes over at its limit.',vpc:'The valve holds the PV. A slow controller brings the VFD down until the valve is almost open.',three:'Cascade plus a third measurement that sees the load change first. Used for boiler drum level.',ratio:'Keeps PV 1 in proportion to an uncontrolled (wild) PV 2.',ff:'PV 2 measures the disturbance and corrects before PV 1 moves.',override:'PV 1 controls normally. PV 2 takes over at its limit.',split:'One controller drives two elements, one raising and one lowering PV 1.',dec:'Two PVs, two setpoints, two outputs that disturb each other.'};
 /* Language: English text is the key. Numbers and tags become #, so one entry covers every value. */
@@ -1320,7 +1614,7 @@ function tl(s){if(LG==='en'||!/[A-Za-z]{2}/.test(s))return s;const c=CA.get(s);i
 const skip='#fbd,#scada,script,style,code,#lang';
 function trDom(r){if(r.nodeType===3){const p=r.parentElement;if(!p||p.closest(skip))return;const v=r.nodeValue;if(r.__t!==v||r.__en===undefined){r.__en=v}const o=tl(r.__en);if(o!==v)r.nodeValue=o;r.__t=o;return}if(r.nodeType!==1||r.matches(skip))return;for(const c of[...r.childNodes])trDom(c)}
 let C,S,run=true,tab='operate',fpN=1,selB='PID1',ident=null,uiMsg='';
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&STR[j.strat]&&T[j.p1.type]&&T[j.p2.type]){const d=defCfg(j.strat,okP1(j.strat).includes(j.p1.type)?j.p1.type:okP1(j.strat)[0],okP2(j.strat).includes(j.p2.type)?j.p2.type:okP2(j.strat)[0],j.p3&&T[j.p3.type]?j.p3.type:'steam');return{...d,...j,p1:{...d.p1,...j.p1},p2:{...d.p2,...j.p2},p3:{...d.p3,...j.p3},al:{...d.al,...j.al},_cap:'cap'in j,trip:{...d.trip,...j.trip}}}}catch(e){}return null}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&STR[j.strat]&&T[j.p1.type]&&T[j.p2.type]){const d=defCfg(j.strat,okP1(j.strat).includes(j.p1.type)?j.p1.type:okP1(j.strat)[0],okP2(j.strat).includes(j.p2.type)?j.p2.type:okP2(j.strat)[0],j.p3&&T[j.p3.type]?j.p3.type:'steam');if(j.v!==2){delete j.cap;delete j.fd;delete j.fu;j.v=2}return{...d,...j,p1:{...d.p1,...j.p1},p2:{...d.p2,...j.p2},p3:{...d.p3,...j.p3},al:{...d.al,...j.al},_cap:j.v===2,trip:{...d.trip,...j.trip}}}}catch(e){}return null}
 const save=()=>{delete C._cap;try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 function start(c,tune=true){C=c;if(tune)retune(C);S=new Sim(C);fpN=1;selB='PID1';ident=null;const k=keepSh&&sheet;closeSheet();drawAll();if(k)openSheet(k,shTab);save()}
 function say(t){uiMsg=t;const m=$('msg');if(m)m.textContent=tl(t)}
@@ -1337,11 +1631,11 @@ function scada(){
  lab=(x,y,s,al='middle')=>g+=`<text class="wl" x="${X(x)}" y="${y}" text-anchor="${al==='start'&&mir?'end':al}" font-size="13.5">${s}</text>`,
  txt=(x,y,s,o='')=>g+=`<text x="${X(x)}" y="${y}" text-anchor="middle" font-size="16" ${o}>${s}</text>`,
  arr=(x,y)=>g+=`<path d="M${X(x)-7},${y-8}l14,8l-14,8z" fill="var(--ink)"/>`,
- bub=(x,y,a,b,dcs,o)=>g+=`<g class="hit" tabindex="0" role="button" aria-label="${a}-${b}" data-o="${o?o:dcs?(b===n1?'C1':'C2'):b===n1?'AI1':b===n2?'AI2':'AI3'}"><rect x="${X(x)-32}" y="${y-32}" width="64" height="64" fill="transparent"/>`+(dcs?`<rect x="${X(x)-25}" y="${y-25}" width="50" height="50" fill="var(--eq)" stroke="var(--ink)" stroke-width="1.6"/>`:'')+`<circle cx="${X(x)}" cy="${y}" r="25" fill="var(--eq)" stroke="var(--ink)" stroke-width="1.6"/>`+(dcs?`<path d="M${X(x)-25},${y}h50" stroke="var(--ink)"/>`:'')+`<text x="${X(x)}" y="${y-4}" text-anchor="middle" font-size="16" font-weight="600">${a}</text><text x="${X(x)}" y="${y+16}" text-anchor="middle" font-size="15">${b}</text></g>`,
+ bub=(x,y,a,b,dcs,o)=>g+=`<g class="hit" tabindex="0" role="button" aria-label="${a}-${b}" data-o="${o?o:dcs?(b===n1?'C1':'C2'):b===n1?'AI1':b===n2?'AI2':'AI3'}"><rect x="${X(x)-32}" y="${y-32}" width="64" height="64" fill="transparent"/>`+(dcs?`<rect x="${X(x)-25}" y="${y-25}" width="50" height="50" fill="var(--eq)" stroke="var(--ink)" stroke-width="1.6"/>`:'')+`<circle cx="${X(x)}" cy="${y}" r="25" fill="var(--eq)" stroke="var(--ink)" stroke-width="1.6"/>`+(dcs?`<path d="M${X(x)-25},${y}h50" stroke="var(--ink)"/>`:'')+`<text x="${X(x)}" y="${y-4}" text-anchor="middle" font-size="16" font-weight="600">${a}</text><text x="${X(x)}" y="${y+16}" text-anchor="middle" font-size="15">${b}</text>${dcs?`<text class="ac" id="ac${b===n1?1:b===n2?2:3}" x="${X(x-(x<60?-26:7))}" y="${st==='ratio'||isCas(st)&&b===n1?y-31:y+38}" text-anchor="${mir!==(x<60)?'start':'end'}" font-size="12.5"></text>`:''}</g>`,
  box=(x,y,id,rows)=>{const w=122,l=mir?520-x-w:x;if(rows.length>1)g+=`<text id="${id}M" class="rm" x="${l}" y="${y-6}" font-size="13.5"></text>`;g+=`<g class="hit" data-o="${rows.length>1?'C'+id[1]:'AI'+id[1]}"><rect id="${id}" x="${l}" y="${y}" width="${w}" height="${rows.length*20+6}" fill="var(--in)" stroke="var(--ln)" stroke-width="1.5"/>`;rows.forEach((r,i)=>g+=(r==='PV'?`<g data-o="AI${id[1]}"><rect x="${l}" y="${y}" width="${w}" height="24" fill="transparent"/><path d="M${l+30},${y+22}h${w-36}" stroke="var(--pv)" stroke-width="1" stroke-dasharray="2 2"/>`:'')+`<text ${r==='PV'?`id="${id}L"`:''} x="${l+6}" y="${y+19+i*20}" font-size="15">${r}</text><text class="mv" id="${id}${r}" x="${l+w-6}" y="${y+19+i*20}" font-size="17" text-anchor="end"></text>`+(r==='PV'?'</g>':''));g+='</g>'},
  fin=(x,y,id,tg,el=C.el)=>{const x0=X(x);g+=`<g class="hit" tabindex="0" role="button" aria-label="${tg}" data-o="AO${id[1]}"><rect x="${x0-40}" y="${y-52}" width="80" height="114" fill="transparent"/>`;if(el==='vfd')g+=`<circle cx="${x0}" cy="${y}" r="21" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/><text x="${x0}" y="${y+7}" text-anchor="middle" font-size="19" font-weight="700">M</text><rect x="${x0-24}" y="${y-58}" width="48" height="26" fill="var(--eq)" stroke="var(--ink)"/><text x="${x0}" y="${y-39}" text-anchor="middle" font-size="15" font-weight="600">VFD</text><path d="M${x0},${y-32}v11" stroke="var(--ink)" stroke-width="2"/>`;
   else g+=(el==='damper'?`<rect x="${x0-20}" y="${y-17}" width="40" height="34" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/><path id="${id}d" d="M-17,0h34" transform="translate(${x0},${y})" stroke="var(--ink)" stroke-width="4"/>`:`<path d="M${x0-21},${y-14}L${x0+21},${y+14}V${y-14}L${x0-21},${y+14}z" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/>`)+`<path d="M${x0},${y}v-32" stroke="var(--ink)" stroke-width="2"/><path d="M${x0-19},${y-32}a19,19 0 0 1 38,0z" fill="var(--eq)" stroke="var(--ink)" stroke-width="2"/>`;
-  g+=`<text x="${x0}" y="${y+40}" text-anchor="middle" font-size="15">${tg}</text><text id="${id}" class="mv" x="${x0}" y="${y+60}" text-anchor="middle" font-size="17"></text></g>`};
+  g+=`<text x="${x0}" y="${y+40}" text-anchor="middle" font-size="15">${tg}</text><text id="${id}" class="mv" x="${x0}" y="${y+60}" text-anchor="middle" font-size="17"></text><text id="${id}q" class="tv m" x="${x0}" y="${y+76}" text-anchor="middle" font-size="13.5"></text></g>`};
  const elec=t.pic==='motor';pipe([[0,340],[520,340]],elec?5:9);if(st!=='vpc')arr(178,340);arr(505,340);
  if(st==='split'||st==='dec'){pipe([[0,470],[270,470],[270,350]]);arr(170,470)}if(st==='ratio'){pipe([[0,490],[520,490]]);arr(430,490);txt(330,518,'Wild stream: '+T[C.p2.type].n)}
  /* equipment */
@@ -1369,8 +1663,9 @@ function scada(){
   if(st==='vpc'){fin(150,340,'v1',elT(1));fin(55,340,'v2',elT(2),'vfd')}else fin(70,340,'v1',elT(1));if(st==='split'){fin(70,470,'v2',elT(2));txt(120,322,'Raise');txt(125,455,'Lower')}}
  if(st==='dec'){tv(1,331,187,'start');tv(2,425,236,'end')}else{tv(1,isThr(st)||st==='ff'?370:428,166,isThr(st)||st==='ff'?'end':'start');if(isCas(st)||st==='override')tv(2,150,st==='combo'?372:368,'middle');if(isThr(st))tv(3,427,262,'end');if(st==='combo')tv(3,181,436,'start');if(st==='ff')tv(2,427,262,'end');if(st==='ratio')tv(2,186,376,'start')}
  txt(st==='five'?432:445,372,loadName(C));g+=`<text id="ldv" class="mv" x="${X(st==='five'?432:445)}" y="392" text-anchor="middle" font-size="17"></text>`;
- $('scada').setAttribute('viewBox',st==='split'||st==='ratio'?'0 38 520 497':st==='five'?'0 4 520 522':st==='combo'?'0 -30 520 500':st==='dec'?'0 16 520 519':st==='ff'||isThr(st)?'0 4 520 428':'0 38 520 387');$('scada').innerHTML=g;chainBuild()}
+ $('scada').setAttribute('viewBox',st==='split'||st==='ratio'?'0 38 520 512':st==='five'?'0 4 520 522':st==='combo'?'0 -30 520 500':st==='dec'?'0 16 520 534':st==='ff'||isThr(st)?'0 4 520 428':'0 38 520 387');$('scada').innerHTML=g;chainBuild()}
 /* who is master, who is slave, and what each output drives */
+const actOf=n=>n===3?'REVERSE':C.strat==='vpc'&&n===2?'DIRECT':(n===2?C.act2:C.act1)==='rev'?'REVERSE':'DIRECT',actBad=n=>n===1?C.act1!==rightAct(C,1):n===2&&el2()&&C.strat!=='vpc'&&C.act2!=='rev';
 const roleOf=n=>{const s=C.strat;return isCas(s)?['MASTER','SLAVE','LIMIT'][n-1]:s==='override'?['NORMAL','LIMIT'][n-1]:s==='dec'?'LOOP '+n:s==='vpc'?['VALVE','SPEED'][n-1]:s==='ratio'?'RATIO SLAVE':''},
  modeOf=n=>S.ilk?'TRIP':n===3||C.strat==='override'&&n===2?(S.sel===n?'IN CONTROL':'WAITING'):(m=>m==='CAS'?(C.strat==='ratio'?'RATIO':'CASCADE'):m==='MAN'?'MANUAL':'AUTO')(n===1?S.m1:S.m2);
 function links(){const s=C.strat,c1=tag(C.p1,'IC'),c2=tag(C.p2,'IC'),c3=tag(C.p3,'IC'),v1=elT(1),v2=elT(2),cas=S.m2==='CAS'&&!S.ilk,V=v=>f1(v)+' %',sp=(p,x)=>fmt(p,x)+' '+p.unit,sl=S.sel===1?c1:S.sel===2?c2:c3,N=(o,l,on=true,g='')=>({o,l,on,g});
@@ -1400,14 +1695,14 @@ function story(){const s=C.strat,o=[],c1=tag(C.p1,'IC'),c2=tag(C.p2,'IC'),c3=tag
  return o}
 function storyLive(){const L=story(),b=$('now');while(b.children.length<L.length)b.append(document.createElement('li'));while(b.children.length>L.length)b.lastChild.remove();L.forEach((t,i)=>wt(b.children[i],t))}
 function howBuild(){const g=GD[C.strat];$('how').innerHTML=`<p>${WHY[C.strat]}</p><p>${g[2]}</p><button data-gd="${C.strat}">Full guide for this control</button>`}
-function chainBuild(){howBuild();$('chain').innerHTML=links().map((n,i)=>{const k=+n.o[1],c=n.o[0]==='C';return`<button data-o="${n.o}"><b>${c?tag(loopP(k),'IC'):n.o==='SEL'?'Low selector':tag(C.p2,'T')}</b>${c&&roleOf(k)?`<i class="rl">${roleOf(k)}</i>`:n.o==='AI2'?'<i class="rl">MASTER</i>':''}${c?`<i class="md" id="cm${i}"></i>`:''}<span id="cl${i}"></span></button>`}).join('')}
-function chainLive(){links().forEach((n,i)=>{const e=$('cl'+i);if(!e)return;wt(e,'→ '+n.l);e.classList.toggle('off',!n.on);if(n.o[0]==='C'){const m=$('cm'+i),t=modeOf(+n.o[1]);wt(m,t);m.dataset.m=t}});
+function chainBuild(){howBuild();$('chain').innerHTML=links().map((n,i)=>{const k=+n.o[1],c=n.o[0]==='C';return`<button data-o="${n.o}"><b>${c?tag(loopP(k),'IC'):n.o==='SEL'?'Low selector':tag(C.p2,'T')}</b>${c&&roleOf(k)?`<i class="rl">${roleOf(k)}</i>`:n.o==='AI2'?'<i class="rl">MASTER</i>':''}${c?`<i class="md" id="cm${i}"></i><i class="md" id="ca${i}"></i>`:''}<span id="cl${i}"></span></button>`}).join('')}
+function chainLive(){links().forEach((n,i)=>{const e=$('cl'+i);if(!e)return;wt(e,'→ '+n.l);e.classList.toggle('off',!n.on);if(n.o[0]==='C'){const m=$('cm'+i),t=modeOf(+n.o[1]);wt(m,t);const a=$('ca'+i),k=+n.o[1];wt(a,actOf(k));a.classList.toggle('bad',actBad(k))}});for(const n of loopsOf(C.strat)){const e=$('ac'+n);if(e){const t=C.strat==='combo'?actOf(n).slice(0,3):actOf(n);if(e.textContent!==t)e.textContent=t;e.classList.toggle('bad',actBad(n))}}
  for(const n of loopsOf(C.strat)){const e=$('b'+n+'M');if(e){const t=[roleOf(n),modeOf(n)].filter(Boolean).join(' · ');if(e.textContent!==t)e.textContent=t}}
  const s=C.strat,cas=S.m2==='CAS'&&!S.ilk,off={c12:isCas(s)&&!cas,c1s:isThr(s)&&!cas,ff:!C.ff||isThr(s)&&!cas,r1:S.m1!=='CAS',s1:S.sel!==1,s2:S.sel!==2,s3:S.sel!==3};for(const k in off){const e=$('w-'+k);if(e)e.classList.toggle('off',off[k])}}
 let ang=0;
-let stT=0;function liveScada(dt){chainLive();if((stT+=1)%5===1)storyLive();const q=(i,s)=>{const e=$(i);if(e&&e.textContent!==s)e.textContent=s},c=C,b2=c.strat;
+let stT=0;function liveScada(dt){chainLive();if((stT+=1)%5===1)storyLive();const q=(i,s)=>{const e=$(i);if(!e||e.textContent===s)return;const n=e.textContent.length;e.textContent=s;if(/^tv\d/.test(i)&&n!==s.length&&e.getBBox){e.removeAttribute('textLength');const b=e.getBBox();if(b.width&&b.x+b.width>518){e.setAttribute('textLength',518-b.x);e.setAttribute('lengthAdjust','spacingAndGlyphs')}}},c=C,b2=c.strat;
  q('b1PV',S.q1?fmt(c.p1,S.pv1):'BAD');q('b1SP',fmt(c.p1,S.w1));q('b1OP',f1(isCas(b2)?S.o1:S.op1)+'%');q('b2PV',fmt(c.p2,S.pv2));q('b3PV',fmt(c.p3,S.pv3));q('b3SP',fmt(c.p3,S.w3));q('b3OP',f1(S.d.out)+'%');q('b4P',S.pl.dp+' bar');q('b5T',S.pl.dt+' °C');q('b2SP',fmt(c.p2,S.w2));q('b2OP',f1(b2==='dec'||b2==='vpc'?S.op2:b2==='combo'?S.b.out:b2==='override'?S.b.out:S.op1)+'%');
- for(const n of[1,2,3])if($('tv'+n)){const p=loopP(n);q('tv'+n,(n===1&&!S.q1?'BAD':fmt(p,S['pv'+n]))+' '+p.unit);q('tm'+n,S.fs[n]?'SIM':S['mA'+n].toFixed(2)+' mA')}for(const n of[1,2,3]){const e=$('b'+n+'L');if(e){q('b'+n+'L',S.fs[n]?'SIM':'PV');e.style.fill=S.fs[n]?'var(--op)':'';e.style.fontWeight=S.fs[n]?'700':''}}const v=(i,x)=>q(i,c.el==='vfd'||i==='v2'&&b2==='vpc'?(x/2).toFixed(1)+' Hz':f1(x)+'%');v('v1',S.pl.v1);v('v2',S.pl.v2);q('ldv',Math.round(S.pl.ld)+'%');
+ for(const n of[1,2,3])if($('tv'+n)){const p=loopP(n);q('tv'+n,(n===1&&!S.q1?'BAD':fmt(p,S['pv'+n]))+' '+p.unit);q('tm'+n,S.fs[n]?'SIM':S['mA'+n].toFixed(2)+' mA')}for(const n of[1,2,3]){const e=$('b'+n+'L');if(e){q('b'+n+'L',S.fs[n]?'SIM':'PV');e.style.fill=S.fs[n]?'var(--op)':'';e.style.fontWeight=S.fs[n]?'700':''}}const v=(i,x)=>q(i,c.el==='vfd'||i==='v2'&&b2==='vpc'?(x*c.hz/100).toFixed(1)+' Hz':f1(x)+'%');v('v1',S.pl.v1);v('v2',S.pl.v2);for(const n of[1,2]){const x=S.pl['v'+n];q('v'+n+'q',isV(n)?(x*c.rpm/100).toFixed(0)+' rpm':isCas(b2)||b2==='vpc'||noFlow()||base().p&&b2!=='split'?'':rnd(base().e(c.cap*F(x,c.ch)*root(S.pl.sup/100)))+' '+base().u)}q('ldv',Math.round(S.pl.ld)+'%');
  const x=S.pl.x1,e=$('lv');if(e){const h=clamp(x,0,100)*1.66;e.setAttribute('height',h);e.setAttribute('y',419-h)}const n=$('ndl');if(n)n.setAttribute('transform',`translate(270,335) rotate(${-130+2.6*clamp(x,0,100)})`);
  ang=(ang+dt*(40+S.pl.v1*6))%360;const r=$('rot');if(r)r.setAttribute('transform',`translate(270,${T[c.p1.type].pic==='fan'?340:346}) rotate(${ang})`);const mx=$('mixr');if(mx)mx.setAttribute('transform',`translate(270,346) scale(${Math.cos(ang/28)},1)`);const fl=$('fl');if(fl)fl.setAttribute('stroke-dashoffset',-ang);const ld=$('ld');if(ld)ld.setAttribute('transform',`translate(0,${316*(1-x/100)}) scale(1,${Math.max(.02,x/100)})`);
  for(const[i,k]of[['v1d',S.pl.v1],['v2d',S.pl.v2]]){const d=$(i);if(d)d.setAttribute('transform',d.getAttribute('transform').replace(/ rotate.*/,'')+` rotate(${90-k*.9})`)}
@@ -1424,26 +1719,33 @@ let sheet=null,shTab='',keepSh=false;
 const TABN={op:'Operate',sim:'PV',calc:'Calculation',set:'Limits and settings'};
 const tabsOf=k=>k[0]==='C'&&k.length===2?['op','calc','set']:/^AI[123]$/.test(k)?(C.strat==='vpc'&&k==='AI2'?['calc']:['sim','calc','set']):/^AO[12]$/.test(k)?['calc','set']:['calc'];
 const nameOf=k=>k[0]==='C'&&k.length===2?tag(loopP(+k[1]),'IC'):/^AI[123]$/.test(k)&&!(C.strat==='vpc'&&k==='AI2')?tag(loopP(+k[2]),'T'):/^AO/.test(k)?elT(+k[2]):'';
-function openSheet(k,t){sheet=k;const L=tabsOf(k);shTab=L.includes(t)?t:L[0];uiMsg='';$('sheet').hidden=false;document.body.classList.add('sh');renderSheet();markHit()}
+function openSheet(k,t){k={PID1:'C1',PID2:'C2',PID3:'C3'}[k]||k;sheet=k;const L=tabsOf(k);shTab=L.includes(t)?t:L[0];uiMsg='';$('sheet').hidden=false;document.body.classList.add('sh');renderSheet();markHit()}
 function renderSheet(){const k=sheet,L=tabsOf(k);if(!L.includes(shTab))shTab=L[0];if(k[0]==='C'&&k.length===2)fpN=+k[1];
  $('stabs').innerHTML=L.length>1?L.map(t=>`<button data-sh="${t}" aria-pressed="${t===shTab}">${TABN[t]}</button>`).join(''):'';$('stabs').hidden=L.length<2;
  if(shTab==='op')return face();const hd=`<div class="row bar"><h2 style="margin:0">${nameOf(k)||'<span class="mut">Details</span>'}</h2><button data-x>Close</button></div>`;
  if(shTab==='sim'){$('fp').innerHTML=hd+'<div id="simp"></div>';simPanel()}
  else if(shTab==='set'){$('fp').innerHTML=hd+`<div class="f" id="qset">${setFields(k)}</div><b id="qmsg" role="status"></b>`}
- else{$('fp').innerHTML=hd+(k[0]==='C'||/^A[IO]/.test(k)?'<p class="mut" style="margin:0">Live numbers from the last scan. Each line uses the result of the line above.</p>':'')+'<div id="calc"></div><div id="sd"></div>';liveCalc()}}
+ else{$('fp').innerHTML=hd+(k[0]==='C'||/^A[IO]/.test(k)?'<p class="mut" style="margin:0">Live numbers from the last scan. Each line uses the result of the line above.</p>':'')+(k==='FF'?'<p style="margin:0">Hold one thing, move the other, and divide the two changes. These numbers come from this test on a copy of the process.</p>':'')+'<div id="calc"></div>'+(k==='FF'?`<p class="mut" style="margin:0">On a real plant: put the loop in Manual at steady load, step the output by 3 to 5 %, wait until PV is steady and note both changes. Do the same with the load. The minus sign means the output must cancel the disturbance.</p><div class="f" id="qset"><label>Feedforward gain Kff<input data-k="kff" type="number" step="any" inputmode="decimal" value="${C.kff}"></label><label>&nbsp;<button data-kff>Use the tested Kff</button></label></div><b id="qmsg" role="status"></b>`:'')+'<div id="sd"></div>';liveCalc()}}
 function liveCalc(){const b=$('calc');if(!b)return;const L=steps(sheet);if(!L){fillInfo($('sd'),sheet);return}if(b.children.length!==L.length)b.innerHTML=L.map(()=>'<div class="st"><b></b><code></code></div>').join('');L.forEach((x,i)=>{const d=b.children[i];wt(d.firstChild,x[0]);if(d.lastChild.textContent!==x[1])d.lastChild.textContent=x[1]})}
+$('fp').addEventListener('click',e=>{if(e.target.closest('[data-kff]')){C.kff=+ffTest(C).Kff.toFixed(2);S.bump=true;save();renderSheet();sm('Applied')}});
 $('stabs').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b){shTab=b.dataset.sh;renderSheet()}});
 /* every setting that belongs to the tapped item */
+const FUN=['m³/h','t/h','kg/h','L/h','L/min','Nm³/h'],noFlow=()=>!isCas(C.strat)&&['speed','cur','pow'].includes(C.p1.type),
+ base=()=>{const p=isCas(C.strat)?C.p2:T[C.p1.type].m==='flow'||C.p1.type==='feed'?C.p1:null;return p?{p,u:p.unit,e:x=>eng(p,x),n:v=>pct(p,v)}:{p:null,u:C.fu,e:x=>C.fd*x/100,n:v=>v/C.fd*100}},
+ rnd=v=>{const a=Math.abs(v);return+(a>=1000?v.toFixed(0):a>=50?v.toFixed(1):v.toFixed(2))},
+ isV=n=>C.el==='vfd'&&!(C.strat==='vpc')||n===2&&C.strat==='vpc';
+function sizeFields(num,sel,n){const c=C,b=base(),V=isV(n),q=b.p&&!['F','W'].includes(T[b.p.type].L);let o='';if(!noFlow())o+=num('fmax',(q?'Highest PV at full output, ':V?'Max flow at full speed, ':'Max flow at full opening, ')+esc(b.u),rnd(b.e(c.cap)));if(!b.p&&!noFlow())o+=num('fd','Process flow at 100 % load, '+esc(b.u),rnd(c.fd))+sel('fu','Flow unit',FUN.map(x=>[x,x]),c.fu);if(V||c.strat==='vpc')o+=num('hz','VFD max frequency, Hz',c.hz)+num('rpm','Speed at max frequency, rpm',c.rpm);return o}
 function setFields(k){const c=C,s=c.strat,p1=c.p1,E=(p,x)=>+fmt(p,x),num=(key,l,v)=>`<label>${l}<input data-k="${key}" type="number" step="any" inputmode="decimal" value="${v}"></label>`,sel=(key,l,o,v,w='')=>`<label class="${w}">${l}<select data-k="${key}">${o.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`,chk=(key,l,v)=>`<label class="chk w2"><input data-k="${key}" type="checkbox" ${v?'checked':''}>${l}</label>`,hd=t=>`<h3 class="w2" style="margin:8px 0 0">${t}</h3>`,
  tun=n=>hd('Tuning')+num(`t${n}.Kc`,'Gain Kc',c['t'+n].Kc)+num(`t${n}.Ti`,'Integral Ti, s (0 = off)',c['t'+n].Ti)+num(`t${n}.Td`,'Derivative Td, s',c['t'+n].Td),act=[['rev','Reverse'],['dir','Direct']];
  if(k==='C1')return(s==='ratio'?hd('Ratio')+num('ratio','Ratio R',c.ratio)+num('bias','Bias, '+esc(p1.unit),c.bias):'')+hd('Setpoint limits, '+esc(p1.unit))+num('spLo','SP range low',E(p1,c.spLo))+num('spHi','SP range high',E(p1,c.spHi))+num('ramp','SP ramp, '+esc(p1.unit)+'/min (0 = off)',c.ramp)+hd('Alarms and trips, '+esc(p1.unit))+num('al.HH','High high (P1)',E(p1,c.al.HH))+num('al.H','High (P2)',E(p1,c.al.H))+num('al.L','Low (P2)',E(p1,c.al.L))+num('al.LL','Low low (P1)',E(p1,c.al.LL))+chk('trip.HH','Trip on high high',c.trip.HH)+chk('trip.LL','Trip on low low',c.trip.LL)+tun(1)+sel('act1','Action '+tag(p1,'IC'),act,c.act1)+(s==='ff'||isThr(s)?num('kff','Feedforward gain Kff',c.kff)+chk('ff','Feedforward on',c.ff):'')+chk('spTrack','Setpoint tracks PV in Manual',c.spTrack);
  if(k==='C2')return(s==='vpc'?num('minSp','Lowest VFD speed, %',c.minSp):'')+tun(2)+(s==='vpc'?'':sel('act2','Action '+tag(c.p2,'IC'),act,c.act2))+(s==='dec'?chk('dec','Decoupler on',c.dec):'');
  if(k==='C3')return tun(3);
  if(/^AI/.test(k)){const n=+k[2],q='p'+n,p=c[q],o=n===1?okP1(s):n===2?okP2(s):okP3(s);return sel(q+'.type','Process parameter',o.map(x=>[x,T[x].n]),p.type,'w2')+sel(q+'.unit','Unit',Object.keys(T[p.type].u).map(x=>[x,x]),p.unit)+num(q+'.no','Loop number',p.no)+num(q+'.lo','Range low',p.lo)+num(q+'.hi','Range high',p.hi)+num('tf','PV filter, s',c.tf)+(n===1&&T[p.type].m==='flow'?chk('sqrt','DP transmitter, square root in DCS',c.sqrt):'')+(s==='five'&&n!==2?chk('comp','Pressure and temperature correction on',c.comp):'')}
- if(k==='AO2'&&s==='vpc')return num('minSp','Lowest VFD speed, %',c.minSp);
- return sel('el','Final element',[['valve','Control valve'],['damper','Damper'],['vfd','VFD drive']],c.el)+sel('ch','Characteristic',[['lin','Linear'],['eq','Equal percentage'],['qo','Quick opening']],c.ch)+sel('fail','On signal loss',[['FC','Close / stop'],['FO','Open / full']],c.fail)+(isCas(s)?num('cap','Valve capacity, % of flow range',c.cap):'')+num('opLo','Output low limit, %',c.opLo)+num('opHi','Output high limit, %',c.opHi)+(s==='split'?num('gap','Split gap, %',c.gap):'')}
+ if(k==='AO2'&&s==='vpc')return num('minSp','Lowest VFD speed, %',c.minSp)+num('hz','VFD max frequency, Hz',c.hz)+num('rpm','Speed at max frequency, rpm',c.rpm);
+ return sel('el','Final element',[['valve','Control valve'],['damper','Damper'],['vfd','VFD drive']],c.el)+sel('ch','Characteristic',[['lin','Linear'],['eq','Equal percentage'],['qo','Quick opening']],c.ch)+sel('fail','On signal loss',[['FC','Close / stop'],['FO','Open / full']],c.fail)+sizeFields(num,sel,1)+num('opLo','Output low limit, %',c.opLo)+num('opHi','Output high limit, %',c.opHi)+(s==='split'?num('gap','Split gap, %',c.gap):'')}
 /* the real calculation of the last scan, line by line */
 function steps(k){const c=C,s=c.strat,N=n2,m=N;
+ if(k==='FF'){const t=ffTest(c),q=isThr(s)?S.pv3:S.pv2,o=isThr(s)?'Q':'OP';if(!t)return null;return[['Test 1: load fixed, change the output a little',`${o}  ${N(t.oa)} → ${N(t.ob)} %   (Δ = ${N(t.ob-t.oa)})\nPV  ${N(t.pa)} → ${N(t.pb)} %   (Δ = ${N(t.pb-t.pa)})`],['Process gain Kp',`Kp = ΔPV / Δ${o}\nKp = ${N(t.pb-t.pa)} / ${N(t.ob-t.oa)} = ${N(t.Kp)}`],['Test 2: output fixed, change the load a little',`Load  49.00 → 51.00 %   (Δ = 2.00)\nPV  ${N(t.la)} → ${N(t.lb)} %   (Δ = ${N(t.lb-t.la)})`],['Disturbance gain Kd (not the derivative term)',`Kd = ΔPV / ΔLoad\nKd = ${N(t.lb-t.la)} / 2.00 = ${N(t.Kd)}`],['Feedforward gain Kff',`Kff = −Kd / Kp\nKff = −(${N(t.Kd)}) / ${N(t.Kp)} = ${N(t.Kff)}`],['Kff in use, and its work now',`Kff = ${c.ff?c.kff:0}\nFF = ${c.ff?c.kff:0} × (${N(q)} − 50) = ${sg(S.ffv)} %`]]}
  if(k[0]==='C'&&k.length===2){const n=+k[1],o=[S.a,S.b,S.d][n-1],t=c['t'+n],p=loopP(n),pv=S['pv'+n],sp=S['w'+n],vp=s==='vpc'&&n===2,act=n===3?'rev':n===2?(vp?'dir':c.act2):c.act1,eq=vp?'A':c.eq,tr=S.ilk||(n===1?S.m1==='MAN'||isCas(s)&&S.m2!=='CAS':S.m2==='MAN'),L=[],span=p.hi-p.lo,dp=dec(p);
   L.push(['PV in percent of span (linear scaling)',vp?`PV = OP1 = ${N(pv)} %`:`(PV − LO) / (HI − LO) × 100\n(${fmt(p,pv)} − ${p.lo<0?'('+(+p.lo).toFixed(dp)+')':(+p.lo).toFixed(dp)}) / ${span.toFixed(dp)} × 100 = ${N(pv)} %`]);
   L.push(['SP in percent of span',vp?`SP = ${N(sp)} %`:`(${fmt(p,sp)} − ${p.lo<0?'('+(+p.lo).toFixed(dp)+')':(+p.lo).toFixed(dp)}) / ${span.toFixed(dp)} × 100 = ${N(sp)} %`]);
@@ -1467,14 +1769,15 @@ function steps(k){const c=C,s=c.strat,N=n2,m=N;
   L.push(['Filter: first order',`k = scan / (Tf + scan) = ${c.scan} / (${c.tf} + ${c.scan}) = ${(c.scan/(c.tf+c.scan)).toFixed(3)}\nPV = PV old + k × (raw − PV old) = ${N(pv)} %`]);
   L.push(['Multiply and add: engineering value',`PV = LO + (HI − LO) × % / 100\n${(+p.lo).toFixed(dp)} + ${(p.hi-p.lo).toFixed(dp)} × ${(pv/100).toFixed(4)} = ${fmt(p,pv)} ${p.unit}`]);return L}
  if(/^AO[12]$/.test(k)){const n=+k[2],v=S['c'+n],pos=S.pl['v'+n],fo=mAo(0,n)===20,L=[['Output to signal',fo?`mA = 20 − 16 × OP / 100\n20 − 16 × ${(v/100).toFixed(4)} = ${mAo(v,n).toFixed(2)} mA`:`mA = 4 + 16 × OP / 100\n4 + 16 × ${(v/100).toFixed(4)} = ${mAo(v,n).toFixed(2)} mA`]];
-  if(n===2&&s==='vpc'){L.push(['Speed',`50 Hz × ${(pos/100).toFixed(4)} = ${(pos/2).toFixed(1)} Hz`],['Affinity law: flow, head and power',`Q ∝ n    ${N(pos)} %\nH ∝ n²   ${N(pos*pos/100)} %\nP ∝ n³   ${N(pos**3/1e4)} %`]);return L}
+  if(n===2&&s==='vpc'){L.push(['Speed',`${c.hz} Hz × ${(pos/100).toFixed(4)} = ${(pos*c.hz/100).toFixed(1)} Hz\n${c.rpm} rpm × ${(pos/100).toFixed(4)} = ${(pos*c.rpm/100).toFixed(0)} rpm`],['Affinity law: flow, head and power',`Q ∝ n    ${N(pos)} %\nH ∝ n²   ${N(pos*pos/100)} %\nP ∝ n³   ${N(pos**3/1e4)} %`]);return L}
   const f=F(pos,c.ch);L.push(['Valve characteristic f(x)',`x = ${N(pos)} %  →  f(x) = ${f.toFixed(3)}`]);
-  if(isCas(s)){const q=c.p2,y=c.cap*f*root(S.pl.sup/100);L.push(['Bernoulli: flow through the valve',`Q = capacity × f(x) × √supply\n${c.cap} × ${f.toFixed(3)} × √${(S.pl.sup/100).toFixed(2)} = ${N(y)} %\n= ${fmt(q,y)} ${q.unit}`])}return L}
- if(k==='PROC'&&!['split','dec'].includes(s)){const p=c.p1,t=T[p.type],pl=S.pl,cas=isCas(s),f=cas?clamp(pl.x2/100,0,1):F(pl.v1,c.ch),sup=cas?1:pl.sup/100*(s==='vpc'?1.6*(pl.v2/100)**2:1),L=pl.ld/100,x=s==='five'||s==='three'&&t.m==='level'?pl.ms:pl.x1,g=pl.b1.length?pl.b1[0]:f,up=c.sign>0,q=v=>N(v*100),rate=d=>['Divide by the size: rate of change',`d(PV)/dt = ${N(d)} % per s\n= ${(d*60*(p.hi-p.lo)/100).toFixed(Math.min(3,dec(p)+1))} ${p.unit} per min`];
+  if(isV(n))L.push(['Speed',`${c.hz} Hz × ${(pos/100).toFixed(4)} = ${(pos*c.hz/100).toFixed(1)} Hz\n${c.rpm} rpm × ${(pos/100).toFixed(4)} = ${(pos*c.rpm/100).toFixed(0)} rpm`]);
+  if(!noFlow()&&s!=='vpc'){const b=base(),M=b.e(c.cap),y=c.cap*f*root(S.pl.sup/100);L.push([isV(n)?'Flow from the speed (affinity law: Q ∝ n)':'Bernoulli: flow through the valve',`Q max = ${rnd(M)} ${b.u}\nQ = Q max × f(x) × √supply\n${rnd(M)} × ${f.toFixed(3)} × √${(S.pl.sup/100).toFixed(2)} = ${rnd(b.e(y))} ${b.u}`])}return L}
+ if(k==='PROC'&&!['split','dec'].includes(s)){const p=c.p1,t=T[p.type],pl=S.pl,cas=isCas(s),f=cas?clamp(pl.x2/100,0,1):F(pl.v1,c.ch)*c.cap/100,sup=cas?1:pl.sup/100*(s==='vpc'?1.6*(pl.v2/100)**2:1),L=pl.ld/100,x=s==='five'||s==='three'&&t.m==='level'?pl.ms:pl.x1,g=pl.b1.length?pl.b1[0]:f,up=c.sign>0,q=v=>N(v*100),rate=d=>['Divide by the size: rate of change',`d(PV)/dt = ${N(d)} % per s\n= ${(d*60*(p.hi-p.lo)/100).toFixed(Math.min(3,dec(p)+1))} ${p.unit} per min`];
   if(t.m==='level'){const a=up?f*root(sup):L*root(sup),b=up?L*root(x/50):f*root(x/50);return[['Flow in',`Qin = ${q(a)} %`],['Flow out (Torricelli: √h)',`Qout = opening × √(h / 50)\n${N((up?L:f)*100)} × √(${N(x)} / 50) = ${q(b)} %`],['Subtract: mass balance',`Qin − Qout\n${q(a)} − ${q(b)} = ${q(a-b)} %`],rate((a-b)*100/t.tau)]}
   if(t.m==='press'){const a=up?f*root(1.5*sup-x/100):L*root(1.5*sup-x/100),b=up?L*x/50:f*x/50;return[['Gas in',`m in = ${q(a)} %`],['Gas out, proportional to pressure',`m out = ${q(b)} %`],['Subtract: gas balance (ideal gas law)',`${q(a)} − ${q(b)} = ${q(a-b)} %`],rate((a-b)*100/t.tau)]}
   if(t.m==='temp'){const a=up?100*g*sup:2*L*(95-x),b=up?2*L*(x-5):2*g*sup*x;return[['Heat in',`Q in = ${N(a)}`],['Heat out',`Q out = ${N(b)}`],['Subtract: energy balance',`${N(a)} − ${N(b)} = ${N(a-b)}`],rate((a-b)/t.tau)]}
-  if(t.m==='flow'){const o=up?f:1-f,y=100*root(sup)*o*root(1.5-L);return[['Bernoulli: flow through the valve',`Q = f(x) × √supply × √ΔP\n${N(o*100)} × ${root(sup).toFixed(3)} × ${root(1.5-L).toFixed(3)} = ${N(y)} %`],['Engineering value',`${fmt(p,y)} ${p.unit}`]]}
+  if(t.m==='flow'){const o=up?f:Math.max(0,1-f),y=100*root(sup)*o*root(1.5-L);return[['Bernoulli: flow through the valve',`Q = f(x) × √supply × √ΔP\n${N(o*100)} × ${root(sup).toFixed(3)} × ${root(1.5-L).toFixed(3)} = ${N(y)} %`],['Engineering value',`${fmt(p,y)} ${p.unit}`]]}
   if(t.m==='lag'){const y=100*(up?g*root(sup):1-g*root(sup))*(RISE.includes(p.type)?.75+L/2:1.25-L/2);return[['Where PV is heading',`${N(y)} %`],['Subtract: distance still to go',`${N(y)} − ${N(x)} = ${N(y-x)} %`],rate((y-x)/t.tau)]}}
  return null}
 const simN=()=>sheet&&/^AI[123]$/.test(sheet)&&!(C.strat==='vpc'&&sheet==='AI2')?+sheet[2]:0;let simD={};
@@ -1495,23 +1798,38 @@ function face(){const n=fpN,p=loopP(n),role=n===3?'Limit: ':C.strat==='vpc'&&n==
  ${modes(n).length?`<div class="seg" id="mds">${modes(n).map(m=>`<button data-m="${m}">${m==='CAS'&&C.strat==='ratio'?'Ratio':{MAN:'Manual',AUTO:'Auto',CAS:'Cascade'}[m]}</button>`).join('')}</div>`:''}
  <div id="esp"><label for="spi">Setpoint, ${esc(p.unit)}</label><div class="ent"><button data-n="sp-" aria-label="Setpoint down">−</button><input id="spi" type="number" step="any" inputmode="decimal"><button data-n="sp+" aria-label="Setpoint up">+</button><button class="go" data-n="sp">Enter</button></div></div>
  <div id="eop"><label for="opi">Output, %</label><div class="ent"><button data-n="op-" aria-label="Output down">−</button><input id="opi" type="number" step="any" inputmode="decimal"><button data-n="op+" aria-label="Output up">+</button><button class="go" data-n="op">Enter</button></div></div>
- <div id="goes"></div><div id="why" class="mut"></div><div id="msg" role="status"></div><button id="rst" hidden>Reset interlock</button>`;say(uiMsg);liveFace(true)}
+ <div id="actl" class="mut"></div><div id="goes"></div><div id="why" class="mut"></div><div id="msg" role="status"></div><button id="rst" hidden>Reset interlock</button>`;say(uiMsg);liveFace(true)}
 function liveFace(first){const n=fpN,p=loopP(n),pv=n===1?S.pv1:n===2?S.pv2:S.pv3,sp=n===1?S.w1:n===2?S.w2:S.w3,op=opOf(n);
  for(const[k,x,s]of[['PV',pv,n===1&&!S.q1?'BAD':fmt(p,pv)],['SP',sp,fmt(p,sp)],['OP',op,f1(op)]]){const e=$('t'+k);if(e.textContent!==s)e.textContent=s;$('x'+k).firstChild.style.width=clamp(x,0,100)+'%'}
  const m=n===1?S.m1:S.m2;document.querySelectorAll('#mds [data-m]').forEach(b=>{b.setAttribute('aria-pressed',!S.ilk&&b.dataset.m===m);b.disabled=!!S.ilk});
  wt($('mst'),S.ilk?'TRIP '+S.ilk:C.strat==='override'||el3()&&n>1?(S.sel===n?'In control':'Waiting'):isCas(C.strat)&&n===1&&S.m2!=='CAS'?'Tracking':'');$('rst').hidden=!S.ilk;
  const a=document.activeElement;if(first||a!==$('spi')&&!$('spi').dataset.d)$('spi').value=fmt(p,S['sp'+n]);if(first||a!==$('opi')&&!$('opi').dataset.d)$('opi').value=f1(op);
  const cs=canSP(n)&&!S.ilk,co=canOP(n)&&!S.ilk;$('esp').hidden=!cs;$('eop').hidden=!co;
- const w=S.ilk?'The output is held at its fail position until you reset.':isCas(C.strat)&&n===1&&S.m2!=='CAS'?`${tag(C.p2,'IC')} is not in Cascade, so this controller only tracks it.`:isCas(C.strat)&&n===2&&S.m2==='CAS'?`Setpoint comes from ${tag(C.p1,'IC')}. Select Auto to set it yourself.`:C.strat==='ratio'&&S.m1==='CAS'?`Setpoint = ${C.ratio} × ${tag(C.p2,'T')}${C.bias?' + '+C.bias:''}. Select Auto to set it yourself.`:n===3?'Takes the valve when PV reaches this limit.':C.strat==='vpc'&&n===2&&m==='AUTO'?'PV here is the valve opening. Speed falls while the valve is below this setpoint.':m==='MAN'&&C.strat!=='override'?'Manual: you move the output'+(C.spTrack?', setpoint follows PV.':'.'):'';wt($('why'),w);const L=links().find(x=>x.o==='C'+n);wt($('goes'),L?'→ '+L.l:'')}
+ const w=S.ilk?'The output is held at its fail position until you reset.':isCas(C.strat)&&n===1&&S.m2!=='CAS'?`${tag(C.p2,'IC')} is not in Cascade, so this controller only tracks it.`:isCas(C.strat)&&n===2&&S.m2==='CAS'?`Setpoint comes from ${tag(C.p1,'IC')}. Select Auto to set it yourself.`:C.strat==='ratio'&&S.m1==='CAS'?`Setpoint = ${C.ratio} × ${tag(C.p2,'T')}${C.bias?' + '+C.bias:''}. Select Auto to set it yourself.`:n===3?'Takes the valve when PV reaches this limit.':C.strat==='vpc'&&n===2&&m==='AUTO'?'PV here is the valve opening. Speed falls while the valve is below this setpoint.':m==='MAN'&&C.strat!=='override'?'Manual: you move the output'+(C.spTrack?', setpoint follows PV.':'.'):'';wt($('why'),w);const L=links().find(x=>x.o==='C'+n);{const R=actOf(n)==='REVERSE';wt($('actl'),R?'Reverse action: PV rises, output falls.':'Direct action: PV rises, output rises.')}wt($('goes'),L?'→ '+L.l:'')}
 $('fp').addEventListener('input',e=>e.target.dataset.d=1);$('fp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='spi')nud('sp');if(e.key==='Enter'&&e.target.id==='opi')nud('op')});addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet()});
 $('fp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)closeSheet();else if(b.dataset.m){const ok=S.setMode(fpN,b.dataset.m);say(ok?'':'PV is bad, so Auto is not allowed');liveFace(true)}else if(b.dataset.n)nud(b.dataset.n);else if(b.id==='rst'){say(S.resetIlk()||'Interlock reset. The loop is in Manual.');liveFace(true)}});
-const hitGo=e=>{const g=e.target.closest('[data-o]');if(g)openSheet(g.dataset.o)};$('scada').addEventListener('click',hitGo);$('scada').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hitGo(e)}});$('chain').addEventListener('click',hitGo);$('how').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(b){go('learn');const d=$('g-'+b.dataset.gd);d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),60)}});$('pills').addEventListener('click',e=>{if(e.target.closest('[data-dist]')){closeSheet();$('dsd').open=true;$('dsd').scrollIntoView({block:'center'})}else hitGo(e)});
-function pills(){$('pills').innerHTML=[1,2,3].filter(n=>n===1||n===2&&hasP2(C.strat)&&C.strat!=='vpc'||n===3&&hasP3(C.strat)).map(n=>`<button data-o="AI${n}" aria-pressed="${!!S.fs[n]}">${S.fs[n]?'PV simulated':'Simulate PV'} ${tag(loopP(n),'T')}</button>`).join('')+'<button data-dist>Change load or add fault</button>';$('note').innerHTML=C.note?`<b>${esc(C.name)}.</b> Check: ${esc(C.note)}`:''}
+const hitGo=e=>{const g=e.target.closest('[data-o]');if(g)openSheet(g.dataset.o)};$('scada').addEventListener('click',hitGo);$('scada').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hitGo(e)}});$('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.h){hand=b.dataset.h==='1';testList()}else if(b.dataset.tk)drStart(b.dataset.tk)});$('drill').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('dx'in b.dataset)drEnd();else if('dn'in b.dataset)drNext()});
+$('chain').addEventListener('click',hitGo);$('how').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(b){go('learn');const d=$('g-'+b.dataset.gd);d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),60)}});$('pills').addEventListener('click',e=>{if(e.target.closest('[data-gt]')){closeSheet();const d=$('tests').closest('details');d.open=true;d.scrollIntoView({block:'start'})}else if(e.target.closest('[data-dist]')){closeSheet();$('dsd').open=true;$('dsd').scrollIntoView({block:'center'})}else hitGo(e)});
+function pills(){$('pills').innerHTML=[1,2,3].filter(n=>n===1||n===2&&hasP2(C.strat)&&C.strat!=='vpc'||n===3&&hasP3(C.strat)).map(n=>`<button data-o="AI${n}" aria-pressed="${!!S.fs[n]}">${S.fs[n]?'PV simulated':'Simulate PV'} ${tag(loopP(n),'T')}</button>`).join('')+'<button data-dist>Change load or add fault</button><button class="go" data-gt>Guided tests</button>';$('note').innerHTML=C.note?`<b>${esc(C.name)}.</b> Check: ${esc(C.note)}`:''}
 function nud(k){const n=fpN,p=loopP(n),sp=k.startsWith('sp'),i=$(sp?'spi':'opi'),d=k.slice(2);let v=parseFloat(i.value);if(!isFinite(v))return say('Enter a number');
  if(sp){let x=pct(p,v)+(d==='+'?1:d==='-'?-1:0);const lo=n===1?C.spLo:0,hi=n===1?C.spHi:100;if(x<lo-1e-6||x>hi+1e-6)return say(`Allowed setpoint: ${fmt(p,lo)} to ${fmt(p,hi)} ${p.unit}`);S.setSP(n,x);p.sp=S['sp'+n];save();say('')}
  else{v+=d==='+'?1:d==='-'?-1:0;if(v<C.opLo||v>C.opHi)return say(`Allowed output: ${C.opLo} to ${C.opHi} %`);S.setOP(n,v);say('')}
  delete i.dataset.d;if(document.activeElement===i)i.blur();if(sp)i.value=fmt(p,S['sp'+n]);else i.value=f1(v)}
 
+/* ---------- guided tests ---------- */
+let dr=null,hand=false,queue=[],sum=[];const fillT=(t,d)=>{const p=C.p1,sp=x=>fmt(p,x)+' '+p.unit;return t.replace('{1}',tag(p,'IC')).replace('{1}',tag(p,'IC')).replace('{2}',tag(C.p2,'IC')).replace('{t1}',tag(p,'T')).replace('{sp2}',d?sp(d.sp1+d.dir*(d.test.k==='vpc'?18:8)):'').replace('{sp}',d?sp(d.sp1):'')};
+const testsFor=()=>TESTS.filter(t=>!t.on||t.on(C));
+function testList(){const G=['Disturbance','Operator switching','Operator mistake','Fault'],L=testsFor();$('tests').innerHTML=`<p>Each test runs on the live loop. It tells you what to do, what to watch, and checks the result.</p><div class="seg"><button data-h="0" aria-pressed="${!hand}">Show me</button><button data-h="1" aria-pressed="${hand}">I will operate</button></div><p class="mut">${hand?'The test waits until you do each operator step yourself.':'The test does the operator steps for you. Just watch.'}</p><button class="go" data-tk="all" style="width:100%">Run all tests</button>${G.map(g=>{const M=L.filter(t=>t.g===g);return M.length?`<h3 style="margin:12px 0 6px">${g}</h3><div class="lst">${M.map(t=>`<button data-tk="${t.k}">${t.n}</button>`).join('')}</div>`:''}).join('')}`}
+function drStart(k){closeSheet();queue=k==='all'?testsFor().slice():[TESTS.find(t=>t.k===k)];sum=[];drNext()}
+function drNext(){const t=queue.shift();if(!t){dr=null;drShow();return}dr=new Drill(S,t,hand);$('tests').closest('details').open=false;go('operate');drShow();scrollTo(0,$('operate').offsetTop-$('tabs').parentElement.offsetHeight-2)}
+function drEnd(){if(dr)dr.stop();dr=null;queue=[];sum=[];$('drill').hidden=true}
+function drShow(){const b=$('drill');b.hidden=!dr&&!sum.length;if(b.hidden)return;
+ if(!dr){const bad=sum.filter(x=>!x.ok).length;b.innerHTML=`<div class="row bar"><b>${bad?'Tests finished with a failed check':'All checks passed'}</b><button data-dx>Close</button></div><div class="rs">${sum.map(x=>`<div class="${x.ok?'':'no'}"><i>${x.ok?'✓':'✗'}</i><span><b>${x.n}</b><br><span>${x.l}</span></span></div>`).join('')}</div>`;return}
+ const d=dr,n=d.test.s.length;b.innerHTML=`<div class="row bar"><b>${d.test.n}</b><button data-dx>Stop test</button></div><div class="pb"><i style="width:${Math.max(4,(d.ph==='done'?n:Math.max(0,d.i))/n*100)}%"></i></div><p id="dt"></p><p id="dhh"></p><p id="dl"></p><div class="rs">${d.res.map(x=>`<div class="${x.ok?'':'no'}"><i>${x.ok?'✓':'✗'}</i><span>${esc(x.r)}</span></div>`).join('')}</div>${d.ph==='done'?`<p><b>What this shows:</b> <span>${d.test.l}</span></p><button class="go" data-dn>${queue.length?'Next test':'Finish'}</button>`:''}`;drLive()}
+function drLive(){if(!dr||!$('dt'))return;const d=dr,s=d.step();wt($('dt'),d.ph==='start'?'First the loop must be steady at its setpoint.':d.ph==='done'?'Test finished.':fillT(s.t,d));wt($('dhh'),d.ph==='wait'?'Your turn: '+fillT(s.h||'',d):'');wt($('dl'),`PV ${S.q1?fmt(C.p1,S.pv1):'BAD'}   SP ${fmt(C.p1,S.w1)}   OP ${f1(S.op1)} %   ${d.ph==='run'?d.sec()+' s':''}`)}
+let drK='',drT=0;function drTick(){if(!dr)return;if(dr.S!==S){drEnd();return}dr.tick()}
+function drUI(){if(!dr)return;const k=dr.test.k+dr.i+dr.ph+dr.res.length;if(k!==drK){drK=k;if(dr.ph==='done'&&!dr.sv){dr.sv=1;drT=performance.now();sum.push({n:dr.test.n,ok:dr.res.every(x=>x.ok),l:dr.test.l});save();setup()}if(dr.ph==='wait'||dr.ph==='run'){pills();face0()}drShow()}drLive();if(dr.ph==='done'&&queue.length&&!hand&&performance.now()-drT>4000)drNext()}
+const face0=()=>{if(sheet&&shTab==='op')liveFace(true)};
 /* ---------- disturbances ---------- */
 function dist(){const s=C.strat,t=T[C.p1.type],R=(id,l,a,b,v,q='%')=>`<div class="sl"><label for="${id}"><span>${l}</span><span id="${id}v" data-q="${q}">${Math.round(v)}${q}</span></label><input type="range" id="${id}" min="${a}" max="${b}" value="${v}"></div>`;
  $('dist').innerHTML=`${R('ld',loadName(C)+(s==='ff'||isThr(s)?' (measured by '+tag(s==='ff'?C.p2:C.p3,'T')+')':''),20,s==='split'?90:85,S.pl.ld)}${R('sup','Supply to the final element',50,130,S.pl.sup)}${s==='ratio'?R('wild','Wild stream '+tag(C.p2,'T'),5,85,S.pl.wild):''}${s==='override'||s==='combo'?R('stress','Stress on '+T[C[s==='combo'?'p3':'p2'].type].n.toLowerCase(),0,100,S.pl.stress):''}${s==='five'?R('dp','Drum pressure',40,140,S.pl.dp,' bar')+R('dt','Steam temperature',400,560,S.pl.dt,' °C'):''}
@@ -1541,7 +1859,7 @@ $('ack').onclick=()=>{S.ackAll();S.alarms=S.alarms.filter(a=>a.on);alarmUI()};$(
 /* ---------- function block diagram ---------- */
 let N={},ND=[];
 const sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2),n2=v=>(Math.abs(v)<.005?0:v).toFixed(2);
-function blocks(){const s=C.strat,p1=C.p1,p2=C.p2,pid=(o,p,t,m)=>({t:('PID '+roleOf(p===p1?1:p===p2?2:3)).trim(),n:tag(p,'IC'),r:[['Mode',m],['P term',()=>n2(o.P)],['I term',()=>n2(o.I)],['D term',()=>n2(o.D)],['Out',()=>n2(o.out)+' %']]}),ai=(p,k)=>({t:'AI, scale + filter',n:tag(p,'T'),r:[['Signal',()=>S['mA'+k].toFixed(2)+' mA'],['PV',()=>fmt(p,S['pv'+k])+' '+esc(p.unit)],['PV',()=>n2(S['pv'+k])+' %'],['Quality',()=>S.fs[k]?'SIMULATED':S['q'+k]?'GOOD':'BAD']]});
+function blocks(){const s=C.strat,p1=C.p1,p2=C.p2,pid=(o,p,t,m)=>({t:('PID '+roleOf(p===p1?1:p===p2?2:3)).trim(),n:tag(p,'IC'),r:[['Mode',m],['Action',()=>actOf(p===p1?1:p===p2?2:3)],['P term',()=>n2(o.P)],['I term',()=>n2(o.I)],['D term',()=>n2(o.D)],['Out',()=>n2(o.out)+' %']]}),ai=(p,k)=>({t:'AI, scale + filter',n:tag(p,'T'),r:[['Signal',()=>S['mA'+k].toFixed(2)+' mA'],['PV',()=>fmt(p,S['pv'+k])+' '+esc(p.unit)],['PV',()=>n2(S['pv'+k])+' %'],['Quality',()=>S.fs[k]?'SIMULATED':S['q'+k]?'GOOD':'BAD']]});
  const sp1={t:'Setpoint',n:s==='ratio'?'Ratio SP':'Local SP',r:[['Target',()=>fmt(p1,S.sp1)+' '+esc(p1.unit)],['Working',()=>fmt(p1,S.w1)],['SP limits',()=>fmt(p1,C.spLo)+' … '+fmt(p1,C.spHi)],['Ramp',()=>C.ramp?C.ramp+'/min':'Off']]};
  const ao=(k,n)=>({t:'AO, 4–20 mA',n:elT(n),r:[[s==='vpc'&&n===2||C.el==='vfd'&&s!=='vpc'?'Speed':'Open',()=>f1(S[k])+' %'],['Signal',()=>mAo(S[k],n).toFixed(2)+' mA']]});
  N={SP1:sp1,AI1:ai(p1,1),PID1:pid(S.a,p1,C.t1,()=>S.ilk?'ILK':isCas(s)&&S.m2!=='CAS'?'TRACK':S.m1),AI2:s==='vpc'?{t:'Valve opening',n:'from OP 1',r:[['PV 2',()=>n2(S.pv2)+' %'],['Source',()=>'PID 1 output']]}:ai(p2,2),AI3:ai(C.p3,3),
@@ -1591,7 +1909,7 @@ function info(i){const c=C,p1=c.p1,p2=c.p2,L=T[p1.type],pid=(o,t,p,act,sp,pv)=>(
  function ao(n){const v=S['c'+n],fo=mAo(0,n)===20;return{t:'Analog output '+elT(n),w:`Sends the ${n===2&&c.strat==='vpc'?'speed demand to the VFD':'opening demand to the '+elN().toLowerCase()}. ${fo?'Fail open: the signal is inverted, so loss of signal opens it.':'Fail closed: loss of signal closes or stops it.'}`,q:fo?'mA = 20 − 16 · OP / 100':'mA = 4 + 16 · OP / 100',v:`OP = ${n2(v)} %  →  ${mAo(v,n).toFixed(2)} mA`,s:'The faceplate always shows % open, so the controller action does not depend on the fail position.'}}}
 const wt=(e,s)=>{s=tl(s);if(e.textContent!==s)e.textContent=s},wide=matchMedia('(min-width:900px)');
 function fillInfo(b,id){const d=info(id),k=id+C.strat;if(b.dataset.k!==k||!b.firstChild){b.dataset.k=k;b.innerHTML='<h2></h2><p></p><code></code><code></code><p class="mut"></p>'}[d.t,d.w,d.q,d.v,d.s].forEach((s,i)=>{const e=b.children[i];if(i===2||i===3){if(e.textContent!==s)e.textContent=s}else wt(e,s)})}
-function detail(){if(wide.matches)fillInfo($('det'),selB)}
+function detail(){if(!wide.matches)return;const d=$('det');if(!d.firstChild)d.innerHTML='<div></div><div class="dc"></div>';fillInfo(d.firstChild,selB);const L=steps({PID1:'C1',PID2:'C2',PID3:'C3'}[selB]||selB)||[],b=d.lastChild;if(b.children.length!==L.length)b.innerHTML=L.map(()=>'<div class="st"><b></b><code></code></div>').join('');L.forEach((x,i)=>{wt(b.children[i].firstChild,x[0]);const q=b.children[i].lastChild;if(q.textContent!==x[1])q.textContent=x[1]})}
 function liveLogic(){for(const[e,f]of ND){const s=String(f()).replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c));if(e.textContent!==s)e.textContent=s}const f=$('fbd');f.querySelector('[data-id=AI1]').classList.toggle('bad',!S.q1);f.querySelector('[data-id=ILK]').classList.toggle('bad',!!S.ilk);
  if(C.strat==='override'||el3())for(const[w,n]of el3()?[['PID2<SEL',2],['PID3-SEL',3]]:[['PID1<SEL',1],['PID2-SEL',2]])f.querySelector(`[data-w="${w}"]`).classList.toggle('off',S.sel!==n);detail()}
 
@@ -1606,7 +1924,7 @@ function setup(){const c=C,s=c.strat,opt=(o,v)=>o.map(([k,l])=>`<option value="$
  ${sec('ex','Example loops',PRE.length+' ready loops for power, cement and general use',`<div class="seg">${['Power','Cement','General'].map(g=>`<button data-g="${g}" aria-pressed="${g===exG}">${g}</button>`).join('')}</div><div class="lst">${PRE.map((p,i)=>p[0]===exG?`<button data-pre="${i}">${p[1]}<span>${STR[PST[i]]}</span></button>`:'').join('')}</div>`)}
  ${sec('st','Control strategy',STR[s],`<div class="lst">${Object.keys(STR).map(k=>`<button data-st="${k}" aria-pressed="${k===s}">${STR[k]}<span>${WHY[k]}</span></button>`).join('')}</div>`)}
  ${sec('p1',pt[1],ps(1),par(1))}${hasP2(s)?sec('p2',pt[2],ps(2),par(2)):''}${hasP3(s)?sec('p3',pt[3],ps(3),par(3)):''}
- ${sec('ct','Controller and final element',`${c.act1==='rev'?'Reverse':'Direct'} action, ${elN().toLowerCase()}`,`<div class="f">${hasSign(s)?sel('sign','When the element opens, PV',[['1','Rises'],['-1','Falls']],c.sign,'w2'):''}${sel('act1','Action '+tag(c.p1,'IC'),[['rev','Reverse'],['dir','Direct']],c.act1)}${el2()&&s!=='vpc'?sel('act2','Action '+tag(c.p2,'IC'),[['rev','Reverse'],['dir','Direct']],c.act2):''}${sel('eq','Equation type',[['A','A: PID on error'],['B','B: PI on error, D on PV'],['C','C: I on error, PD on PV']],c.eq)}${sel('el','Final element',[['valve','Control valve'],['damper','Damper'],['vfd','VFD drive']],c.el)}${sel('ch','Characteristic',[['lin','Linear'],['eq','Equal percentage'],['qo','Quick opening']],c.ch)}${sel('fail','On signal loss',[['FC','Close / stop'],['FO','Open / full']],c.fail)}${isCas(s)?num('cap','Valve capacity, % of flow range',c.cap):''}${num('opLo','Output low limit, %',c.opLo)}${num('opHi','Output high limit, %',c.opHi)}${num('scan','Scan time, s',c.scan)}${num('tf','PV filter, s',c.tf)}${s==='ratio'?num('ratio','Ratio R',c.ratio)+num('bias','Bias, '+esc(c.p1.unit),c.bias):''}${s==='split'?num('gap','Split gap, %',c.gap):''}${s==='ff'||isThr(s)?num('kff','Feedforward gain Kff',c.kff):''}${s==='dec'?num('k12','Cross gain k12',c.k12)+num('k21','Cross gain k21',c.k21):''}</div>${chk('spTrack','Setpoint tracks PV in Manual',c.spTrack)}${T[c.p1.type].m==='flow'?chk('sqrt','DP transmitter, square root in DCS',c.sqrt):''}${s==='ff'||isThr(s)?chk('ff','Feedforward on',c.ff):''}${s==='five'?chk('comp','Pressure and temperature correction on',c.comp):''}${s==='dec'?chk('dec','Decoupler on',c.dec):''}`)}
+ ${sec('ct','Controller and final element',`${c.act1==='rev'?'Reverse':'Direct'} action, ${elN().toLowerCase()}`,`<div class="f">${hasSign(s)?sel('sign','When the element opens, PV',[['1','Rises'],['-1','Falls']],c.sign,'w2'):''}${sel('act1','Action '+tag(c.p1,'IC'),[['rev','Reverse'],['dir','Direct']],c.act1)}${el2()&&s!=='vpc'?sel('act2','Action '+tag(c.p2,'IC'),[['rev','Reverse'],['dir','Direct']],c.act2):''}${sel('eq','Equation type',[['A','A: PID on error'],['B','B: PI on error, D on PV'],['C','C: I on error, PD on PV']],c.eq)}${sel('el','Final element',[['valve','Control valve'],['damper','Damper'],['vfd','VFD drive']],c.el)}${sel('ch','Characteristic',[['lin','Linear'],['eq','Equal percentage'],['qo','Quick opening']],c.ch)}${sel('fail','On signal loss',[['FC','Close / stop'],['FO','Open / full']],c.fail)}${sizeFields(num,sel,1)}${num('opLo','Output low limit, %',c.opLo)}${num('opHi','Output high limit, %',c.opHi)}${num('scan','Scan time, s',c.scan)}${num('tf','PV filter, s',c.tf)}${s==='ratio'?num('ratio','Ratio R',c.ratio)+num('bias','Bias, '+esc(c.p1.unit),c.bias):''}${s==='split'?num('gap','Split gap, %',c.gap):''}${s==='ff'||isThr(s)?num('kff','Feedforward gain Kff',c.kff):''}${s==='dec'?num('k12','Cross gain k12',c.k12)+num('k21','Cross gain k21',c.k21):''}</div>${chk('spTrack','Setpoint tracks PV in Manual',c.spTrack)}${T[c.p1.type].m==='flow'?chk('sqrt','DP transmitter, square root in DCS',c.sqrt):''}${s==='ff'||isThr(s)?chk('ff','Feedforward on',c.ff):''}${s==='five'?chk('comp','Pressure and temperature correction on',c.comp):''}${s==='dec'?chk('dec','Decoupler on',c.dec):''}`)}
  ${sec('al','Alarms and trips',`High ${A('H')}, low ${A('L')} ${esc(c.p1.unit)}`,`<div class="f">${num('al.HH','High high (P1)',A('HH'))}${num('al.H','High (P2)',A('H'))}${num('al.L','Low (P2)',A('L'))}${num('al.LL','Low low (P1)',A('LL'))}</div>${chk('trip.HH','Trip on high high',c.trip.HH)}${chk('trip.LL','Trip on low low',c.trip.LL)}`)}
  <div class="row" style="margin-top:12px"><button class="go" id="see">Go to process view</button><button id="def">Reset to defaults</button></div>`}
 $('setup').addEventListener('toggle',e=>{if(e.target.open){openS=e.target.dataset.s;document.querySelectorAll('#setup details').forEach(d=>{if(d!==e.target)d.open=false})}else if(openS===e.target.dataset.s)openS=''},true);
@@ -1622,11 +1940,13 @@ const onSet=e=>{const k=e.target.dataset.k;if(!k)return;const c=C,[a,b]=k.split(
   else if(b==='sp'){const x=pct(p,v),lo=a==='p1'?c.spLo:0,hi=a==='p1'?c.spHi:100;if(x<lo-1e-6||x>hi+1e-6)return no(`Setpoint must be ${fmt(p,lo)} to ${fmt(p,hi)}`);p.sp=x;S.setSP(+a[1],x);how='draw'}
   else{const o={...p},n={...p,[b]:v};if(n.hi<=n.lo)return no('Range high must be above range low');const E=x=>pct(n,eng(o,x)),cl=x=>clamp(E(x),0,100);p[b]=v;p.sp=cl(o.sp);if(a==='p1'){for(const k in c.al)c.al[k]=cl(c.al[k]);if(c.spLo>0)c.spLo=cl(c.spLo);if(c.spHi<100)c.spHi=cl(c.spHi);if(c.spHi-c.spLo<1){c.spLo=0;c.spHi=100}p.sp=clamp(p.sp,c.spLo,c.spHi);if(c.al.H-c.al.L<5)c.al={HH:92,H:85,L:15,LL:8}}how='restart'}}
  else if(a==='al'){const n={...c.al,[b]:pct(c.p1,v)};if(!(n.LL<n.L&&n.L<n.H&&n.H<n.HH)||n.LL<0||n.HH>100)return no('Order must be low low, low, high, high high, inside the range');c.al=n;how='draw'}
+ else if(a==='fmax'){const b=base(),x=b.n(v);if(x<60||x>300)return no(`Allowed: ${rnd(b.e(60))} to ${rnd(b.e(300))}`);c.cap=x;how='tune'}
+ else if(a==='fd'){if(v<=0)return no('Enter a number');c.fd=v;how='draw'}
  else if(['t1','t2','t3'].includes(a)){if(v<0||b==='Kc'&&(v<=0||v>100))return no('Kc must be above 0 and up to 100. Ti and Td cannot be negative.');c[a][b]=v;S.bump=true;how='draw'}
  else if(a==='trip'){c.trip[b]=v}
  else if(a==='spLo'||a==='spHi'){const x=pct(c.p1,v),n={lo:c.spLo,hi:c.spHi};n[a==='spLo'?'lo':'hi']=x;if(n.lo<-1e-6||n.hi>100+1e-6||n.lo>=n.hi)return no('SP range must be inside the PV range, low below high');c.spLo=n.lo;c.spHi=n.hi;c.p1.sp=clamp(c.p1.sp,n.lo,n.hi);S.sp1=clamp(S.sp1,n.lo,n.hi);how='draw'}
  else if(a==='sign'){c.sign=+v;c.act1=rightAct(c,1);start(c);return sm('Action corrected for the new direction')}
- else{const lim={opLo:[0,c.opHi-5],opHi:[c.opLo+5,100],scan:[.1,5],tf:[0,60],minSp:[0,80],cap:[60,300],ramp:[0,1e9],gap:[0,20],k12:[0,.9],k21:[0,.9],kff:[-5,5]}[a];if(lim&&(v<lim[0]||v>lim[1]))return no(`Allowed: ${lim[0]} to ${lim[1]}`);c[a]=v;how=['ch','cap','k12','k21','gap','sqrt','fail'].includes(a)?'tune':a==='scan'||a==='tf'?'tune':a==='dec'?'':'draw';if(a==='ff'||a==='dec'||a==='kff'||a==='eq')S.bump=true;if(a==='ff'||a==='dec')how='draw'}
+ else{const lim={opLo:[0,c.opHi-5],opHi:[c.opLo+5,100],scan:[.1,5],tf:[0,60],minSp:[0,80],hz:[10,400],rpm:[10,20000],ramp:[0,1e9],gap:[0,20],k12:[0,.9],k21:[0,.9],kff:[-5,5]}[a];if(lim&&(v<lim[0]||v>lim[1]))return no(`Allowed: ${lim[0]} to ${lim[1]}`);c[a]=v;how=['ch','k12','k21','gap','sqrt','fail'].includes(a)?'tune':a==='scan'||a==='tf'?'tune':a==='dec'?'':'draw';if(a==='ff'||a==='dec'||a==='kff'||a==='eq')S.bump=true;if(a==='ff'||a==='dec')how='draw'}
  if(how==='tune')start(c);else if(how==='restart')start(c,false);else{drawAll();save()}sm('Applied')};
 $('setup').addEventListener('change',onSet);$('fp').addEventListener('change',e=>{if(!e.target.closest('#qset'))return;const y=$('sheet').scrollTop;keepSh=true;onSet(e);keepSh=false;$('sheet').scrollTop=y});
 
@@ -1683,15 +2003,15 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 let ts=null;$('main').addEventListener('touchstart',e=>{ts=e.touches.length===1&&!e.target.closest('input,select,canvas')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 $('main').addEventListener('touchend',e=>{if(!ts)return;const x=e.changedTouches[0].clientX-ts[0],y=e.changedTouches[0].clientY-ts[1];ts=null;if(Math.abs(x)>60&&Math.abs(x)>2*Math.abs(y)){const i=TABS.indexOf(tab)+(x<0?1:-1);if(TABS[i])go(TABS[i])}},{passive:true});
 $('run').onclick=()=>{run=!run;wt($('run'),run?'Pause':'Run');document.body.classList.toggle('paused',!run)};
-function drawAll(){wt($('sub'),`${STR[C.strat]}, ${tag(C.p1,'IC')} ${T[C.p1.type].n.toLowerCase()}`);uiMsg='';if(!loopsOf(C.strat).includes(fpN))fpN=1;scada();if(sheet)renderSheet();pills();markHit();dist();blocks();setup();if(!loopsOf(C.strat).includes(tN))tN=1;if(tab==='tune'){ident=null;tune()}aKey='x';alarmUI();live(0)}
-function live(dt){alarmUI();if(sheet){if(shTab==='op')liveFace();else if(shTab==='sim')liveSim();else if(shTab==='calc')liveCalc()}if(tab==='operate'){liveScada(dt);trend()}else if(tab==='logic')liveLogic()}
+function drawAll(){wt($('sub'),`${STR[C.strat]}, ${tag(C.p1,'IC')} ${T[C.p1.type].n.toLowerCase()}`);uiMsg='';if(!loopsOf(C.strat).includes(fpN))fpN=1;scada();if(sheet)renderSheet();pills();markHit();dist();testList();blocks();setup();if(!loopsOf(C.strat).includes(tN))tN=1;if(tab==='tune'){ident=null;tune()}aKey='x';alarmUI();live(0)}
+function live(dt){alarmUI();drUI();if(sheet){if(shTab==='op')liveFace();else if(shTab==='sim')liveSim();else if(shTab==='calc')liveCalc()}if(tab==='operate'){liveScada(dt);trend()}else if(tab==='logic')liveLogic()}
 cols();new MutationObserver(cols).observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',cols);
 new MutationObserver(l=>{if(LG!=='en')for(const m of l)for(const n of m.addedNodes)if(n.isConnected)trDom(n)}).observe(document.body,{childList:true,subtree:true});
 const setLang=l=>{LG=l;CA.clear();document.documentElement.lang=l==='hi'?'hi':l==='hg'?'hi-Latn':'en';$('lang').value=l;try{localStorage.setItem('pid-loop-lang',l)}catch(e){}trDom(document.body);if(S)relang()};
 function relang(){const k=sheet,o=[...document.querySelectorAll('#learn details[open]')];aKey='x';drawAll();if(k)openSheet(k,shTab);o.forEach(d=>d.open=true);trDom(document.body)}
 $('lang').onchange=e=>setLang(e.target.value);
 const boot=d=>{setLang(['en','hg','hi'].includes(LG)?LG:'en');const l=load();if(l)start(l,!l._cap);else {const p=PRE[0],c=p[2]();c.name=p[1];c.note=p[3];start(c)};go(d&&TABS.includes(d.tab)?d.tab:'operate',false);
- let last=performance.now(),acc=0,ui=0;const fr=n=>{const d=Math.min(.25,(n-last)/1000);last=n;if(run&&S){acc+=d*+$('spd').value;let k=0;while(acc>=DT&&k++<400){S.tick();acc-=DT}if(k>=400)acc=0}ui+=d;if(ui>.1){live(run?ui:0);ui=0}requestAnimationFrame(fr)};requestAnimationFrame(fr)};
+ let last=performance.now(),acc=0,ui=0;const fr=n=>{const d=Math.min(.25,(n-last)/1000);last=n;if(run&&S){acc+=d*+$('spd').value;let k=0;while(acc>=DT&&k++<400){S.tick();drTick();acc-=DT}if(k>=400)acc=0}ui+=d;if(ui>.1){live(run?ui:0);ui=0}requestAnimationFrame(fr)};requestAnimationFrame(fr)};
 boot({tab:location.hash.slice(1)});
 }
 </script></body></html>

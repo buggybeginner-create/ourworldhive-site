@@ -160,7 +160,7 @@ input[type=search],input[type=text]{width:100%;background:var(--card2);color:var
 </style>
 </head><body>
 <header class="hdr">
-  <div class="brand"><a class="backlink" href="training.html">‹ HANDS-ON HUB</a>FRW ROTOR WEIGHFEEDER<small>Pfister FRW 5.22/11 · F-Control FDC · FLP panel + PHT terminal</small></div>
+  <div class="brand"><a class="backlink" href="training.html">‹ HANDS-ON HUB</a>FRW ROTOR WEIGHFEEDER<small>Rotor weighfeeder · F-Control FDC · FLP panel + PHT terminal</small></div>
   <label class="lang"><span>Language</span><select id="lang"><option value="en">English</option><option value="hg">Hinglish</option></select></label>
 </header>
 <nav class="tabs" role="tablist">
@@ -245,7 +245,7 @@ input[type=search],input[type=text]{width:100%;background:var(--card2);color:var
       <div class="row small"><span id="fd-model">DCS mode request:</span><div class="seg3" id="dcsmode"><button data-m="auto" aria-pressed="true">Remote (automatic)</button><button data-m="none" aria-pressed="false">No mode</button></div></div>
       <div class="row" style="margin-top:8px"><button class="btn on" id="b-rel">Start release: ON</button><button class="btn on" id="b-start">START</button><button class="btn red" id="b-stop">STOP</button><button class="btn" id="b-reset">DCS reset</button></div>
       <div class="sl"><span id="fd-spl">Feed setpoint FY1</span><input type="range" id="sp" min="0" max="750" step="5" value="400"><output id="spo">400</output></div>
-      <p class="small mute" id="fd-n1">Nominal 630 t/h, minimum 63 t/h (data sheet). Above the maximum the FDC reports 4128 feeder setpoint too high.</p></div>
+      <p class="small mute" id="fd-n1">Nominal 600 t/h, minimum 60 t/h (example values). Above the maximum the FDC reports 4128 feeder setpoint too high.</p></div>
     <div class="card"><h2 id="fd-pl">Plant / local</h2>
       <div class="sl"><span id="fd-sup">Material flow from silo</span><input type="range" id="sup" min="0" max="160" step="5" value="100"><output id="supo">100%</output></div>
       <div class="sl"><span id="fd-den">Bulk density</span><input type="range" id="den" min="0.72" max="1.28" step="0.02" value="1.00"><output id="deno">1.00</output></div>
@@ -280,9 +280,9 @@ input[type=search],input[type=text]{width:100%;background:var(--card2);color:var
 <script>
 (()=>{'use strict';
 /* FRW rotor weighfeeder trainer · © 2026 DUKEKRRISH · ourworldhive.com
-   Built from the plant O&M manual (FPIL job 90.39840, FRW 5.22/11): F-Control user manual 899.470.20.00-UM-v-GB,
+   Based on: F-Control user manual 899.470.20.00-UM-v-GB,
    FLP operator's manual 899.464.20.01-BA-e-GB, FPI/PHT operator's manual 899.460.20.01-BA-d-GB,
-   troubleshooting guide 899.470.20.03-ST-r-GB and the rotor weighfeeder data sheet. Training only. */
+   troubleshooting guide 899.470.20.03-ST-r-GB. All machine values are made-up example values. Training only. */
 const $=id=>document.getElementById(id);
 let LANG='en';try{LANG=localStorage.getItem('frw-lang')||'en'}catch(e){}
 const L=o=>o==null?'':(typeof o==='string'?o:(o[LANG]!=null?o[LANG]:o.en));
@@ -292,23 +292,23 @@ const MSG=new Map(DB.msg.map(m=>[m[0],m]));
 const DEV=new Map(DB.dev);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-/* ---- plant data (rotor weighfeeder data sheet P90.39840, FRW 5.22/11) ---- */
-const C={nomFR:630,minFR:63,nMot:1265,nMax:1581,nMin:101,gear:245.76,rotNom:5.15,tRev:11.7,
-  tare:7.09,meas:2.91,cwmV:0.42,cwKg:80,rc:251658};
+/* ---- example machine (made-up training values, not a real plant) ---- */
+const C={nomFR:600,minFR:60,nMot:1250,nMax:1500,nMin:100,gear:250,rotNom:5,tRev:12,
+  tare:7,meas:3,cwmV:0.4,cwKg:80,rc:256000};
 C.K=C.cwKg/C.cwmV;            /* kg per mV (true, for the 80 kg test weight) */
 C.Wn=C.meas*C.K;              /* displayed kg at 100 % load */
 C.maxFR=C.nomFR*C.nMax/C.nMot;/* highest feed rate the scale can reach */
-const SECM=2039.8/36;         /* kg per 10° rotor sector at 100 % load (nominal load per revolution 2039.8 kg) */
-const Z_IN=[0,48],Z_MEAS=[48,204],Z_DIS=[204,294];
+const SECM=2000/36;         /* kg per 10° rotor sector at 100 % load (nominal load per revolution 2000 kg) */
+const Z_IN=[0,50],Z_MEAS=[50,200],Z_DIS=[200,290];
 
-/* ---- parameters (FLP PRM menu, IDs from the FLP manual; plant values where the data sheet gives them) ---- */
+/* ---- parameters (FLP PRM menu, IDs from the FLP manual; example values) ---- */
 const P={
  '31.11':{v:5,d:3,mn:0,mx:60},'31.12':{v:30,d:3,mn:0,mx:200},'31.13':{v:60,d:3,mn:0,mx:200},'31.14':{v:160,d:3,mn:0,mx:250},
  '31.15':{v:15,d:3,mn:0,mx:600},'31.16':{v:10,d:3,mn:0,mx:100},'31.17':{v:0.1,d:3,mn:0,mx:5},'31.18':{v:0.1,d:3,mn:0,mx:10},
  '31.19':{v:10,d:3,mn:0,mx:50},'31.21':{v:80,d:3,mn:0,mx:999},'31.31':{v:1,o:['SEW MDx B Ethernet','NORD CAN']},'31.32':{v:0,o:['not used (CAN)']},
- '31.33':{v:1581,d:0,mn:0,mx:3000},'31.34':{v:2,d:3,mn:0,mx:30},'31.35':{v:1,o:['no','yes']},'31.36':{v:30,d:3,mn:0,mx:180},'31.37':{v:0,o:['no','yes']},
+ '31.33':{v:1500,d:0,mn:0,mx:3000},'31.34':{v:2,d:3,mn:0,mx:30},'31.35':{v:1,o:['no','yes']},'31.36':{v:30,d:3,mn:0,mx:180},'31.37':{v:0,o:['no','yes']},
  '31.41':{v:12,d:3,mn:0,mx:120},
- '32.11':{v:630,d:3,mn:0,mx:2000},'32.12':{v:60,d:3,mn:0,mx:600},'32.13':{v:1,d:3,mn:0,mx:60},'32.14':{v:1,d:3,mn:0,mx:100},'32.15':{v:100,d:3,mn:0,mx:100},
+ '32.11':{v:600,d:3,mn:0,mx:2000},'32.12':{v:60,d:3,mn:0,mx:600},'32.13':{v:1,d:3,mn:0,mx:60},'32.14':{v:1,d:3,mn:0,mx:100},'32.15':{v:100,d:3,mn:0,mx:100},
  '32.16':{v:10,d:3,mn:0,mx:100},'32.17':{v:10,d:3,mn:0,mx:600},'32.21':{v:100,d:3,mn:10,mx:160},'32.22':{v:17.5,d:3,mn:0,mx:999},'32.23':{v:0,d:3,mn:0,mx:2}
 };
 const P0=JSON.parse(JSON.stringify(P));
@@ -319,7 +319,7 @@ function fresh(){return{
  t:0,mode:'auto',dcsReq:'auto',
  rel:{flp:false,until:0},
  dcs:{start:false,rel:true,sp:400},
- drv:{run:false,src:null,sy:0,act:0,si:0,fieldSY:1265,cur:0,startT:0,rev:null,revTry:0,blkT:0,lastFwd:true},
+ drv:{run:false,src:null,sy:0,act:0,si:0,fieldSY:1250,cur:0,startT:0,rev:null,revTry:0,blkT:0,lastFwd:true},
  gate:{cmd:false,pos:0,src:null,openT:0},
  fg:{gy:60,gi:60,fieldGY:60,on:false,src:null,auto:false},
  plant:{sup:100,den:1,cw:false,maint:true,vob:false,mpTrip:false,cake:0},
@@ -439,10 +439,10 @@ function tick(dt){
     else if(a>=Z_DIS[0]&&a<Z_DIS[1]&&dA>0){const before=sec[k];sec[k]*=Math.exp(-dA/11);out+=before-sec[k]}}
   const FIt=dt>0?out/100*SECM/1000/dt*3600:0;m.FIt+=(FIt-m.FIt)*Math.min(1,dt*1.5);
   /* ----- load cell (MF1) ----- */
-  const M=zoneAvg(Z_MEAS[0],Z_MEAS[1]);m.M=M;const MA=zoneAvg(150,204);
+  const M=zoneAvg(Z_MEAS[0],Z_MEAS[1]);m.M=M;const MA=zoneAvg(150,200);
   const ang=S.rotor.ang,cakeA=pl.cake*(0.8+0.4*Math.sin(ang*Math.PI/180));
   let E=C.tare+C.meas*M/100*1.0+(pl.cw?C.cwmV:0)+ripplemV(ang)+cakeA+(Math.random()-.5)*0.004;
-  if(f.lcblock)E=6.96+(Math.random()-.5)*0.002;
+  if(f.lcblock)E=6.87+(Math.random()-.5)*0.002;
   if(f.lcwire)E=0;
   m.EI1=E;
   const kg=(E-S.cal.Z)*S.cal.K;m.WI1kg=kg;
@@ -511,7 +511,7 @@ const yn=b=>b?'yes':'no';
 const n=(v,d)=>{if(v==null||isNaN(v))return'---';const s=Number(v).toFixed(d);return /^-0\.?0*$/.test(s)?s.slice(1):s};
 /* editable fields */
 const FIELD={
- SY1:{d:1,mn:-1581,mx:1581,get:()=>S.drv.fieldSY,set:v=>{S.drv.fieldSY=v;S.flags.sy1Set=true;if(S.drv.run&&S.drv.src==='flp')S.drv.sy=v},field:1},
+ SY1:{d:1,mn:-1500,mx:1500,get:()=>S.drv.fieldSY,set:v=>{S.drv.fieldSY=v;S.flags.sy1Set=true;if(S.drv.run&&S.drv.src==='flp')S.drv.sy=v},field:1},
  GY2:{d:2,mn:0,mx:100,get:()=>S.fg.fieldGY,set:v=>{S.fg.fieldGY=v},field:1},
  REL:{o:['not released','released'],get:()=>S.rel.flp?1:0,set:v=>{S.rel.flp=!!v;S.rel.until=S.t+3600;if(v){S.flags.relDone=true}},free:1},
  LANG:{o:['deutsch','English','español','francais','polski','slovensky'],get:()=>S.ui.flpLang==null?1:S.ui.flpLang,set:v=>{S.ui.flpLang=v;if(v!==1)hint({en:'This trainer shows the FLP texts in English only.',hg:'Yeh trainer FLP text sirf English me dikhata hai.'},'info')},free:1},
@@ -562,8 +562,8 @@ function scr(id){
  case 118:return{nm:'weigh feeder/settings',rows:[T('feeding deviation time [sec]',''),R('','ID 31.15','31.15'),T('feeding deviation band [%]',''),R('','ID 31.16','31.16')],help:['ID 31.15: time frame where deviations of feed rate are tolerated','ID 31.16: within this deviation band deviations of feed rate are not reported']};
  case 117:return{nm:'weigh feeder/settings',rows:[T('pulse width [sec]',''),R('','ID 31.17','31.17'),T('value of pulse [t]',''),R('','ID 31.18','31.18')],help:['ID 31.17: length of a totalizer pulse','ID 31.18: value of one totalizer pulse representing the fed quantity']};
  case 116:return{nm:'weigh feeder/settings',rows:[T('max. dynamic zero [%]',''),R('','ID 31.19','31.19'),T('checkweight [kg]',''),R('','ID 31.21','31.21')],help:['ID 31.19: average of dynamic zero should not exceed this value','ID 31.21: check weight used for calibration of weigh feeder']};
- case 113:return{nm:'weigh feeder/drive',rows:[T('inverter type',''),R('','ID 31.31','31.31'),T('IP address',''),R('','ID 31.32','31.32')],help:['ID 31.31: selection of inverter type for weigh feeder','ID 31.32: IP address of inverter (Ethernet types only). This plant: NORD SK535E (data sheet).']};
- case 112:return{nm:'weigh feeder/drive',rows:[T('max. speed [rpm]',''),R('','ID 31.33','31.33'),T('response time [sec]',''),R('','ID 31.34','31.34')],help:['ID 31.33: maximum speed of motor of weigh feeder (data sheet upper speed 1581 rpm)','ID 31.34: time frame for inverter / speed feedback of the weigh feeder drive']};
+ case 113:return{nm:'weigh feeder/drive',rows:[T('inverter type',''),R('','ID 31.31','31.31'),T('IP address',''),R('','ID 31.32','31.32')],help:['ID 31.31: selection of inverter type for weigh feeder','ID 31.32: IP address of inverter (Ethernet types only).']};
+ case 112:return{nm:'weigh feeder/drive',rows:[T('max. speed [rpm]',''),R('','ID 31.33','31.33'),T('response time [sec]',''),R('','ID 31.34','31.34')],help:['ID 31.33: maximum speed of motor of weigh feeder (example: 1500 rpm)','ID 31.34: time frame for inverter / speed feedback of the weigh feeder drive']};
  case 111:return{nm:'weigh feeder/drive',rows:[T('auto reverse',''),R('','ID 31.35','31.35'),T('reverse angle [°]',''),R('','ID 31.36','31.36')],help:['ID 31.35: release of auto reverse rotation in case of blockage','ID 31.36: angle the feeder turns backward in case of blockage']};
  case 110:return{nm:'weigh feeder/drive',rows:[T('invert dosing direction',''),R('','ID 31.37','31.37')],help:['ID 31.37: set inverse drive turn']};
  /* ----- FLP settings ----- */
@@ -828,7 +828,7 @@ function drawPlant(){
  txt('flow gate GI2 '+n(S.fg.gi,0)+'%',sx+40,167,'#ffc857');
  const fl=Math.min(1,S.fg.gi/100*gp*sup);if(fl>0.02){cx.fillStyle='rgba(185,154,107,.9)';cx.fillRect(sx-12*fl,180,24*fl,52)}
  /* motor box */
- box(6,104,138,58,'#2a3238');txt('NORD 4 kW · i 245.76',75,118,'#cfd5da','center');
+ box(6,104,138,58,'#2a3238');txt('Drive · i 250',75,118,'#cfd5da','center');
  txt(n(d.si,0)+' rpm · '+n(m.II1,1)+' A',75,140,d.run?'#7fe0a0':'#9aa5ae','center');
  if(d.rev)txt('AUTO REVERSE',75,176,'#f08a24','center');
  if(S.f.block)txt('foreign body!',75,194,'#ff8a80','center');
@@ -888,7 +888,7 @@ const FAULTS=[
  ['lcwire',{en:'Load cell sense wire open',hg:'Load cell sense wire open'}],
  ['lcblock',{en:'Load cell mechanically blocked',hg:'Load cell mechanically blocked'}],
  ['enc',{en:'No speed / encoder pulses',hg:'Speed / encoder pulse nahi'}],
- ['can',{en:'CAN bus to NORD inverter lost',hg:'NORD inverter ka CAN bus gaya'}],
+ ['can',{en:'CAN bus to inverter lost',hg:'Inverter ka CAN bus gaya'}],
  ['gateno',{en:'Slide gate does not open',hg:'Slide gate nahi khulta'}],
  ['dcs',{en:'Profibus to DCS lost',hg:'DCS Profibus gaya'}],
  ['uv',{en:'24 V supply low (FPI)',hg:'24 V supply kam (FPI)'}],
@@ -948,7 +948,7 @@ const TASKS=[
   st('Release parameter setting (task 1).','Parameter setting release karo (task 1).',relOk),
   st('FLD → field mode.','FLD → field mode.',fldOk),
   st('Close the slide gate: SYS, ScreenUp to "weigh feeder/gate", OFF.','Slide gate band karo: SYS, ScreenUp se "weigh feeder/gate", OFF.',()=>S.gate.pos<0.02),
-  st('Run the rotor empty: weigh feeder/drive, SY1 1265, ON — until WI1 is about 0 %.','Rotor khali chalao: weigh feeder/drive, SY1 1265, ON — WI1 lagbhag 0 % tak.',()=>S.m.M<1),
+  st('Run the rotor empty: weigh feeder/drive, SY1 1250, ON — until WI1 is about 0 %.','Rotor khali chalao: weigh feeder/drive, SY1 1250, ON — WI1 lagbhag 0 % tak.',()=>S.m.M<1),
   st('Stop the drive (OFF). Check weight removed.','Drive band karo (OFF). Check weight hata hua.',()=>!S.drv.run&&!S.plant.cw),
   st('PRC, ScreenDown to "weigh feeder/load cell — set zero".','PRC, ScreenDown se "weigh feeder/load cell — set zero".',()=>curId()===59),
   st('ON → set zero.','ON → set zero.',()=>S.flags.zeroDone),
@@ -1040,19 +1040,19 @@ const PHTREF=[
 function guideHTML(){
  const g=LANG==='hg';
  const tbl=(rows)=>'<table class="t">'+rows.map(r=>'<tr><td class="n">'+esc(r[0])+'</td><td>'+esc(L(r[1]))+'</td></tr>').join('')+'</table>';
- const ds=[['Rotor weighfeeder','FRW 5.22/11 · rotor R1K15'],['Material','Raw meal, free flowing, ρ 0.72 … 1.28 t/m³ (nom. 1.0)'],['Feed rate','nominal 630 t/h · minimum 63 t/h · range 10 : 1'],['Rotor','5.15 rpm nominal · 11.7 s per turn · nominal load 2039.8 kg / turn'],['Angles','infeed sector 48° · charge 156° · discharge 90°'],['Load cell','Pfister LS1 · 5000 kg · 2.0 mV/V · 12 V supply'],['Load cell signals','tare 7.09 mV · measuring load 2.91 mV · test weight 0.42 mV'],['Test weight','80 kg (theoretical) = 14.27 % load displayed'],['Drive','NORD 112MP/4 · 4.0 kW · 1440 rpm · 13.6 A · inverter SK535E-112-340-A'],['Motor speed','nominal 1265 rpm · upper 1581 · lower 101 rpm'],['Gear','NORD SK9072.1AF · i = 245.76'],['Encoder','NORD 5020 · 1024 counts / turn']];
+ const ds=[['Material','Raw meal, free flowing, about 1.0 t/m³'],['Feed rate','nominal 600 t/h · minimum 60 t/h · range 10 : 1'],['Rotor','5.0 rpm nominal · 12 s per turn · nominal load 2000 kg / turn'],['Load cell signals','tare 7.0 mV · measuring load 3.0 mV · test weight 0.4 mV'],['Test weight','80 kg'],['Motor speed','nominal 1250 rpm · upper 1500 · lower 100 rpm'],['Gear','i = 250'],['Encoder','1024 counts / turn']];
  return [
  '<div class="card"><h2>'+(g?'Yeh machine kya hai':'What this machine is')+'</h2>'+(g?
   '<p>FRW ek <b>rotor weighfeeder</b> (rotor scale) hai: ek horizontal rotor (cellular wheel) jiske chambers material ko infeed se discharge tak le jaate hain. Poora rotor housing ek pivot par load cell (MF1) par tika hai, isliye measuring section ka weight load cell padhta hai.</p><p>FDC (F-Control) feed rate nikalta hai: <b>feed rate = load × speed</b>. ProsCon strategy me infeed par naapa gaya load discharge tak pahunchne se pehle hi speed badal di jaati hai, taaki feed rate setpoint par rahe. Flow control gate (prefeeding, GY2/GI2) rotor ki loading WI1 ko load setpoint (32.21) par rakhta hai.</p>':
   '<p>The FRW is a <b>rotor weighfeeder</b> (rotor scale): a horizontal rotor (cellular wheel) whose chambers carry the material from the infeed to the discharge. The rotor housing is supported on a pivot and the load cell (MF1), so the load cell senses the weight in the measuring section.</p><p>The FDC (F-Control) calculates the <b>feed rate = load × speed</b>. With the ProsCon strategy the load measured near the infeed is known before it reaches the discharge, so the speed is corrected in advance and the feed rate stays on setpoint. The flow control gate (prefeeding, GY2 / GI2) keeps the rotor loading WI1 at the load setpoint (32.21).</p>')+'</div>',
- '<div class="card"><h2>'+(g?'Data sheet (aapki machine)':'Data sheet (this machine)')+'</h2><table class="t">'+ds.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table><p class="small mute">FPIL job 90.39840 · Star Cement · RWF-01</p></div>',
+ '<div class="card"><h2>'+(g?'Example machine (sirf training)':'Example machine (training values)')+'</h2><table class="t">'+ds.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table><p class="small mute">'+(g?'Ye values banayi hui hain, kisi asli plant ki nahi.':'These are made-up values, not from a real plant.')+'</p></div>',
  '<div class="card"><h2>'+(g?'FLP keys':'FLP keys')+'</h2>'+tbl(KEYREF)+'<h3>'+(g?'Display':'Display')+'</h3><p class="small">'+(g?'Upar: screen ka naam. Beech: process data / parameters. Neeche baayen: operating mode (automatic / field / no mode). Neeche daayen: message = type (W warning, F fault), device ID, message ID — jaise "F 100 65585".':'Top: screen name. Middle: process data or parameters. Bottom left: operating mode (automatic / field / no mode). Bottom right: message = type (W warning, F fault), device ID and message ID — e.g. "F 100 65585".')+'</p></div>',
  '<div class="card"><h2>'+(g?'Operating modes':'Operating modes')+'</h2><ul><li><b>automatic (remote)</b> — '+(g?'DCS / PCS start, stop aur setpoint deta hai.':'the DCS / PCS gives start, stop and the setpoint.')+'</li><li><b>field</b> — '+(g?'FLP ki FLD key se. Devices local se ON / OFF; calibration sirf isi mode me.':'via the FLD key on the FLP. Devices are operated locally with ON / OFF; calibration only in this mode.')+'</li><li><b>no mode</b> — '+(g?'koi mode select nahi; system start nahi hoga (1048592).':'no mode selected; the system cannot be started (1048592).')+'</li></ul><p class="small mute">'+(g?'Is trainer me mode badalne par chal rahe devices band ho jaate hain. Asli plant me yeh plant logic par nirbhar hai.':'In this trainer a mode change stops the running devices. On the real plant this depends on the plant logic.')+'</p></div>',
  '<div class="card"><h2>'+(g?'Calibration kab aur kis order me':'When and in which order to calibrate')+'</h2><ol><li>'+(g?'Parameter setting release (FLP > param. setting > Edit > + > Enter). 1 ghante baad apne aap band.':'Parameter setting release (FLP > param. setting > Edit > + > Enter). Switches back after 1 hour.')+'</li><li>'+(g?'Field mode (FLD).':'Field mode (FLD).')+'</li><li><b>Set zero</b> — '+(g?'feeder bilkul khali, slide gate band, prehopper me pressure nahi, drive band, check weight hata hua.':'feeder completely empty, slide gate closed, no pressure, drive stopped, check weight removed.')+'</li><li><b>Set span</b> — '+(g?'check weight (ID 31.21 = asli mass) main load cell par latkao, ON, phir hatao.':'hang the check weight (ID 31.21 = real mass) at the main load cell, ON, then remove it.')+'</li><li><b>Rotation constant</b> — '+(g?'drive chalu, ek chakkar, apne aap save. Dynamic zero delete karta hai.':'drive started, one turn, saved automatically. It deletes the dynamic zero.')+'</li><li><b>Dynamic zero</b> — '+(g?'feeder khali, gate band, drive chalu; ek chakkar record; ON se accept. Span ya rotation constant ke baad hamesha dobara.':'feeder empty, gate closed, drive started; one turn recorded; ON accepts. Always repeat after span or rotation constant.')+'</li></ol><p class="small">'+(g?'Zaroorat: recommissioning, mechanism par kaam / load cell badli, compensators par kaam, calibration check me zyada fark.':'Needed after: recommissioning, work on the mechanism or load cell replacement, work on the compensators, too much difference during a calibration check.')+'</p><p class="small mute">'+(g?'FLP requirements check nahi karta — galat condition me bhi chala deta hai aur result galat ho jaata hai. Trainer aapko batayega.':'The FLP does not check the requirements — it executes anyway and the result is wrong. The trainer tells you when this happens.')+'</p></div>',
  '<div class="card"><h2>PHT</h2>'+tbl(PHTREF)+'<p class="small">'+(g?'Menu: 00 release · 10 online (10.10 processval, 10.20 amplifier, 10.90 adjust mod) · 20 calibration (21.10 weighfeed., 21.20 dyn zero, 21.30 rev. const …) · 46 fpi (IP, subnet, gateway, language, MAC, version). "20 calibration" ke liye 00 release active hona chahiye. Adjust mode load ko freeze karta hai — kaam ke baad band karo.':'Menu: 00 release · 10 online (10.10 processval, 10.20 amplifier, 10.90 adjust mod) · 20 calibration (21.10 weighfeed., 21.20 dyn zero, 21.30 rev. const …) · 46 fpi (IP, subnet, gateway, language, MAC, version). "20 calibration" needs 00 release active. Adjust mode freezes the load value — switch it off after the work.')+'</p></div>',
  '<div class="card"><h2>'+(g?'Troubleshooting ka tarika':'How to troubleshoot')+'</h2><ol><li>'+(g?'FLP message line padho: type / device / ID. ACK se plain text.':'Read the FLP message line: type / device / ID. ACK shows the plain text.')+'</li><li>'+(g?'MESSAGES tab me ID search karo: causes + rectification (manual se).':'Search the ID on the MESSAGES tab: causes + rectification (from the manual).')+'</li><li>'+(g?'SYS screens se confirm karo: drive (17, 18), feed (19), gate (27), prefeeding (21, 24).':'Confirm on the SYS screens: drive (17, 18), feed (19), gate (27), prefeeding (21, 24).')+'</li><li>'+(g?'Cause hatao, phir ACK. 65553 (motor temperature) sirf local panel se acknowledge hota hai, remote se nahi.':'Remove the cause, then ACK. 65553 (motor temperature) can only be acknowledged at the local panel, not from remote.')+'</li><li>'+(g?'Feed rate theek dikhe par process me kam / zyada material: calibration aur dynamic zero check karo (caking, deposits, check weight entry).':'Feed rate looks right but the process gets more / less: check the calibration and dynamic zero (caking, deposits, check weight entry).')+'</li></ol>'+
   '<table class="t"><tr><th>ID</th><th>'+(g?'Pehle kya dekho':'Check first')+'</th></tr>'+[[65585,'rotor blocked → field mode, forward / reverse, clean rotor, gap'],[65552,'MPCB tripped → overload / phase'],[65553,'winding temperature → load, phase; ACK at local panel'],[65554,'maintenance switch off'],[4139,'no encoder pulses within 31.34'],[264203,'CAN bus to NORD inverter'],[131095,'MF1 load cell sense wire'],[1048833,'low load → silo flow, aeration, flow gate'],[4131,'feed rate deviation → loading, speed limit'],[131174,'dynamic zero too high → caking, clean, recalibrate'],[131173,'dynamic zero invalid → record again'],[4209,'slide gate not open → air pressure, prox switch']].map(r=>'<tr><td class="n"><a href="#" data-q="'+r[0]+'">'+r[0]+'</a></td><td>'+esc(r[1])+'</td></tr>').join('')+'</table></div>',
- '<div class="card"><h2>'+(g?'Is trainer ke baare me':'About this trainer')+'</h2><p class="small">'+(g?'Aapke plant ke O&M manual se bana (FPIL job 90.39840, FRW 5.22/11): F-Control user manual 899.470.20.00-UM-v-GB, FLP manual 899.464.20.01-BA-e-GB, FPI / PHT manual 899.460.20.01-BA-d-GB, troubleshooting guide 899.470.20.03-ST-r-GB (sab '+DB.msg.length+' messages) aur data sheet.':'Built from your plant O&M manual (FPIL job 90.39840, FRW 5.22/11): F-Control user manual 899.470.20.00-UM-v-GB, FLP manual 899.464.20.01-BA-e-GB, FPI / PHT manual 899.460.20.01-BA-d-GB, troubleshooting guide 899.470.20.03-ST-r-GB (all '+DB.msg.length+' messages) and the data sheet.')+'</p><p class="small mute">'+(g?'Sirf training ke liye. Kisi equipment manufacturer ya supplier se sambandh nahi. Panel ek training representation hai. Screens aapke plant ki configuration par nirbhar karti hain. Message type (W / F) aur kuch parameter values training ke liye chune gaye hain — plant par asli values check karo.':'Training purpose only. Not affiliated with the equipment manufacturer or supplier. The panel is a training representation. The available screens depend on your plant configuration. Message types (W / F) and some parameter values were chosen for training — always check the real values on your plant.')+'</p><p class="small mute">© 2026 DUKEKRRISH. All rights reserved. <a href="terms.html#training">Terms</a></p></div>'
+ '<div class="card"><h2>'+(g?'Is trainer ke baare me':'About this trainer')+'</h2><p class="small">'+(g?'In manuals ke aadhar par bana: F-Control user manual 899.470.20.00-UM-v-GB, FLP manual 899.464.20.01-BA-e-GB, FPI / PHT manual 899.460.20.01-BA-d-GB, troubleshooting guide 899.470.20.03-ST-r-GB (sab '+DB.msg.length+' messages). Machine ki values example hain.':'Based on these manuals: F-Control user manual 899.470.20.00-UM-v-GB, FLP manual 899.464.20.01-BA-e-GB, FPI / PHT manual 899.460.20.01-BA-d-GB, troubleshooting guide 899.470.20.03-ST-r-GB (all '+DB.msg.length+' messages). The machine values are examples.')+'</p><p class="small mute">'+(g?'Sirf training ke liye. Kisi equipment manufacturer ya supplier se sambandh nahi. Panel ek training representation hai. Screens aapke plant ki configuration par nirbhar karti hain. Message type (W / F) aur kuch parameter values training ke liye chune gaye hain — plant par asli values check karo.':'Training purpose only. Not affiliated with the equipment manufacturer or supplier. The panel is a training representation. The available screens depend on your plant configuration. Message types (W / F) and some parameter values were chosen for training — always check the real values on your plant.')+'</p><p class="small mute">© 2026 DUKEKRRISH. All rights reserved. <a href="terms.html#training">Terms</a></p></div>'
  ].join('');
 }
 function renderGuide(){$('guide').innerHTML=guideHTML()}
@@ -1107,10 +1107,10 @@ $('b-clrlog').onclick=()=>{LOG.length=0;evDirty=true;status(1048607,10)};
 $('tasksel').onchange=e=>setTask(+e.target.value);
 $('b-taskreset').onclick=()=>{reset();setTask(task);hint({en:'Plant reset to the starting condition: automatic mode, stopped, calibrated.',hg:'Plant shuruaati halat me: automatic mode, band, calibrated.'},'ok')};
 function staticText(){
- const T2={'lv-h':{en:'Live values (FDC)',hg:'Live values (FDC)'},'lv-n':{en:'Time speed (for waiting — one rotor turn is 11.7 s at nominal speed):',hg:'Time speed (intezaar ke liye — nominal speed par ek chakkar 11.7 s):'},'tasktitle':{en:'Training task',hg:'Training task'},'b-taskreset':{en:'Reset plant',hg:'Plant reset'},
+ const T2={'lv-h':{en:'Live values (FDC)',hg:'Live values (FDC)'},'lv-n':{en:'Time speed (for waiting — one rotor turn is 12 s at nominal speed):',hg:'Time speed (intezaar ke liye — nominal speed par ek chakkar 12 s):'},'tasktitle':{en:'Training task',hg:'Training task'},'b-taskreset':{en:'Reset plant',hg:'Plant reset'},
   'pht-i':{en:'Plugged into the service socket in the local control box. It talks to the FPI (Feeder Process Interface) — the measuring electronics of the scale. Press Ctrl Y to connect.',hg:'Local control box ke service socket me lagta hai. FPI (scale ki measuring electronics) se baat karta hai. Connect ke liye Ctrl Y.'},
   'pht-kh':{en:'PHT keys (from the FPI / PHT operator\'s manual)',hg:'PHT keys (FPI / PHT manual se)'},'fd-h1':{en:'Rotor scale — live',hg:'Rotor scale — live'},'fd-tr':{en:'Trend',hg:'Trend'},'fd-dcs':{en:'DCS / control room',hg:'DCS / control room'},'fd-model':{en:'DCS mode request:',hg:'DCS mode request:'},'fd-spl':{en:'Feed setpoint FY1',hg:'Feed setpoint FY1'},
-  'fd-n1':{en:'Nominal 630 t/h, minimum 63 t/h (data sheet). Above the maximum the FDC reports 4128 feeder setpoint too high.',hg:'Nominal 630 t/h, minimum 63 t/h (data sheet). Maximum se upar FDC 4128 feeder setpoint too high deta hai.'},
+  'fd-n1':{en:'Nominal 600 t/h, minimum 60 t/h (example values). Above the maximum the FDC reports 4128 feeder setpoint too high.',hg:'Nominal 600 t/h, minimum 60 t/h (example values). Maximum se upar FDC 4128 feeder setpoint too high deta hai.'},
   'fd-pl':{en:'Plant / local',hg:'Plant / local'},'fd-sup':{en:'Material flow from silo',hg:'Silo se material flow'},'fd-den':{en:'Bulk density t/m³',hg:'Bulk density t/m³'},
   'fd-n2':{en:'Check weight and calibration only with the rotor empty and stopped (close the slide gate, run the rotor empty in field mode).',hg:'Check weight aur calibration sirf khali aur ruke rotor par (slide gate band, field mode me rotor khali chalao).'},
   'fd-f':{en:'Inject faults',hg:'Fault daalo'},'fd-ch':{en:'Fault-finding challenge',hg:'Fault-finding challenge'},'fd-chn':{en:'A hidden fault is created. Read the FLP messages and the live values, then pick the cause.',hg:'Ek chhupa fault banega. FLP messages aur live values padho, phir cause chuno.'},'b-chal':{en:'Start challenge',hg:'Challenge shuru'},

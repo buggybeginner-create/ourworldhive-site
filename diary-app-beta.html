@@ -798,6 +798,10 @@ body{background:var(--desk)}
 }
 /* the template heading's share: just the arrow, no big pill */
 .textblk.tphb .tshb:not([hidden]){padding:0;width:34px;justify-content:center;border-width:1.5px}
+.textblk.tphb .tshb,.textblk.tphb .tshb:not([hidden]){display:none!important}
+.sdty{display:flex;gap:6px;margin-top:6px}
+.scp .sdty button{flex:1;width:auto;height:auto;min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);font:700 12.5px var(--sans);padding:4px 6px;box-shadow:none}
+.scp .sdty button.on{background:var(--sa,var(--accent));border-color:transparent;color:#fff}
 .textblk.tphb .tshb span{display:none}.textblk.tphb .tshb svg{flex:none}
 #owhLock{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(12,14,30,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #owhLock .lk{width:min(420px,100%);max-height:92vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:28px;padding:26px 20px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -1235,7 +1239,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.b19';
+const APP_VER = '2026-12-23.b20';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1530,6 +1534,23 @@ function ruleTimes(r, sb, secMap) {
       break; }
   }
   return o;
+}
+/* repeat jobs already written on a day (today or later) follow the section / template alarm as it is NOW:
+   set the time in 🎨 once and every repeat day rings at it, also days already opened. A time typed on the task itself is kept. */
+function refreshRepeatAlarms(now) {
+  const today = todayISO(), secMap = secDefaultsByName(), rmap = rules; let changed = false;
+  pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; if (pp.date < today) return; let ch = false;
+    pp.blocks.forEach((b, i) => { if (b.type !== 'task' || !b.rid || b.done) return; const r = rmap.get(b.rid); if (!r) return;
+      const T = ruleTimes(r, secAt(pp.blocks, i), secMap);
+      [['tm', 'ra', 'rem', 'ra', 'rdef', 'remOk'], ['tm2', 'ra2', 'rem2', 'ra2', 'rdef2', 'remOk2']].forEach(([tk, ak, rk, bk, dk, ok]) => {
+        if (b[rk] && !b[dk]) return;               // the user set this task's own time
+        if (!T[tk]) return; const at = remMs(pp.date, T[tk]);
+        if (b[rk] === at && !!b[bk] === (T[ak] === 'a')) return;
+        if (b[ok] && b[rk] && b[rk] <= now && at <= now) return;   // already rang today
+        b[rk] = at; b[dk] = true; if (T[ak] === 'a') b[bk] = 'a'; else delete b[bk]; if (at > now) delete b[ok]; ch = true; });
+    });
+    if (ch) { pp.updated = Date.now(); dirty.add(pp.id); changed = true; } });
+  if (changed) queueSave();
 }
 function addOcc(p, r, d) {
   const t = { id: uid(), type: 'task', text: r.text, done: false, rid: r.id, occ: d, at: Date.now() };
@@ -3030,6 +3051,7 @@ function syncNativeRem(force) {
   if (!(window.OwhNative && OwhNative.setReminders)) return;
   takeNativeEvents();
   const now = Date.now(), L = [];
+  refreshRepeatAlarms(now);
   pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; let sm = null;
     pp.blocks.forEach(b => { if (b.type === 'task' && b.rem && !b.done && b.rem > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
       L.push({ _t: b.text || 'Task', id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); }
@@ -3920,8 +3942,8 @@ function secColour(id) {
   const old = el.querySelector('.scp'); document.querySelectorAll('.scp').forEach(x => x.remove()); if (old) return;
   const p = document.createElement('div'); p.className = 'scp'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Section colour');
   p.innerHTML = Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
-    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div>`
-    + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" aria-label="Alert type"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div></div>`
+    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="1" class="${b.da === 'a' || !b.dt ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="1" class="${b.da === 'a' || !b.dt ? '' : 'on'}">🔔 Notification</button></div></div>`
+    + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? '' : 'on'}">🔔 Notification</button></div></div>`
     + `<button type="button" class="ssv" data-sst="1">${b.tpl && templates.some(t => t.id === b.tpl) ? '💾 Saved As Template · Updates By Itself' : '💾 Save Section As Template'}</button>`;
   const setSp = (v, save) => { v = clamp(Math.round(v), 5, 100); if (save) begin(); if (v === 13) delete b.sp; else b.sp = v; if (save) commit(); syncBlockEl(el, b);
     const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; p.querySelectorAll('[data-spp]').forEach(x => x.classList.toggle('on', +x.dataset.spp === v)); const rg = p.querySelector('input[type=range]'); if (rg && +rg.value !== v) rg.value = v; };
@@ -3933,7 +3955,10 @@ function secColour(id) {
     if (e.target.classList.contains('sdt') || e.target.classList.contains('sda')) { const tm = p.querySelector('.sdt').value, al = p.querySelector('.sda').value;
       if (!/^\d{2}:\d{2}$/.test(tm)) return; begin(); b.dt = tm; if (al === 'a') b.da = 'a'; else delete b.da; commit(); const n = secDefApply(id, true);
       toast(`Default ${al === 'a' ? 'alarm' : 'reminder'} ${fmt12(tm)} for "${(b.text || 'section').trim().slice(0, 24)}"` + (n ? ` · set on ${n} task${n === 1 ? '' : 's'}` : (remMs(cur.date, tm) <= Date.now() ? ' · that time has passed on this page' : ''))); } });
-  p.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-sst]')) { p.remove(); secSaveTpl(id); return; }
+  p.addEventListener('click', e => { e.stopPropagation();
+    const al = e.target.closest('[data-al]'); if (al) { const sel = p.querySelector(al.dataset.w === '2' ? '.sda2' : '.sda'); sel.value = al.dataset.al; al.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === al));
+      if (!p.querySelector(al.dataset.w === '2' ? '.sdt2' : '.sdt').value) { toast('Now pick the time'); return; } sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (e.target.closest('[data-sst]')) { p.remove(); secSaveTpl(id); return; }
     if (e.target.closest('[data-sdx]')) { begin(); delete b.dt; delete b.da; commit(); p.remove(); toast('Default alarm removed. Reminders already set stay.'); return; }
     if (e.target.closest('[data-sdx2]')) { begin(); delete b.dt2; delete b.da2; commit(); p.remove(); toast('🏁 Default closing alarm removed. Alarms already set stay.'); return; }
     if (e.target.closest('[data-send]')) { p.remove(); secEndAdd(id); return; }
@@ -4826,11 +4851,13 @@ function tOpts(el, b, a) {
   const linked = b.tt && templates.find(t => t.id === b.tt && t.cols);
   tPop(el, a, Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
     + `<div class="sfill"><span>Background</span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`
-    + `<div class="sdal"><span>⏰ Start Alarm · one alarm listing the pending rows</span><div class="sdr"><input type="time" class="tdt" value="${esc(b.dt || '')}" aria-label="Start alarm time"><select class="tda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" data-tdx="1">✕</button>' : ''}</div></div>`
-    + `<div class="sdal sdal2"><span>🏁 Closing / Status Alarm</span><div class="sdr"><input type="time" class="tdt2" value="${esc(b.dt2 || '')}" aria-label="Closing alarm time"><select class="tda2" aria-label="Alert type"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" data-tdx="2">✕</button>' : ''}</div></div>`
+    + `<div class="sdal"><span>⏰ Start Alarm · one alarm listing the pending rows</span><div class="sdr"><input type="time" class="tdt" value="${esc(b.dt || '')}" aria-label="Start alarm time"><select class="tda" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" data-tdx="1">✕</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="1" class="${b.da === 'a' || !b.dt ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="1" class="${b.da === 'a' || !b.dt ? '' : 'on'}">🔔 Notification</button></div></div>`
+    + `<div class="sdal sdal2"><span>🏁 Closing / Status Alarm</span><div class="sdr"><input type="time" class="tdt2" value="${esc(b.dt2 || '')}" aria-label="Closing alarm time"><select class="tda2" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" data-tdx="2">✕</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? '' : 'on'}">🔔 Notification</button></div></div>`
     + `<div class="sp3"><button type="button" data-tmv="-1">↑ Move Up</button><button type="button" data-tmv="1">↓ Move Down</button></div>`
     + `<button type="button" class="ssv" data-tsv="1">${linked ? '💾 Update Template "' + esc(linked.name) + '"' : '💾 Save Table As Template'}</button>`, (ev, p) => {
     const x = ev.target.closest('button'); if (!x) return; const d = x.dataset;
+    if (d.al) { const sel = p.querySelector(d.w === '2' ? '.tda2' : '.tda'); sel.value = d.al; x.parentNode.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x));
+      if (!p.querySelector(d.w === '2' ? '.tdt2' : '.tdt').value) { toast('Now pick the time'); return; } sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
     if (d.sc !== undefined) { begin(); if (d.sc) b.sc = d.sc; else delete b.sc; commit(); p.remove(); tRender(el, b); return; }
     if (d.spp) { begin(); if (+d.spp === 13) delete b.sp; else b.sp = +d.spp; commit(); p.remove(); tRender(el, b); return; }
     if (d.tdx) { begin(); if (d.tdx === '1') { delete b.dt; delete b.da; } else { delete b.dt2; delete b.da2; } commit(); p.remove(); tRender(el, b); syncNativeRem(true); toast('Alarm removed'); return; }

@@ -82,7 +82,18 @@ public class AlarmActivity extends Activity {
         r2.addView(later, lp);
         LinearLayout.LayoutParams r2p = new LinearLayout.LayoutParams(-1, -2); r2p.topMargin = dp(10);
         root.addView(r2, r2p);
+        // Android 15+ draws the app under the status and navigation bars: keep every button above them
+        root.setOnApplyWindowInsetsListener((v, ins) -> {
+            int t = 0, bt = 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets s = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                t = s.top; bt = s.bottom;
+            } else { t = ins.getSystemWindowInsetTop(); bt = ins.getSystemWindowInsetBottom(); }
+            v.setPadding(dp(18), dp(28) + t, dp(18), dp(16) + bt);
+            return ins;
+        });
         setContentView(root);
+        root.requestApplyInsets();
     }
 
     /** one medicine: name, patient, dose, food, and its own Taken / Skip */

@@ -500,6 +500,12 @@ function rcText(){const n=Date.now(),c={};RCL.forEach(e=>{if(n-e[0]<60000)c[e[1]
 window.owhNativeReceive=function(items){RC('phone messages');try{if(typeof items==='string')items=JSON.parse(items)}catch(e){items=[]}
  if(!S.user||!(S.loaded.c&&S.loaded.t&&S.loaded.d)){window.__owhQueue=(window.__owhQueue||[]).concat(items||[]);return Promise.resolve({queued:true})}
  return ingest(items).then(r=>{if(r.added||r.bills)toast('Read '+r.seen+' message'+(r.seen===1?'':'s')+': '+r.added+' new transaction'+(r.added===1?'':'s')+(r.bills?', '+r.bills+' bill'+(r.bills>1?'s':''):''),4000);else if(r.seen&&Date.now()-SCANAT<120000)toast('Read '+r.seen+' message'+(r.seen===1?'':'s')+', nothing new.',3000);return r}).catch(e=>{toast('Could not save: '+((e&&e.message)||'error'),4000)})};
+/* Quick Add from the phone's home-screen widget: saved once (fixed id), then the phone is told it can forget it */
+window.owhQuickReceive=function(items){try{if(typeof items==='string')items=JSON.parse(items)}catch(e){items=[]}
+ if(!S.user||!(S.loaded.c&&S.loaded.t&&S.loaded.d))return Promise.resolve({queued:true});
+ const two=n=>String(n).padStart(2,'0');
+ return Promise.all((items||[]).filter(v=>v&&+v.amount>0).map(v=>{const d=new Date(+v.ts||Date.now()),c=CATS.includes(v.cat)?v.cat:'Other',inc=INCOME.has(c);
+  return CL.fs.doc(U('txs/q'+hash('qw|'+v.id))).set({merchant:c,amount:+v.amount,date:d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate()),type:inc?'credit':'debit',cat:c,note:'Added from widget',aid:S.lastAid||'',lab:'',user:true,src:'manual',mode:'Manual',acct:'',ref:'',raw:''})})).then(()=>{if((items||[]).length)toast('Added '+items.length+' entr'+(items.length===1?'y':'ies')+' from your widget',3500);return{queued:false}}).catch(()=>({queued:true}))};
 const NV=()=>window.OwhNative&&typeof window.OwhNative==='object'?window.OwhNative:null;
 function nStatus(){try{const n=NV();return n&&n.status?JSON.parse(n.status()):{}}catch(e){return{}}}
 function syncNative(){try{const n=NV();if(window.__owhQueue&&window.__owhQueue.length){const q=window.__owhQueue;window.__owhQueue=[];window.owhNativeReceive(q)}
@@ -1043,7 +1049,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)
 boot();
 </script><script>/* content protection note under the Google sign-in button */(function(){var T='© 2026 DukeKrrish. All rights reserved. The design, code and original content of this app may not be copied or republished without permission.',q=0;function put(){q=0;var L=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<L.length;i++){var b=L[i];if(!/(sign in|continue) with google/i.test(b.textContent||'')||!b.offsetParent)continue;var p=b.parentElement;if(!p||(p.nextElementSibling&&p.nextElementSibling.className==='owh-protect')||p.querySelector('.owh-protect'))continue;var d=document.createElement('div');d.className='owh-protect';d.style.cssText='font-size:11px;opacity:.65;text-align:center;margin:10px auto 0;line-height:1.45;max-width:420px;padding:0 8px';d.textContent=T;p.insertAdjacentElement('afterend',d)}}new MutationObserver(function(){if(!q)q=requestAnimationFrame(put)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',put)})()</script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('expense-sw.js',{scope:'./expense-tracker.html'}).catch(function(){});
 /* Update Available: compare this copy with the website (change EX_VER on EVERY edit of expense-tracker.html) */
-var EX_VER='2026-12-24.2';
+var EX_VER='2026-12-24.3';
 (function(){let shown=false,last=0;async function chk(){if(shown||!navigator.onLine||!/^https?:$/.test(location.protocol)||Date.now()-last<60000)return;last=Date.now();
  try{const t=await(await fetch('expense-tracker.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/var EX_VER='([^']+)'/);if(!m||m[1]===EX_VER)return;shown=true;
   const d=document.createElement('div');d.id='exUpd';d.setAttribute('role','status');d.innerHTML='<button type="button" data-u="go">🔄 Update Available · Tap To Update</button><button class="x" type="button" data-u="x" aria-label="Later">✕</button>';

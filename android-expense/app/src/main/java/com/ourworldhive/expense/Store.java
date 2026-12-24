@@ -60,6 +60,31 @@ final class Store {
         } catch (Exception ignored) { }
     }
 
+    /** Quick-add entries from the home-screen widget: wait here until the page has saved them (same hand-over as messages). */
+    static synchronized void quick(Context c, double amount, String cat) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("qq", "[]"));
+            JSONObject o = new JSONObject();
+            long ts = System.currentTimeMillis();
+            o.put("id", ts + "-" + (int) (Math.random() * 100000));
+            o.put("amount", amount);
+            o.put("cat", cat);
+            o.put("ts", ts);
+            a.put(o);
+            sp(c).edit().putString("qq", a.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    static synchronized String peekQuick(Context c) { return sp(c).getString("qq", "[]"); }
+
+    static synchronized void ackQuick(Context c, int n) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("qq", "[]")), b = new JSONArray();
+            for (int i = Math.max(0, n); i < a.length(); i++) b.put(a.get(i));
+            sp(c).edit().putString("qq", b.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
     static boolean smsAuto(Context c) { return sp(c).getBoolean("smsAuto", false); }
     static void setSmsAuto(Context c, boolean on) { sp(c).edit().putBoolean("smsAuto", on).apply(); }
 }

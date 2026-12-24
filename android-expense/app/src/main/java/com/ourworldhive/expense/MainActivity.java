@@ -141,6 +141,11 @@ public class MainActivity extends Activity {
     private void deliver() {
         if (web == null || !pageReady) return;
         try {
+            String qq = Store.peekQuick(this);
+            int qn = new JSONArray(qq).length();
+            if (qn > 0) web.evaluateJavascript("(function(){try{if(!window.owhQuickReceive)return;var n=" + qn + ";Promise.resolve(window.owhQuickReceive(" + JSONObject.quote(qq) + ")).then(function(r){if(r&&!r.queued)OwhNative.ackQuick(n)})}catch(e){}})()", null);
+        } catch (Exception ignored) { }
+        try {
             String q = Store.peek(this);
             int n = new JSONArray(q).length();
             if (n == 0) return;
@@ -260,6 +265,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void scanSms(final int days) { ui.post(new Runnable() { public void run() { scan(days); } }); }
         @JavascriptInterface public void scheduleReminders(String json) { RemindReceiver.schedule(MainActivity.this, json); }
         @JavascriptInterface public void ack(final int n) { Store.ack(MainActivity.this, n); }
+        @JavascriptInterface public void ackQuick(final int n) { Store.ackQuick(MainActivity.this, n); }
         @JavascriptInterface public void openAppSettings() { ui.post(new Runnable() { public void run() { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { Toast.makeText(MainActivity.this, "Open Settings > Apps > Expenses.", Toast.LENGTH_LONG).show(); } } }); }
         @JavascriptInterface public void googleToken(final String req, final String kind, final String email) { ui.post(new Runnable() { public void run() { askToken(req, kind, email); } }); }
         @JavascriptInterface public void dropToken(final String token) { try { AccountManager.get(MainActivity.this).invalidateAuthToken("com.google", token); } catch (Exception ignored) { } }

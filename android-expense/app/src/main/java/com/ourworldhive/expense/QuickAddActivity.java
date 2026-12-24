@@ -55,21 +55,16 @@ public class QuickAddActivity extends Activity {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f);
         cp.leftMargin = (int) (8 * d);
         row.addView(cat, cp);
-        box.addView(row, rp);
-        LinearLayout btns = new LinearLayout(this);
-        btns.setOrientation(LinearLayout.HORIZONTAL);
-        btns.setGravity(Gravity.END);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = (int) (10 * d);
-        Button no = new Button(this);
-        no.setText("Cancel");
-        no.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
         Button ok = new Button(this);
-        ok.setText("Add");
+        ok.setText("\u27A4");
+        ok.setTextSize(20);
+        ok.setTextColor(Color.WHITE);
+        ok.setBackgroundColor(Color.parseColor("#0F766E"));
         ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { save(); } });
-        btns.addView(no);
-        btns.addView(ok);
-        box.addView(btns, bp);
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams((int) (52 * d), (int) (44 * d));
+        op.leftMargin = (int) (8 * d);
+        row.addView(ok, op);
+        box.addView(row, rp);
         setContentView(box);
         amt.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, android.view.KeyEvent e) { if (id == EditorInfo.IME_ACTION_DONE) { save(); return true; } return false; }

@@ -108,7 +108,7 @@ public class AlarmActivity extends Activity {
         StringBuilder gs = new StringBuilder();
         if (group) for (int q = 0; q < items.length(); q++) { JSONObject it = items.optJSONObject(q); if (it != null) gs.append("☐ ").append(it.optString("t", "Task")).append(it.optString("w", "").isEmpty() ? "" : "  · 👤 " + it.optString("w", "")).append("\n"); }
         final String share = (sec.isEmpty() ? "" : "📑 " + sec + "\n") + (par.isEmpty() ? "" : "📌 " + par + "\n") + (group ? o.optString("head", text) + "\n" + gs : "☐ " + text + (who.isEmpty() ? "" : "\n👤 " + who)) + "\n\n— My Diary";
-        Button wa = btn("🟢 Share To WhatsApp");
+        Button wa = btn("➦ Share To WhatsApp");
         GradientDrawable wg = new GradientDrawable(); wg.setColor(0xFF25D366); wg.setCornerRadius(dp(27)); wa.setBackground(wg);
         wa.setOnClickListener(v -> { live = null; silence(); shareWa(share); });   /* live = null: the stop must not close this screen before the phone unlocks */
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, dp(54)); wlp.bottomMargin = dp(12);

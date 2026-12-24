@@ -152,7 +152,7 @@ public class RemindReceiver extends BroadcastReceiver {
             Intent st = intent(c, id).putExtra("do", "stop").setAction("stop." + id), sn = intent(c, id).putExtra("do", "snooze").setAction("snooze." + id);
             b.addAction(new Notification.Action.Builder(null, alarm ? "Stop" : "Dismiss", PendingIntent.getBroadcast(c, ("s" + id).hashCode(), st, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
             b.addAction(new Notification.Action.Builder(null, "Snooze 10 min", PendingIntent.getBroadcast(c, ("z" + id).hashCode(), sn, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
-            b.addAction(new Notification.Action.Builder(null, "🟢 WhatsApp", PendingIntent.getActivity(c, ("w" + id).hashCode(), AlarmActivity.open(c, id).putExtra("wa", true).setAction("wa." + id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+            b.addAction(new Notification.Action.Builder(null, "➦ WhatsApp", PendingIntent.getActivity(c, ("w" + id).hashCode(), AlarmActivity.open(c, id).putExtra("wa", true).setAction("wa." + id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
             if (!ph.isEmpty()) {
                 Intent call = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + ph.replaceAll("[^0-9+]", "")));
                 b.addAction(new Notification.Action.Builder(null, "Call " + (who.isEmpty() ? "" : who.split(" ")[0]), PendingIntent.getActivity(c, ("c" + id).hashCode(), call, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());

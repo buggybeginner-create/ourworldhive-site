@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved."><script>/* owner test channel: the owner's account opens the beta version of My Diary first */try{if(localStorage.getItem('owh-diary-beta')==='1'&&!/[?&]stable=1/.test(location.search))location.replace('diary-app-beta.html'+location.search+location.hash)}catch(e){}</script>
+<head><meta name="copyright" content="&copy; DUKEKRRISH. All rights reserved.">
 <meta charset="utf-8"><script src="owh-pwa.js" data-own="1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="owh-loader.js" data-owh="gears"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -545,7 +545,6 @@ body.inkon .cvt{pointer-events:none}
   .shead{padding:22px 14px 12px 52px}
   .sh-date{font-size:26px}
   .sbody{padding:0 14px 68px 52px}
-  .blk textarea{font-size:calc(var(--dfz,20px) * .9)}
   #sheet{border-radius:8px 16px 16px 8px}
   .btn{padding:0 12px}
 }
@@ -700,22 +699,22 @@ body{background:var(--desk)}
 @media (max-width:640px){:root{--rl:-47px}
   .pct{width:28px;height:28px;top:3px}.pct::before{inset:3px}.pct::after{font-size:9px}.pct.full::after{font-size:13px}
   .sh-title{font-size:10.5px}.sh-date{font-size:22px;line-height:1.2}.sh-dl{font-size:14px;margin-top:10px}
-  .blk textarea{font-size:calc(var(--dfz,20px) * .825)}.sx{font-size:12.5px!important}
+  .sx{font-size:max(12.5px,calc(var(--dfz,13px) + 1px))!important}
   .tgl{height:22px;line-height:22px;font-size:10.5px;padding:0 9px}
   /* compact tools on phones: one slim row each, the text style bar only while a line is being edited */
-  #toolbar{padding:6px 8px;gap:5px}
-  .tb{min-width:40px;height:40px;padding:0 9px;border-radius:12px}.tb .e{font-size:18px}
+  #toolbar{padding:5px 6px;gap:3px}
+  .tb{min-width:36px;height:36px;padding:0 7px;border-radius:11px}.tb .e{font-size:16px}
   body:not(.edit) #fmtbar{display:none}
   #fmtbar{padding:0 8px 6px;gap:5px}.fmtb,#fmtbar .fsel{height:36px}.fmtb{min-width:36px;padding:0 9px;font-size:13px}#fmtbar .fsel{font-size:12.5px;max-width:132px}
   #desk{padding-top:6px}
   #nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;margin:0 -8px 8px;padding:2px 8px}
   #nav::-webkit-scrollbar{display:none}
   #nav>*{flex:none}#nav .sp{display:none}
-  #nav .btn,#nav .pill{min-height:36px;height:36px;padding:0 11px;font-size:13px;border-radius:11px}
+  #nav{gap:4px}
+  #nav .btn,#nav .pill{min-height:32px;height:32px;padding:0 9px;font-size:12.5px;border-radius:10px}
   #carry{margin-bottom:8px}.carrybar{padding:4px 6px 4px 12px;font-size:13px;border-radius:13px}.carrybar .btn{min-height:34px;padding:0 10px;font-size:13px}
   .shead{padding-top:14px;padding-bottom:8px}
   .sh-date{font-size:19px}.sh-dl{display:none}
-  .blk textarea{font-size:calc(var(--dfz,20px) * .75)}
   .who{font-size:11.5px;height:24px;line-height:24px;max-width:84px}
   .topts{height:56px}.topts button{min-height:38px;padding:0 11px;font-size:13px}
   .task.sel .who:empty,.task.sel .tgl:empty{display:none}
@@ -729,8 +728,6 @@ body{background:var(--desk)}
   #sumhead .btn{min-height:36px;height:36px;padding:0 11px;font-size:13px;border-radius:11px}
   #sTabs button{min-height:34px;padding:0 10px;font-size:13px}
   /* phone text sizes: 12 for tasks, 14 for headings */
-  .blk textarea{font-size:calc(var(--dfz,20px) * .6)}
-  .sx{font-size:14px!important}
   .sh-date{font-size:17px}
   .drow .dt{font-size:12px}.dm{font-size:10.5px}
   .dg h3{font-size:14px}.dayh{font-size:16px}
@@ -793,7 +790,19 @@ body{background:var(--desk)}
   .task.haskids .trow .tt{min-width:calc(100% - 132px)}
   .trow .chk{flex:none}
   .trow>.chipx:not(:empty),.trow>.rep,.trow>.who,.trow>.tgl{margin-top:0!important}
+  /* no empty 💬 line under every task: the comment icon shows only when there are comments (add one from the task's 💬 Comment button) */
+  .trow>.cmt:not(.has){display:none}
+  .trow .tt{min-width:calc(100% - 130px)}.task.haskids .trow .tt{min-width:calc(100% - 160px)}
+  .trow>.cmt{min-width:30px;height:28px;margin:0;padding:0 4px;font-size:15px}
+  .trow>.rep{height:24px;padding:0 6px;margin-top:2px}
 }
+/* the template heading's share: just the arrow, no big pill */
+.textblk.tphb .tshb:not([hidden]){padding:0;width:34px;justify-content:center;border-width:1.5px}
+.textblk.tphb .tshb,.textblk.tphb .tshb:not([hidden]){display:none!important}
+.sdty{display:flex;gap:6px;margin-top:6px}
+.scp .sdty button{flex:1;width:auto;height:auto;min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);font:700 12.5px var(--sans);padding:4px 6px;box-shadow:none}
+.scp .sdty button.on{background:var(--sa,var(--accent));border-color:transparent;color:#fff}
+.textblk.tphb .tshb span{display:none}.textblk.tphb .tshb svg{flex:none}
 #owhLock{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(12,14,30,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #owhLock .lk{width:min(420px,100%);max-height:92vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:28px;padding:26px 20px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #owhLock .lki{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,#f6a531,#d9741a);box-shadow:0 8px 24px rgba(217,116,26,.35)}
@@ -827,7 +836,8 @@ body{background:var(--desk)}
 .secblk .stg{flex:none;border:0;background:transparent;color:var(--sa);font-size:18px;width:30px;height:34px;margin-left:-6px;transition:transform .2s}
 .secblk.col .stg{transform:rotate(-90deg)}
 .secblk .scnt{flex:none;font:600 12px var(--sans);color:var(--muted);white-space:nowrap}
-.secblk .scolb{font-size:15px}
+.shic{vertical-align:-3px;flex:none}.secblk .sshb,.tblblk [data-ta=share]{color:#1fa855;display:inline-flex;align-items:center;justify-content:center}:root[data-theme=dark] .secblk .sshb,:root[data-theme=dark] .tblblk [data-ta=share]{color:#3ee07f}
+.secblk .scolb,.secblk .sshb{font-size:15px}.secblk .sshb{font-size:13px}
 .task.nsec{border-top:2px dashed var(--muted);margin-top:14px;padding-top:8px}
 .textblk.secend textarea,.textblk.secend .cvt,.textblk.secend .tshb{display:none}
 /* Section and template cards: what is inside the card belongs to it; drag a task (hold its tick box) in or out */
@@ -911,6 +921,142 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
  #tRows .tir .tob{justify-content:center}#tRows .tir>.ic{justify-self:center}
  #tRows .tir .tiv,#tRows .tir .tiw,#tRows .tir .tit,#tRows .tir .tik{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
  .tdef .trow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tdef .trow2 .qin{min-width:0;width:100%}.tdef .trow2 .btn{grid-column:1/-1}}
+/* 📊 tables in the diary */
+.blk.tblblk{--sa:var(--accent);display:block;position:relative;margin:10px 0 12px;padding:0;background:transparent;border:0;font-family:var(--dfont,var(--serif))}
+.tblblk .thd{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;background:color-mix(in srgb,var(--sa) var(--sp,13%),var(--paper));border:1.5px solid color-mix(in srgb,var(--sa) 45%,transparent);border-left:6px solid var(--sa);border-radius:12px 12px 0 0;padding:2px 6px 2px 4px;box-shadow:0 2px 8px color-mix(in srgb,var(--sa) 18%,transparent)}
+.tblblk.col .thd{border-radius:12px}
+.tblblk.solid .thd,.tblblk.solid .thd .tnm,.tblblk.solid .thd .tcount{color:#fff}
+.tblblk .thd .stg{flex:none;border:0;background:transparent;color:var(--sa);font-size:18px;width:30px;height:38px;cursor:pointer;transition:transform .2s}
+.tblblk.col .thd .stg{transform:rotate(-90deg)}
+.tblblk .tnm{flex:1 1 120px;min-width:0;border:0;background:transparent;font:700 calc(var(--dfz,16px) + 3px)/1.3 var(--dfont,var(--serif));color:var(--sa);padding:6px 2px;text-transform:uppercase;letter-spacing:.3px}
+.tblblk .tnm::placeholder{text-transform:none;letter-spacing:0;font-weight:500;opacity:.55}
+.tblblk .tnm:focus{outline:0}
+.tblblk .tcount{font:600 12px var(--sans);color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tblblk .tal{font-weight:700;color:var(--sa)}
+.tblblk .thd .ic{border:0;background:transparent;font-size:15px;width:34px;height:36px;cursor:pointer;opacity:.7;border-radius:8px}
+.tblblk .thd .ic:hover{opacity:1;background:color-mix(in srgb,var(--sa) 12%,transparent)}
+.tblblk .tbody{border:2px solid color-mix(in srgb,var(--sa) 55%,transparent);border-top:0;border-radius:0 0 12px 12px;background:var(--paper);overflow:hidden}
+.tblblk.col .tbody{display:none}
+.tblblk .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.tgrid{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;font-size:var(--dfz,16px);color:var(--dink,var(--ink))}
+.tgrid th{position:sticky;top:0;z-index:2;background:color-mix(in srgb,#16a34a 6%,var(--paper));font:700 11.5px var(--sans);letter-spacing:.3px;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 8px;white-space:nowrap;border-bottom:1.5px solid var(--line);border-right:1px solid var(--line)}
+.tgrid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;vertical-align:middle;background:var(--paper)}
+.tgrid .tno{position:sticky;left:0;z-index:1;width:30px;min-width:30px;text-align:center;font:600 12px var(--sans);color:var(--muted);background:color-mix(in srgb,#16a34a 5%,var(--paper))}
+.tgrid th.tno{z-index:3}
+.tgrid textarea,.tgrid input,.tgrid select{display:block;width:100%;box-sizing:border-box;border:0;background:transparent;color:inherit;font:inherit;padding:6px 8px;min-height:38px;margin:0;border-radius:0;resize:none;line-height:1.35}
+.tgrid textarea{white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden}
+.tgrid td.k-chk{text-align:center}
+.tgrid th{white-space:normal}
+.tgrid .thc{min-width:0}.tgrid .thn{flex:1 1 auto;width:100%;text-overflow:ellipsis}
+.tgrid input[type=date],.tgrid input[type=datetime-local]{min-width:0;padding-left:4px;padding-right:2px}
+.tgrid th[data-th]{position:relative}
+.tgrid .trz{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;touch-action:none;z-index:4}
+.tgrid .trz::after{content:"";position:absolute;top:22%;bottom:22%;left:4px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--sa) 35%,transparent);opacity:0;transition:opacity .15s}
+.tgrid th:hover .trz::after,.tblblk.crz .trz::after{opacity:1}
+.tblblk.crz{cursor:col-resize;user-select:none}
+.tgrid th.vh{vertical-align:bottom}
+.tgrid th.vh .thc{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 4px}.tgrid th.vh .thi{display:none}.tgrid th.vh .thv{order:5;margin:0 auto}.tgrid th.vh .thc::after{content:'';order:4;flex-basis:100%}
+.tgrid th.vh .thv{writing-mode:vertical-rl;transform:rotate(180deg);max-height:150px;padding:4px 0;font:700 11.5px var(--sans);letter-spacing:.3px;text-transform:uppercase;color:var(--ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(pointer:coarse){.tgrid .trz{width:18px;right:-9px}.tgrid .trz::after{opacity:.8;left:8px}}
+.tgrid .thg{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--muted);font-size:14px;padding:4px 2px;margin-left:-4px;border-radius:5px}
+.tgrid .thg:active{cursor:grabbing}
+.tblblk.cdrag th[data-th]{transition:box-shadow .1s}
+.tblblk.cdrag th.dl{box-shadow:inset 3px 0 0 var(--sa)}.tblblk.cdrag th.dr{box-shadow:inset -3px 0 0 var(--sa)}
+.tblblk.cdrag th.dsrc{opacity:.45}
+.tblblk.cdrag td.dsrc{opacity:.45}
+.tgrid textarea:focus,.tgrid input:focus,.tgrid select:focus{outline:2px solid #16a34a;outline-offset:-2px;background:color-mix(in srgb,#16a34a 6%,var(--paper))}
+.tgrid input[type=date],.tgrid input[type=datetime-local]{font:500 13.5px var(--sans)}
+.tgrid input.late{color:#dc2626;font-weight:700}
+.tgrid select{font:600 13px var(--sans);cursor:pointer;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:22px}
+.tgrid select.c-g{color:#15803d;background-color:#dcfce766}.tgrid select.c-r{color:#b91c1c;background-color:#fee2e266}.tgrid select.c-o{color:#c2410c;background-color:#ffedd566}.tgrid select.c-b{color:#1d4ed8;background-color:#dbeafe66}
+.tchk{display:flex;justify-content:center;align-items:center;min-height:38px;cursor:pointer}
+.tchk input{position:absolute;opacity:0;width:1px;height:1px}
+.tchk i{width:22px;height:22px;border:2px solid #16a34a;border-radius:7px;display:block;position:relative}
+.tchk input:checked+i{background:#16a34a}.tchk input:checked+i:after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.tchk input:focus-visible+i{outline:2px solid #16a34a;outline-offset:2px}
+.trem{display:flex;align-items:center}.trem b{padding:0 8px 0 0;opacity:.35;font-size:15px}.trem.on b{opacity:1}
+.tsince{display:block;padding:6px 8px;font:700 13px var(--sans);color:var(--muted);white-space:nowrap}
+.tsince.mid{color:#c2410c}.tsince.hi{color:#dc2626}.tsince.ok{color:#15803d}
+.tgrid tr.done td:not(.tx):not(.tno){background:color-mix(in srgb,#16a34a 5%,var(--paper))}
+.tgrid tr.done td.k-txt textarea{text-decoration:line-through;text-decoration-color:#16a34a99;opacity:.7}
+.tgrid td.tx,.tgrid th.tx{border-right:0;text-align:center}
+.tgrid td.tx button{border:0;background:transparent;color:var(--muted);font-size:14px;width:32px;height:34px;cursor:pointer;opacity:.55}
+.tgrid td.tx button:hover{opacity:1;color:#dc2626}
+@media(max-width:600px){.tgrid .thc{flex-wrap:wrap;gap:0 2px}.tgrid .thc .thm{margin-left:auto}.tgrid .thn{order:5;flex-basis:100%;padding:2px 0 0}.tgrid{font-size:var(--dfz,12px)}.tgrid input[type=date],.tgrid input[type=datetime-local],.tgrid select{font-size:12px}.tgrid th{padding:6px 4px}.tgrid textarea,.tgrid input,.tgrid select{padding-left:5px;padding-right:5px;min-height:32px}.tchk{min-height:32px}.tchk i{width:19px;height:19px}.tchk input:checked+i:after{left:5px;top:1px}}
+.tgrid .thc{display:flex;align-items:center;gap:3px}
+.tgrid .thi{font-size:12px}
+.tgrid .thn{border:0;background:transparent;font:700 11.5px var(--sans);letter-spacing:.3px;text-transform:uppercase;color:var(--ink);padding:3px 2px;min-width:0;width:auto;min-height:0;display:inline}
+.tgrid .thn:focus{outline:2px solid var(--sa);outline-offset:0;background:var(--paper);border-radius:4px}
+.tgrid .thm{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:11px;padding:4px;border-radius:5px}
+.tgrid .thm:hover{background:color-mix(in srgb,var(--sa) 14%,transparent);color:var(--ink)}
+.tgrid th.tplus{padding:4px 3px;border-right:0;text-align:center}
+.tgrid th.tplus button{border:1.5px dashed color-mix(in srgb,var(--sa) 60%,transparent);background:color-mix(in srgb,var(--sa) 8%,transparent);color:var(--sa);font:800 18px/1 var(--sans);border-radius:9px;width:34px;height:32px;cursor:pointer;padding:0}
+.tgrid td.tno[data-ta]{cursor:pointer;user-select:none}
+.tgrid td.tno[data-ta]:hover,.tgrid td.tno[data-ta]:focus-visible{background:color-mix(in srgb,var(--sa) 16%,var(--paper));color:var(--sa);outline:0}
+.tgrid .tfc{display:flex;align-items:flex-start;padding-left:calc(var(--tlv,0) * 16px)}
+.tgrid .tfcx{flex:1;min-width:0}
+.tgrid .tsub{color:var(--sa);font:700 14px var(--sans);padding:9px 0 0 4px;opacity:.8}
+.tgrid .tfold{flex:none;border:0;background:transparent;color:var(--sa);font-size:13px;width:22px;height:36px;cursor:pointer;padding:0}
+.tgrid .tprog{display:block;margin:3px auto 0;width:max-content;font:700 9.5px var(--sans);color:var(--muted);background:color-mix(in srgb,var(--sa) 12%,var(--paper));border-radius:7px;padding:1px 4px}
+.tgrid .tprog.ok{color:#15803d;background:#dcfce7}
+.tgrid tr.tsr td{background:color-mix(in srgb,var(--sa) 2.5%,var(--paper))}
+.tgrid tr.tsr td.tno{font-size:11px}
+.tgrid td.merged{background:color-mix(in srgb,var(--sa) 4%,var(--paper))}
+.tgrid tr.thrw td{background:color-mix(in srgb,var(--sa) 11%,var(--paper))}
+.tgrid tr.thrw textarea{font:800 13px/1.3 var(--sans);letter-spacing:.5px;text-transform:uppercase;color:var(--sa)}
+.tgrid tr.thrw textarea::placeholder{text-transform:none;font-weight:600}
+.scp.tpop .trm{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-basis:100%}
+.scp.tpop .trm button,.scp.tpop .tmc button{width:auto;height:auto;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font:600 12.5px var(--sans);padding:4px 8px;text-align:left;box-shadow:none}
+.scp.tpop .trm button:disabled{opacity:.35}.scp.tpop .trm .tdanger{color:#dc2626}
+.lksz{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important}
+.scp.tpop .tmc{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
+.scp.tpop .tmc button.on{background:var(--sa,var(--accent));color:#fff}
+.tgrid tr.tnew td{background:color-mix(in srgb,var(--sa) 3%,var(--paper))}
+.tgrid tr.tnew td.tno{color:var(--sa);font-weight:800}
+.scp.tpop{position:absolute;z-index:40;max-height:70vh;overflow:auto;right:auto;max-width:none}
+.tpop .tph{flex-basis:100%;font:800 11.5px var(--sans);letter-spacing:.5px;color:var(--muted);margin:2px 0 6px}
+.tpop .tctypes{grid-template-columns:repeat(2,1fr);flex-basis:100%}
+.scp.tpop .tctypes button,.scp.tpop .sp3 button{width:auto;height:auto;min-width:0;border-radius:10px;box-shadow:none;outline:0}
+.scp.tpop .tctypes button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;border:1.5px solid var(--line);background:var(--paper);padding:8px}
+.scp.tpop .sp3 button{min-height:36px}
+@media(max-width:600px){.tblblk .thd{flex-wrap:nowrap;gap:2px}.tblblk .tcount .tcl{display:none}.tblblk .thd .ic{width:30px}.tblblk .tal{display:none}}
+.tblblk .tcount{flex:none}.tblblk .tcount i{font-style:normal;padding:2px 7px;border-radius:9px;background:color-mix(in srgb,var(--sa) 12%,var(--paper));font:700 11px var(--sans);white-space:nowrap}
+.tpop .tctypes button{padding:8px}
+.tpop .tpl{display:flex;flex-direction:column;gap:4px;font:600 12px var(--sans);color:var(--muted);flex-basis:100%;margin-bottom:8px}
+.tpop .tpl select,.tpop .tpl input{min-height:38px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:600 14px var(--sans);background:var(--paper);color:var(--ink)}
+.tpop .tchint{display:block;flex-basis:100%;color:var(--muted);font:500 11.5px var(--sans);margin:2px 0 8px}
+.tpop .sp3{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.tpop .sp3 button{flex:1;min-height:36px;width:auto;height:auto;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font:600 12.5px var(--sans);padding:0 8px}
+.tpop .sp3 button.on{background:var(--sa,var(--accent));color:#fff;border-color:transparent}
+.tpop .sp3 button.tdanger{color:#dc2626}
+.tpop .sp3 button:disabled{opacity:.4}
+.tblblk .tadd{display:block;width:100%;min-height:42px;border:0;border-top:1px dashed var(--line);background:transparent;color:#15803d;font:700 14px var(--sans);cursor:pointer}
+.tblblk .tadd:hover{background:color-mix(in srgb,#16a34a 7%,var(--paper))}
+.tblblk.flash{box-shadow:0 0 0 3px #16a34a66}
+/* table template sheet */
+.tcin{width:100%;box-sizing:border-box;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:600 14px var(--sans);background:var(--paper);color:var(--ink)}
+.tclist{display:flex;flex-direction:column;gap:8px}
+.tcrow{display:grid;grid-template-columns:28px 1fr;gap:6px 8px;align-items:center;padding:8px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
+.tcrow.flash{border-color:#16a34a}
+.tcrow .tcic{font-size:18px;text-align:center}
+.tcrow select{grid-column:2;min-height:38px;border:1.5px solid var(--line);border-radius:10px;font:600 13px var(--sans);background:var(--btn);color:var(--ink);padding:0 8px}
+.tcrow .tcbt{grid-column:2;display:flex;gap:6px}
+.tcrow .tcbt button,.tcop button{min-height:34px;min-width:40px;border:1px solid var(--line);border-radius:9px;background:var(--btn);color:var(--ink);font:600 13px var(--sans);cursor:pointer;padding:0 10px}
+.tcop{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}.tcop button[aria-pressed="true"]{background:#16a34a;color:#fff;border-color:#16a34a}
+.tcrow .tchint{grid-column:2;color:var(--muted);font:500 11.5px var(--sans)}
+@media(min-width:620px){.tcrow{grid-template-columns:28px 1fr 190px auto}.tcrow select{grid-column:auto}.tcrow .tcbt{grid-column:auto}}
+.tctypes,.tpres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tctypes button,.tpres button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer}
+.tctypes button b,.tpres button b{font:700 13.5px var(--sans)}.tctypes button small,.tpres button small{font:500 11.5px/1.3 var(--sans);color:var(--muted)}
+.tpres{grid-template-columns:1fr;margin-bottom:8px}.tpres button{padding:14px}.tpres button span{font:600 11.5px var(--sans);color:#15803d}
+.tpres button:hover,.tctypes button:hover{border-color:#16a34a}
+.tcupd{display:flex;gap:8px;align-items:center;font:600 13px var(--sans);margin:0 4px 10px}
+#tpl .tblsec{margin-bottom:16px}
+#tpl .tblsec>h4{font:800 12px var(--sans);letter-spacing:.6px;color:#15803d;margin:4px 4px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tpl .tblsec>h4 button{margin-left:auto}
+#tpl .card.tbl{border-left:5px solid #16a34a}
+#tpl .tcolchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#tpl .tcolchips span{padding:4px 10px;border-radius:14px;background:color-mix(in srgb,#16a34a 10%,var(--paper));font:600 12px var(--sans)}
 </style>
 </head>
 <body>
@@ -936,6 +1082,7 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
     <button class="tb" id="bPen" type="button" aria-label="Pen" title="Pen"><span class="e">✍️</span><span class="lbl">Pen</span></button>
     <button class="tb primary" id="bTask" type="button" aria-label="Add task" title="Add task"><span class="e">☑️</span><span class="lbl">Task</span></button>
     <button class="tb" id="bSection" type="button" aria-label="Add section heading" title="Section heading"><span class="e">📑</span><span class="lbl">Section</span></button>
+    <button class="tb" id="bTable" type="button" aria-label="Add a table" title="Table: columns with checkbox, dropdown, person, dates, reminder"><span class="e">▦</span><span class="lbl">Table</span></button>
     <button class="tb" id="bUndo" type="button" aria-label="Undo" title="Undo"><span class="e">↶</span></button>
     <button class="tb" id="bRedo" type="button" aria-label="Redo" title="Redo"><span class="e">↷</span></button>
     <button class="tb" id="bEraser" type="button" aria-label="Eraser" title="Eraser"><span class="e">🧽</span><span class="lbl">Eraser</span></button>
@@ -964,7 +1111,7 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
     <button class="btn primary" id="bWa" type="button">💬 WhatsApp</button>
     <button class="btn primary" id="bImg" type="button">🖼️ Share image</button>
     <button class="btn" id="bJpg" type="button">⬇️ Save JPEG</button>
-    <button class="btn" id="bShare" type="button">📤 Share</button>
+    <button class="btn" id="bShare" type="button"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg> Share</button>
     <button class="btn" id="bCopy" type="button">📋 Copy</button>
     <button class="btn" id="bPage" type="button">🌐 Page file</button>
     <button class="btn" id="bCsv" type="button">📑 Excel/CSV</button>
@@ -1092,7 +1239,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-21.10';
+const APP_VER = '2026-12-24.1';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -1186,10 +1333,11 @@ const LOOK_INK = { '': ['Default', '', ''], blue: ['Blue', '#1d4ed8', '#7aa2ff']
 let PITCH = 34;
 function applyLook() {
   const h = document.documentElement, L = S.look || {}, pp = LOOK_PAPER[L.paper] ? L.paper : 'ruled';
-  PITCH = LOOK_PAPER[pp][1]; h.style.setProperty('--pitch', PITCH + 'px');
+  const defz = innerWidth <= 640 ? 12 : innerWidth <= 1000 ? 15 : 17, fz = clamp(parseInt(L.size, 10) || defz, 9, 30);
+  PITCH = Math.max(28, Math.round(fz * LOOK_PAPER[pp][1] / 20)); h.style.setProperty('--pitch', PITCH + 'px');
   ['plain', 'grid', 'dots'].forEach(k => h.classList.toggle('pp-' + k, pp === k));
   if (FONTS[L.font]) h.style.setProperty('--dfont', FONTS[L.font]); else h.style.removeProperty('--dfont');
-  const fz = Math.min(Math.max(parseInt(L.size, 10) || 20, 14, Math.round(PITCH * .45)), Math.round(PITCH * .72)); h.style.setProperty('--dfz', fz + 'px');
+  h.style.setProperty('--dfz', fz + 'px');
   const ink = LOOK_INK[L.ink] ? L.ink : '', dark = h.dataset.theme === 'dark';
   h.classList.toggle('ink-rainbow', ink === 'rainbow');
   if (ink && ink !== 'rainbow') h.style.setProperty('--dink', LOOK_INK[ink][dark ? 2 : 1]); else h.style.removeProperty('--dink');
@@ -1203,7 +1351,7 @@ function openLook() {
     $('.panel', modal).innerHTML = `<h2>🎨 Diary Look</h2>
       <div class="dl">PAPER</div><div class="lkgrid">${Object.keys(LOOK_PAPER).map(k => `<button class="pp" type="button" data-lp="${k}" aria-pressed="${pp === k}" style="background:${ppBg(k)}">${LOOK_PAPER[k][0]}</button>`).join('')}</div>
       <div class="dl">DEFAULT FONT</div><div class="lkgrid">${[['', 'Default'], ['serif', 'Serif'], ['sans', 'Clean Sans'], ['hand', 'Handwriting'], ['mono', 'Typewriter'], ['round', 'Rounded'], ['elegant', 'Elegant']].map(([k, n]) => `<button type="button" data-lf="${k}" aria-pressed="${(L.font || '') === k}" style="font-family:${FONTS[k] || 'var(--serif)'};font-weight:400;font-size:16px">${n}</button>`).join('')}</div>
-      <div class="dl">DEFAULT SIZE</div><div class="lkgrid">${[16, 18, 20, 22, 24, 26].map(z => `<button type="button" data-lz="${z}" aria-pressed="${(parseInt(L.size, 10) || 20) === z}">${z}${z === 20 ? ' (Normal)' : ''}</button>`).join('')}</div>
+      <div class="dl">DEFAULT SIZE · ${parseInt(L.size, 10) ? L.size : 'Auto (' + (innerWidth <= 640 ? 12 : innerWidth <= 1000 ? 15 : 17) + ')'}</div><div class="lkgrid lksz"><button type="button" data-lz="0" aria-pressed="${!parseInt(L.size, 10)}">Auto</button>${[9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24].map(z => `<button type="button" data-lz="${z}" aria-pressed="${parseInt(L.size, 10) === z}" style="font-size:${Math.min(z, 18)}px">${z}</button>`).join('')}</div>
       <div class="dl">INK COLOUR</div><div class="lkgrid">${Object.keys(LOOK_INK).map(k => `<button type="button" data-li="${k}" aria-pressed="${(L.ink || '') === k}" style="${LOOK_INK[k][1] ? 'color:' + LOOK_INK[k][1] : ''}">${LOOK_INK[k][1] ? '● ' : ''}${LOOK_INK[k][0]}</button>`).join('')}</div>
       <p class="hint">Applies to every page. A line you style yourself (toolbar font, size, colour) keeps its own style. 🌈 Colourful gives each line its own colour.</p>
       <div class="sbtns"><button class="sbtn" type="button" data-lk="reset">Reset</button><button class="sbtn pri" type="button" data-lk="ok">Done</button></div>`;
@@ -1211,7 +1359,7 @@ function openLook() {
   openModal('<div class="panel"></div>'); draw();
   const P = $('.panel', modal);
   P.addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
-    if (d.lp) L.paper = d.lp; else if (d.lf !== undefined) L.font = d.lf; else if (d.lz) L.size = +d.lz; else if (d.li !== undefined) L.ink = d.li;
+    if (d.lp) L.paper = d.lp; else if (d.lf !== undefined) L.font = d.lf; else if (d.lz !== undefined) { if (+d.lz) L.size = +d.lz; else delete L.size; } else if (d.li !== undefined) L.ink = d.li;
     else if (d.lk === 'reset') { Object.keys(L).forEach(k => delete L[k]); }
     else if (d.lk === 'ok') { closeModal(); return; } else return;
     saveSettings(); applyLook(); if (cur) elMap.forEach(el => el.querySelectorAll('textarea').forEach(autosize)); draw(); });
@@ -1267,7 +1415,8 @@ function sanitizePage(p) {
       if (typeof b.dep === 'string' && b.dep) o.dep = b.dep.slice(0, 40);
       { const pcn = Math.round(Number(b.pc)); if (pcn > 0 && pcn < 100 && !o.done) o.pc = pcn; }
       blocks.push(fmtFields(b, o));
-    } else if (b.type === 'section') blocks.push(fmtFields(b, { id, type: 'section', text: String(b.text == null ? '' : b.text).slice(0, 120) }));
+    } else if (b.type === 'table') blocks.push(sanTable(b, id));
+    else if (b.type === 'section') blocks.push(fmtFields(b, { id, type: 'section', text: String(b.text == null ? '' : b.text).slice(0, 120) }));
     else blocks.push(fmtFields(b, { id, type: 'text', text: String(b.text == null ? '' : b.text) }));
   });
   const strokes = [];
@@ -1385,6 +1534,23 @@ function ruleTimes(r, sb, secMap) {
       break; }
   }
   return o;
+}
+/* repeat jobs already written on a day (today or later) follow the section / template alarm as it is NOW:
+   set the time in 🎨 once and every repeat day rings at it, also days already opened. A time typed on the task itself is kept. */
+function refreshRepeatAlarms(now) {
+  const today = todayISO(), secMap = secDefaultsByName(), rmap = rules; let changed = false;
+  pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; if (pp.date < today) return; let ch = false;
+    pp.blocks.forEach((b, i) => { if (b.type !== 'task' || !b.rid || b.done) return; const r = rmap.get(b.rid); if (!r) return;
+      const T = ruleTimes(r, secAt(pp.blocks, i), secMap);
+      [['tm', 'ra', 'rem', 'ra', 'rdef', 'remOk'], ['tm2', 'ra2', 'rem2', 'ra2', 'rdef2', 'remOk2']].forEach(([tk, ak, rk, bk, dk, ok]) => {
+        if (b[rk] && !b[dk]) return;               // the user set this task's own time
+        if (!T[tk]) return; const at = remMs(pp.date, T[tk]);
+        if (b[rk] === at && !!b[bk] === (T[ak] === 'a')) return;
+        if (b[ok] && b[rk] && b[rk] <= now && at <= now) return;   // already rang today
+        b[rk] = at; b[dk] = true; if (T[ak] === 'a') b[bk] = 'a'; else delete b[bk]; if (at > now) delete b[ok]; ch = true; });
+    });
+    if (ch) { pp.updated = Date.now(); dirty.add(pp.id); changed = true; } });
+  if (changed) queueSave();
 }
 function addOcc(p, r, d) {
   const t = { id: uid(), type: 'task', text: r.text, done: false, rid: r.id, occ: d, at: Date.now() };
@@ -1894,6 +2060,7 @@ function applyFmt(el, b) {
   hlPaint(el, b);
 }
 function makeBlockEl(b) {
+  if (b.type === 'table') return makeTableEl(b);
   const el = document.createElement('div');
   el.dataset.id = b.id;
   if (b.type === 'task') {
@@ -1912,7 +2079,7 @@ function makeBlockEl(b) {
   } else if (b.type === 'section') {
     el.className = 'blk secblk';
     el.innerHTML = '<button class="stg" type="button" data-act="sectog" aria-label="Hide or show the tasks of this section" title="Hide / Show">▾</button><textarea class="sx" rows="1" data-x="1" aria-label="Section heading" placeholder="Section heading, e.g. Electrical"></textarea><span class="scnt" aria-live="polite"></span>' +
-      '<button class="ic scolb" type="button" data-act="seccol" aria-label="Section colour" title="Colour">🎨</button>' +
+      '<button class="ic sshb" type="button" data-act="secshare" aria-label="Share this section on WhatsApp" title="Share on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg></button><button class="ic scolb" type="button" data-act="seccol" aria-label="Section colour" title="Colour">🎨</button>' +
       '<button class="ic" type="button" data-act="del" aria-label="Remove section heading" title="Remove heading">✕</button>';
   } else {
     el.className = 'blk textblk';
@@ -1921,6 +2088,7 @@ function makeBlockEl(b) {
   return el;
 }
 function syncBlockEl(el, b) {
+  if (b.type === 'table') { if (el._sig !== JSON.stringify(b)) tRender(el, b); return; }
   const ta = el.querySelector('textarea');
   if (ta.value !== b.text) ta.value = b.text;
   applyFmt(el, b);
@@ -2837,6 +3005,19 @@ function takeNativeEvents() {
   const expand = l => l.flatMap(n => /^g~/.test(n) ? (G[n] || []) : [n]);
   ev.stop = expand(ev.stop || []);
   { const z = {}; Object.keys(ev.snz || {}).forEach(n => { (/^g~/.test(n) ? (G[n] || []) : [n]).forEach(i => { z[i] = ev.snz[n]; }); }); ev.snz = z; }
+  /* 📊 table: its group alarm ("tbg~<table>~1|2|3") and its rows ("tbr~<table>~<row>") */
+  { const fb = id => { for (const p of pages.values()) { const pp = (cur && p.id === cur.id) ? cur : p, b = pp.blocks.find(x => x.id === id && x.type === 'table'); if (b) return { p: pp, b }; } return null; };
+    const gx = n => /^tb[gr]~/.test(n), part = n => n.split('~');
+    (ev.stop || []).filter(gx).forEach(n => { const [k, bid, x] = part(n), f = fb(bid); if (!f || k !== 'tbg') return; if (x === '3') delete f.b.sz; else f.b['ok' + x] = 1; tblSave(f.p, f.b); });
+    Object.keys(ev.snz || {}).filter(gx).forEach(n => { const [k, bid, x] = part(n), f = fb(bid), at = +ev.snz[n]; if (!f || !at) return; if (k === 'tbg' && x !== '3') f.b['ok' + x] = 1; f.b.sz = at; tblSave(f.p, f.b); });
+    (ev.done || []).filter(gx).forEach(n => { const [k, bid, rid] = part(n), f = fb(bid); if (!f || k !== 'tbr') return; const r = f.b.tr.find(x => x.id === rid); if (r) tblDone(f.p, f.b, r); });
+    ev.stop = (ev.stop || []).filter(n => !gx(n)); ev.done = (ev.done || []).filter(n => !gx(n)); const z = {}; Object.keys(ev.snz || {}).forEach(n => { if (!gx(n)) z[n] = ev.snz[n]; }); ev.snz = z; }
+  /* 📊 table rows */
+  { const tbx = n => /^tb~/.test(n);
+    (ev.stop || []).filter(tbx).forEach(n => { const f = tblFind(n); if (f) { f.r.ok = f.r.ok || {}; f.r.ok[f.c.id] = 1; tblSave(f.p, f.b); } });
+    (ev.done || []).filter(tbx).forEach(n => { const f = tblFind(n); if (f) tblDone(f.p, f.b, f.r); });
+    Object.keys(ev.snz || {}).filter(tbx).forEach(n => { const f = tblFind(n), at = +ev.snz[n]; if (f && at) { f.r.v[f.c.id] = at; if (f.r.ok) delete f.r.ok[f.c.id]; tblSave(f.p, f.b); } });
+    ev.stop = (ev.stop || []).filter(n => !tbx(n)); ev.done = (ev.done || []).filter(n => !tbx(n)); const z = {}; Object.keys(ev.snz || {}).forEach(n => { if (!tbx(n)) z[n] = ev.snz[n]; }); ev.snz = z; }
   const ids = Object.keys(ev.snz || {}).concat(ev.stop || [], ev.done || []);
   if (ids.some(n => /^r~/.test(n))) catchUp();
   const real = nid => { const m = /^r~(.+)~(\d{4}-\d{2}-\d{2})(~2)?$/.exec(nid); if (!m) return nid;
@@ -2858,6 +3039,10 @@ function checkReminders() {
       b.remOk2 = true; p.updated = Date.now(); dirty.add(p.id); queueSave(); showReminder(p, b, true);
     }
   }));
+  /* 📊 table rows with a ⏰ reminder */
+  tblRems((p, b, r, c, at) => { if (at <= now && !(r.ok && r.ok[c.id])) { r.ok = r.ok || {}; r.ok[c.id] = 1; tblSave(p, b); showTblReminder(p, b, r, c); } });
+  tblGroupAlarms((p, b, at, n, alarm) => { if (at > now) return; if (n === 3) delete b.sz; else b['ok' + n] = 1; tblSave(p, b);
+    if (now - at < 30 * 60000 && tPend(b).length) showTblGroup(p, b, n, alarm); });
 }
 setInterval(checkReminders, 20000);
 /* Android app: hand all future reminders to the phone so they ring even when the app is closed */
@@ -2866,11 +3051,19 @@ function syncNativeRem(force) {
   if (!(window.OwhNative && OwhNative.setReminders)) return;
   takeNativeEvents();
   const now = Date.now(), L = [];
+  refreshRepeatAlarms(now);
   pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; let sm = null;
     pp.blocks.forEach(b => { if (b.type === 'task' && b.rem && !b.done && b.rem > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
       L.push({ _t: b.text || 'Task', id: b.id, at: b.rem, text: (b.text || 'Task').slice(0, 600), a: b.ra === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); }
       if (b.type === 'task' && b.rem2 && !b.done && b.rem2 > now) { sm = sm || subMaps(pp.blocks); const par = b.lv ? sm.parentOf.get(b.id) : null;
       L.push({ _t: b.text || 'Task', _2: 1, id: b.id + '~2', at: b.rem2, text: ('🏁 Closing / status: ' + (b.text || 'Task')).slice(0, 600), a: b.ra2 === 'a' ? 1 : 0, who: b.who || '', ph: b.ph || '', sec: secOfPage(pp, b.id).slice(0, 80), par: par ? par.text.trim().slice(0, 160) : '' }); } }); });
+  /* 📊 table rows with a ⏰ reminder: id "tb~<table>~<row>~<column>" */
+  tblRems((p, b, r, c, at) => { if (at > now && !(r.ok && r.ok[c.id])) { const wc = b.tc.find(x => x.k === 'who');
+    L.push({ _t: tblRowName(b, r), id: 'tb~' + b.id + '~' + r.id + '~' + c.id, at, text: ('📊 ' + b.text + ': ' + tblRowName(b, r)).slice(0, 600), a: c.a === 'n' ? 0 : 1, who: wc ? String(r.v[wc.id] || '') : '', ph: '', sec: '', par: '' }); } });
+  tblGroupAlarms((p, b, at, n, alarm) => { const pend = tPend(b); if (at <= now || !pend.length) return; const wc = b.tc.find(x => x.k === 'who'), nm = (b.text || 'Table').trim() || 'Table';
+    const gid = 'g~' + new Date(at).toISOString().slice(0, 16) + '~' + (n === 2 ? 2 : 1) + '~tbl' + b.id + '~' + (alarm ? 1 : 0);
+    L.push({ _t: nm, _g: ['tbg~' + b.id + '~' + n], id: gid, at, a: alarm ? 1 : 0, sec: '', par: '', who: '', ph: '', text: `${n === 2 ? '🏁 Closing / status' : '⏰ Start'} · 📊 ${nm} — ${pend.length} pending`, head: `${n === 2 ? '🏁 CLOSING / STATUS' : '⏰ START'} · ${pend.length} pending`,
+      items: pend.slice(0, 40).map(r => ({ id: 'tbr~' + b.id + '~' + r.id, t: tblRowName(b, r).slice(0, 200), w: wc ? String(r.v[wc.id] || '') : '' })) }); });
   /* repeats are written into the diary only when it is opened on that day, so give the phone their alarms for the next 7 days in advance:
      they ring even if My Diary is not opened that day */
   const today = todayISO();
@@ -2895,9 +3088,10 @@ function syncNativeRem(force) {
         text: `${two ? '🏁 Closing / status' : '⏰ Start'} · ${x0.sec} — ${a.length} jobs`, head: `${two ? '🏁 CLOSING / STATUS' : '⏰ START'} · ${a.length} jobs`,
         items: a.map(x => ({ id: x.id, t: String(x._t).slice(0, 200), w: x.who || '' })) });
     });
+    L.forEach(x => { if (x._g) grp[x.id] = x._g; });
     try { const old = JSON.parse(localStorage.getItem('owh-dgrp') || '{}'); Object.keys(old).forEach(k => { if (!grp[k] && /^g~(\d{4}-\d{2}-\d{2})/.exec(k) && k.slice(2, 12) >= todayISO()) grp[k] = old[k]; }); localStorage.setItem('owh-dgrp', JSON.stringify(grp)); } catch (_) {}
   }
-  LL.forEach(x => { delete x._t; delete x._2; });
+  LL.forEach(x => { delete x._t; delete x._2; delete x._g; });
   LL.sort((x, y) => x.at - y.at); const out = LL.slice(0, 100), sig = JSON.stringify(out);
   if (!force && sig === natRemSig) return; natRemSig = sig;
   try { OwhNative.setReminders(sig); } catch (_) {}
@@ -2907,6 +3101,8 @@ window.owhResume = () => { syncNativeRem(true); try { checkReminders(); } catch 
 function owhOpenTask() {
   if (!(window.OwhNative && OwhNative.takeOpen) || !pages.size) return;
   let nid = ''; try { nid = OwhNative.takeOpen() || ''; } catch (_) {} if (!nid) return;
+  if (/^tb~/.test(nid)) { const f = tblFind(nid); if (f) gotoPage(f.p.id, f.b.id); return; }
+  if (/^tb[gr]~/.test(nid)) { const bid = nid.split('~')[1]; for (const p of pages.values()) if (p.blocks.some(x => x.id === bid)) { gotoPage(p.id, bid); return; } return; }
   let m = /^r~(.+)~(\d{4}-\d{2}-\d{2})(~2)?$/.exec(nid), id = nid.replace(/~2$/, '');
   if (m) { catchUp(); id = ''; for (const p of pagesOn(m[2])) { const t = p.blocks.find(x => x.rid === m[1] && x.occ === m[2]); if (t) { id = t.id; break; } } }
   if (cur && cur.blocks.some(x => x.id === id)) { gotoPage(cur.id, id); return; }
@@ -3011,7 +3207,7 @@ function updateFmt() {
   document.querySelectorAll('#fmtbar button,#fmtbar select').forEach(x => { x.disabled = !b; });
   if (!b) { $('#fmCol').innerHTML = TCOLS.map(c => `<button class="sw" type="button" disabled aria-label="${c}"><i style="--c:${c === 'auto' ? 'var(--ink)' : inkColor(c)}"></i></button>`).join(''); return; }
   $('#fmFont').value = b.fs || '';
-  $('#fmSz').textContent = b.fz || (b.type === 'section' ? 21 : 20);
+  $('#fmSz').textContent = b.fz || parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dfz'), 10) || 16;
   $('#fmB').setAttribute('aria-pressed', String(!!b.fb)); $('#fmI').setAttribute('aria-pressed', String(!!b.fi));
   $('#fmLink').setAttribute('aria-pressed', String(!!b.lk));
   $('#fmCol').innerHTML = TCOLS.map(c => `<button class="sw" type="button" data-fc="${c}" aria-label="${c === 'auto' ? 'Default colour' : c}" aria-pressed="${(b.fc || 'auto') === c}"><i style="--c:${c === 'auto' ? 'var(--ink)' : inkColor(c)}"></i></button>`).join('');
@@ -3023,7 +3219,7 @@ function fmtApply(fn) {
   autosizeAll(); commit(); updateFmt();
 }
 $('#fmFont').onchange = e => fmtApply(b => { if (e.target.value) b.fs = e.target.value; else delete b.fs; });
-const fmSize = d => fmtApply(b => { const v = clamp((b.fz || (b.type === 'section' ? 21 : 20)) + d, 14, 30); b.fz = v; });
+const fmSize = d => fmtApply(b => { const v = clamp((b.fz || parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dfz'), 10) || 16) + d, 9, 30); b.fz = v; });
 $('#fmSm').onclick = () => fmSize(-2); $('#fmLg').onclick = () => fmSize(2);
 $('#fmB').onclick = () => fmtApply(b => { if (b.fb) delete b.fb; else b.fb = true; });
 $('#fmI').onclick = () => fmtApply(b => { if (b.fi) delete b.fi; else b.fi = true; });
@@ -3094,6 +3290,7 @@ els.sheet.addEventListener('click', e => {
   else if (a === 'seccol') secColour(id);
   else if (a === 'nosec') secOut(id);
   else if (a === 'tplshare') tplShare(id);
+  else if (a === 'secshare') secShare(id);
   else if (a === 'kfold') { const bb = getBlock(id); if (bb && progOf.has(id)) { begin(); if (bb.fold) delete bb.fold; else bb.fold = true; commit(); syncBlockEl(row, bb); secApply(); } }
 });
 els.sheet.addEventListener('input', e => {
@@ -3175,6 +3372,7 @@ function applySize(force) {
 }
 if (window.ResizeObserver) new ResizeObserver(() => applySize()).observe(els.sheet);
 window.addEventListener('resize', () => applySize());
+window.addEventListener('resize', () => { if (!(S.look && parseInt(S.look.size, 10))) { clearTimeout(window.__lkT); window.__lkT = setTimeout(applyLook, 250); } });
 
 function pathStroke(g, s) {
   const p = s.p, n = p.length / 2;
@@ -3644,6 +3842,18 @@ function secOut(id) {
   toast(b.ns ? `Moved out of "${(sec.text || 'section').trim().slice(0, 30)}". Tasks below it are outside too.` : 'Back in the section above.');
 }
 /* share the tasks of one template on this page (its heading down to the next template heading) on WhatsApp */
+function secShare(id) {
+  const a = cur.blocks, h = a.findIndex(x => x.id === id); if (h < 0) return;
+  const L = ['*' + (a[h].text.trim() || 'Section').toUpperCase() + '*', '📅 ' + dayShort(cur.date)]; let n = 0, d = 0;
+  for (let k = h + 1; k < a.length; k++) { const x = a[k]; if (x.type === 'section' || isSecEnd(x) || (x.type === 'text' && x.tph)) break; const t = (x.text || '').trim(); if (!t || x.type === 'table') continue;
+    if (x.type === 'text') L.push(x.tpp ? '*' + t + '*' : t);
+    else { n++; if (x.done) d++; L.push('   '.repeat(x.lv || 0) + (x.done ? '✅ ' : '☐ ') + t + (x.who ? ' 👤 ' + x.who.trim() : '') + (x.pc && !x.done ? ' (' + x.pc + '%)' : '')); } }
+  if (!n && L.length <= 2) { toast('This section has nothing to share yet'); return; }
+  L.splice(2, 0, `${n - d} pending · ${d} done`, ''); L.push('', '— My Diary');
+  const msg = L.join('\n');
+  if (msg.length > 3000) { copyText(msg, 'Long list copied. Open WhatsApp and paste it.'); return; }
+  openOut('https://wa.me/?text=' + encodeURIComponent(msg));
+}
 function tplShare(id) {
   const a = cur.blocks, h = a.findIndex(x => x.id === id); if (h < 0) return;
   const L = ['*' + a[h].text.trim() + '*', '📅 ' + dayShort(cur.date)];
@@ -3732,8 +3942,8 @@ function secColour(id) {
   const old = el.querySelector('.scp'); document.querySelectorAll('.scp').forEach(x => x.remove()); if (old) return;
   const p = document.createElement('div'); p.className = 'scp'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Section colour');
   p.innerHTML = Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
-    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" aria-label="Alert type"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div></div>`
-    + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" aria-label="Alert type"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div></div>`
+    + `<div class="sfill"><span>Background: <b id="spv">${b.sp || 13}%</b></span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div><input type="range" min="5" max="100" step="1" value="${b.sp || 13}" aria-label="Background strength"></div><div class="sdal"><span>⏰ Default Alarm For Tasks In This Section</span><div class="sdr"><input type="time" class="sdt" value="${esc(b.dt || '')}" aria-label="Default reminder time"><select class="sda" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" class="sdx" data-sdx="1">Clear</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="1" class="${b.da === 'a' || !b.dt ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="1" class="${b.da === 'a' || !b.dt ? '' : 'on'}">🔔 Notification</button></div></div>`
+    + `<div class="sdal sdal2"><span>🏁 Default Closing / Status Alarm</span><div class="sdr"><input type="time" class="sdt2" value="${esc(b.dt2 || '')}" aria-label="Default closing or status alarm time"><select class="sda2" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" class="sdx" data-sdx2="1">Clear</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? '' : 'on'}">🔔 Notification</button></div></div>`
     + `<button type="button" class="ssv" data-sst="1">${b.tpl && templates.some(t => t.id === b.tpl) ? '💾 Saved As Template · Updates By Itself' : '💾 Save Section As Template'}</button>`;
   const setSp = (v, save) => { v = clamp(Math.round(v), 5, 100); if (save) begin(); if (v === 13) delete b.sp; else b.sp = v; if (save) commit(); syncBlockEl(el, b);
     const t = p.querySelector('#spv'); if (t) t.textContent = v + '%'; p.querySelectorAll('[data-spp]').forEach(x => x.classList.toggle('on', +x.dataset.spp === v)); const rg = p.querySelector('input[type=range]'); if (rg && +rg.value !== v) rg.value = v; };
@@ -3745,7 +3955,10 @@ function secColour(id) {
     if (e.target.classList.contains('sdt') || e.target.classList.contains('sda')) { const tm = p.querySelector('.sdt').value, al = p.querySelector('.sda').value;
       if (!/^\d{2}:\d{2}$/.test(tm)) return; begin(); b.dt = tm; if (al === 'a') b.da = 'a'; else delete b.da; commit(); const n = secDefApply(id, true);
       toast(`Default ${al === 'a' ? 'alarm' : 'reminder'} ${fmt12(tm)} for "${(b.text || 'section').trim().slice(0, 24)}"` + (n ? ` · set on ${n} task${n === 1 ? '' : 's'}` : (remMs(cur.date, tm) <= Date.now() ? ' · that time has passed on this page' : ''))); } });
-  p.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-sst]')) { p.remove(); secSaveTpl(id); return; }
+  p.addEventListener('click', e => { e.stopPropagation();
+    const al = e.target.closest('[data-al]'); if (al) { const sel = p.querySelector(al.dataset.w === '2' ? '.sda2' : '.sda'); sel.value = al.dataset.al; al.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === al));
+      if (!p.querySelector(al.dataset.w === '2' ? '.sdt2' : '.sdt').value) { toast('Now pick the time'); return; } sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (e.target.closest('[data-sst]')) { p.remove(); secSaveTpl(id); return; }
     if (e.target.closest('[data-sdx]')) { begin(); delete b.dt; delete b.da; commit(); p.remove(); toast('Default alarm removed. Reminders already set stay.'); return; }
     if (e.target.closest('[data-sdx2]')) { begin(); delete b.dt2; delete b.da2; commit(); p.remove(); toast('🏁 Default closing alarm removed. Alarms already set stay.'); return; }
     if (e.target.closest('[data-send]')) { p.remove(); secEndAdd(id); return; }
@@ -4059,7 +4272,7 @@ function sanitizeTemplates(arr) {
     const items = (Array.isArray(t.items) ? t.items : []).map(i => i && String(i.text || '').trim()
       ? Object.assign({ k: i.k === 's' ? 's' : i.k === 'x' ? 'x' : 't', text: String(i.text).trim().slice(0, 300), who: i.k === 'x' || i.k === 's' ? '' : String(i.who || '').trim().slice(0, 40) }, i.k !== 'x' && i.k !== 's' && parseInt(i.lv, 10) > 0 ? { lv: Math.min(2, parseInt(i.lv, 10)) } : {}, i.k !== 'x' && i.k !== 's' ? tplOpt(i) : {}, i.k === 's' ? secOpt(i) : {}) : null).filter(Boolean).slice(0, 200);
     return Object.assign({ id: t.id, name: String(t.name || 'Template').slice(0, 80), items, created: Number(t.created) || Date.now(), updated: Number(t.updated) || Date.now() },
-      /^\d{2}:\d{2}$/.test(t.dt || '') ? { dt: t.dt } : {}, t.da === 'a' ? { da: 'a' } : {}, /^\d{2}:\d{2}$/.test(t.dt2 || '') ? { dt2: t.dt2 } : {}, t.da2 === 'a' || t.da2 === 'n' ? { da2: t.da2 } : {});
+      /^\d{2}:\d{2}$/.test(t.dt || '') ? { dt: t.dt } : {}, t.da === 'a' ? { da: 'a' } : {}, /^\d{2}:\d{2}$/.test(t.dt2 || '') ? { dt2: t.dt2 } : {}, t.da2 === 'a' || t.da2 === 'n' ? { da2: t.da2 } : {}, Array.isArray(t.cols) && t.cols.length ? Object.assign({ kind: 'tbl', cols: sanTCols(t.cols) }, SECC[t.sc] ? { sc: t.sc } : {}) : {});
   }).filter(Boolean);
 }
 async function loadTemplates() {
@@ -4095,8 +4308,13 @@ function textToItems(txt) {
 }
 function renderTemplates() {
   const box = $('#tpl'), today = todayISO();
-  if (!templates.length) { box.innerHTML = '<p class="empty">No templates yet. Tap <b>＋ New template</b>, or open a diary day and use <b>Save this page as template</b>.</p>'; return; }
-  box.innerHTML = templates.map(t => {
+  const tt = templates.filter(t => t.cols), nt0 = templates.filter(t => !t.cols);
+  const tblHtml = `<div class="tblsec"><h4>📊 TABLE TEMPLATES · Excel-like <button class="btn primary" type="button" data-tp="tnew">＋ New Table Template</button></h4>${tt.length ? tt.map(t => `<section class="card tbl" data-tid="${t.id}"><h3>📊 ${esc(t.name)} <span class="cnt">${t.cols.length} column${t.cols.length === 1 ? '' : 's'}</span></h3>
+      <div class="tcolchips">${t.cols.map(c => `<span>${TK[c.k][0]} ${esc(c.n)}</span>`).join('')}</div>
+      <div class="btns" style="justify-content:flex-start"><button class="btn primary" type="button" data-tp="add">＋ Add to ${esc(dayShort(cur.date))}</button>${cur.date !== today ? '<button class="btn" type="button" data-tp="addtoday">Add to Today</button>' : ''}<button class="btn" type="button" data-tp="edit">✎ Columns</button><button class="btn" type="button" data-tp="del">🗑️ Delete</button></div></section>`).join('') : '<p class="empty">Make a table with your own columns: checkbox, dropdown, assignee, start / end date, pending since and reminder. Tap <b>＋ New Table Template</b>.</p>'}</div>
+    <div class="tblsec"><h4 style="color:var(--accent,#4b4fd8)">📋 TASK TEMPLATES</h4></div>`;
+  if (!nt0.length) { box.innerHTML = tblHtml + '<p class="empty">No templates yet. Tap <b>＋ New template</b>, or open a diary day and use <b>Save this page as template</b>.</p>'; return; }
+  box.innerHTML = tblHtml + nt0.map(t => {
     const nt = t.items.filter(i => i.k === 't').length, nx = t.items.filter(i => i.k === 'x').length, ns = t.items.filter(i => i.k === 's').length;
     const prev = t.items.slice(0, 8).map(i => i.k === 's' ? `<li class="sec">${esc(i.text)}</li>` : i.k === 'x' ? `<li class="txt">${esc(i.text)}</li>` : `<li class="tck${i.lv ? ' sub' : ''}"${i.lv ? ` style="padding-left:${i.lv * 22}px"` : ''}>${i.lv ? '<span class="sbm">↳</span> ' : ''}${esc(i.text)}${i.who ? ` <small>· ${esc(i.who)}</small>` : ''}${i.k === 't' && tplOptTxt(i, t) ? ` <small class="topt">${esc(tplOptTxt(i, t))}</small>` : ''}</li>`).join('') + (t.items.length > 8 ? `<li><small>… and ${t.items.length - 8} more</small></li>` : '');
     return `<section class="card" data-tid="${t.id}"><h3>${esc(t.name)} <span class="cnt">${nt} checkbox task${nt === 1 ? '' : 's'}${nx ? `, ${nx} text line${nx === 1 ? '' : 's'}` : ''}${ns ? `, ${ns} section${ns === 1 ? '' : 's'}` : ''}</span></h3><ul class="tpreview">${prev}</ul>
@@ -4275,15 +4493,531 @@ $('#tSave').onclick = () => {
 };
 $('#tpl').addEventListener('click', e => {
   const a = e.target.closest('[data-tp]'); if (!a) return;
-  const tid = a.closest('[data-tid]').dataset.tid, k = a.dataset.tp;
-  if (k === 'add') applyTemplate(tid, cur.date);
-  else if (k === 'addtoday') applyTemplate(tid, todayISO());
-  else if (k === 'edit') openTemplateEditor(tid);
+  if (a.dataset.tp === 'tnew') { newTblTemplate(); return; }
+  const tid = a.closest('[data-tid]').dataset.tid, k = a.dataset.tp, isT = templates.some(x => x.id === tid && x.cols);
+  if (k === 'add') (isT ? applyTblTemplate : applyTemplate)(tid, cur.date);
+  else if (k === 'addtoday') (isT ? applyTblTemplate : applyTemplate)(tid, todayISO());
+  else if (k === 'edit') { if (isT) openTblCols({ tpl: templates.find(x => x.id === tid) }); else openTemplateEditor(tid); }
   else if (k === 'del') {
     const t = templates.find(x => x.id === tid);
     confirmDlg('Delete this template?', `"${t.name}" will be removed. Tasks already added to diary pages are not affected.`, 'Delete', true).then(ok => { if (ok) { templates.splice(templates.findIndex(x => x.id === tid), 1); saveTemplates(); renderTemplates(); toast('Template deleted'); } });
   }
 });
+
+
+/* =====================================================================
+   📊 Table templates: Excel-like tables inside a diary page.
+   A table template (kept with the other templates, kind 'tbl') holds only the columns.
+   "＋ Add" puts a table block on the day: { type:'table', text:name, tc:[columns], tr:[rows], tt:templateId }
+   column: { id, n:name, k:kind, o:[options] (dropdown / status / priority), a:'a'|'n' (reminder: alarm / notification) }
+   row:    { id, at:created ms, v:{ colId: value }, ok:{ colId: 1 } (reminder already rung) }
+   ===================================================================== */
+const TK = {
+  txt:   ['✏️', 'Text', 'Any words: job name, remarks, notes'],
+  num:   ['🔢', 'Number', 'Quantity, reading, amount'],
+  chk:   ['☑️', 'Checkbox', 'Tick when done (no Status column: the first checkbox marks the row done)'],
+  sel:   ['🔽', 'Dropdown', 'Pick from your own list, e.g. Vendor, Area, Shift'],
+  stat:  ['🚦', 'Status', 'Pending / In Progress / Hold / Done, with colours (Done marks the row done)'],
+  pri:   ['⚑', 'Priority', 'High / Medium / Low'],
+  who:   ['👤', 'Assignee', 'Person doing the job (names you used before are suggested)'],
+  start: ['🟢', 'Start Date', 'When the job started; Pending Since counts from here'],
+  end:   ['🏁', 'End / Target Date', 'Target date: turns red when passed and the row is not done'],
+  date:  ['📅', 'Date', 'Any other date'],
+  rem:   ['⏰', 'Reminder', 'Date and time: the phone rings (alarm) or notifies for that row'],
+  since: ['🕓', 'Pending Since', 'Filled by itself: days pending since Start Date (or since the row was added) until done']
+};
+const TK_ORDER = ['txt', 'who', 'stat', 'chk', 'start', 'end', 'since', 'rem', 'pri', 'sel', 'num', 'date'];
+const TSTAT = ['Pending', 'In Progress', 'Hold', 'Done'], TPRI = ['High', 'Medium', 'Low'];
+const TDONE = /^(done|completed?|closed|received|ok|finished)$/i;
+const TPRESET = {
+  job: ['🛠️ Job Tracker', 'Jobs with person, status, dates, pending days and reminder', [['Job', 'txt'], ['Assignee', 'who'], ['Status', 'stat'], ['Start', 'start'], ['Target', 'end'], ['Pending Since', 'since'], ['Reminder', 'rem'], ['Remarks', 'txt']]],
+  mat: ['📦 Material Follow-up', 'PR / PO follow-up till the material is received', [['Material', 'txt'], ['PR / PO No', 'txt'], ['Qty', 'num'], ['Stage', 'stat', ['PR Raised', 'PO Done', 'Dispatched', 'Received']], ['Expected', 'end'], ['Pending Since', 'since'], ['Follow-up', 'rem']]],
+  chk: ['✅ Daily Checklist', 'Tick list with time and remarks', [['Item', 'txt'], ['Done', 'chk'], ['Reminder', 'rem'], ['Remarks', 'txt']]],
+  blank: ['➕ Blank Table', 'Start with two columns and add your own', [['Item', 'txt'], ['Notes', 'txt']]]
+};
+const tCol = (n, k, o) => Object.assign({ id: uid().slice(0, 10), n, k }, o ? { o: o.slice() } : k === 'stat' ? { o: TSTAT.slice() } : k === 'pri' ? { o: TPRI.slice() } : k === 'sel' ? { o: ['Option 1', 'Option 2'] } : {}, k === 'rem' ? { a: 'a' } : {});
+function sanTCols(cols) {
+  const seen = new Set();
+  return (Array.isArray(cols) ? cols : []).slice(0, 30).map(c => { if (!c || !TK[c.k]) return null; let id = String(c.id || uid()).slice(0, 12); if (seen.has(id)) id = uid().slice(0, 10); seen.add(id);
+    const o = { id, n: String(c.n || TK[c.k][1]).slice(0, 40), k: c.k };
+    if (['sel', 'stat', 'pri'].includes(c.k)) { const op = (Array.isArray(c.o) ? c.o : []).map(x => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 20); o.o = op.length ? op : (c.k === 'pri' ? TPRI.slice() : c.k === 'stat' ? TSTAT.slice() : ['Option 1']); }
+    if (c.k === 'rem') o.a = c.a === 'n' ? 'n' : 'a';
+    if (c.w >= 40 && c.w <= 900) o.w = Math.round(c.w); if (c.vh) o.vh = 1;
+    return o; }).filter(Boolean);
+}
+function sanTRows(rows, cols) {
+  const ids = new Set(cols.map(c => c.id)), seen = new Set();
+  return (Array.isArray(rows) ? rows : []).slice(0, 500).map(r => { if (!r || typeof r !== 'object') return null; let id = String(r.id || uid()).slice(0, 12); if (seen.has(id)) id = uid().slice(0, 10); seen.add(id);
+    const v = {}, ok = {}; Object.keys(r.v || {}).forEach(k => { if (!ids.has(k)) return; const x = r.v[k]; if (typeof x === 'boolean') { if (x) v[k] = true; } else if (typeof x === 'number' && Number.isFinite(x)) v[k] = x; else if (x != null && String(x) !== '') v[k] = String(x).slice(0, 500); });
+    Object.keys(r.ok || {}).forEach(k => { if (ids.has(k) && r.ok[k]) ok[k] = 1; });
+    const m = {}; Object.keys(r.m || {}).forEach(k => { const n = Math.round(Number(r.m[k])); if (ids.has(k) && n >= 2 && n <= 30) m[k] = n; });
+    return Object.assign({ id, at: Number(r.at) || Date.now(), v }, Object.keys(ok).length ? { ok } : {}, r.h ? { h: 1 } : { }, !r.h && r.lv >= 1 && r.lv <= 3 ? { lv: Math.round(r.lv) } : {}, !r.h && r.fold ? { fold: 1 } : {}, !r.h && Object.keys(m).length ? { m } : {}); }).filter(Boolean);
+}
+function sanTable(b, id) {
+  const tc = sanTCols(b.tc); if (!tc.length) tc.push(tCol('Item', 'txt'));
+  return Object.assign({ id, type: 'table', text: String(b.text == null ? 'Table' : b.text).slice(0, 80), tc, tr: sanTRows(b.tr, tc) }, typeof b.tt === 'string' && b.tt ? { tt: b.tt.slice(0, 40) } : {}, b.tw ? { tw: 1 } : {}, b.col ? { col: 1 } : {},
+    SECC[b.sc] ? { sc: b.sc } : {}, b.sp >= 5 && b.sp <= 100 ? { sp: Math.round(b.sp) } : {}, /^\d{2}:\d{2}$/.test(b.dt || '') ? { dt: b.dt } : {}, b.da === 'a' ? { da: 'a' } : {},
+    /^\d{2}:\d{2}$/.test(b.dt2 || '') ? { dt2: b.dt2 } : {}, b.da2 === 'a' ? { da2: 'a' } : {}, b.ok1 ? { ok1: 1 } : {}, b.ok2 ? { ok2: 1 } : {}, Number(b.sz) > 0 ? { sz: Number(b.sz) } : {});
+}
+/* is this row finished? Status says Done (or Received …), or with no Status column the first checkbox is ticked */
+function tRowDone(b, r) {
+  if (r.h) return false;
+  const st = b.tc.find(c => c.k === 'stat'); if (st) { const x = r.v[st.id]; return !!x && (TDONE.test(x) || x === st.o[st.o.length - 1] && st.o.length > 1 && TDONE.test(st.o[st.o.length - 1])); }
+  const ck = b.tc.find(c => c.k === 'chk'); return ck ? !!r.v[ck.id] : false;
+}
+function tSince(b, r) {
+  const sc = b.tc.find(c => c.k === 'start'), d0 = sc && /^\d{4}-\d{2}-\d{2}$/.test(r.v[sc.id] || '') ? r.v[sc.id] : isoOf(new Date(r.at || Date.now()));
+  const n = Math.round((new Date(todayISO() + 'T00:00') - new Date(d0 + 'T00:00')) / 864e5);
+  return n;
+}
+const tFirstTxt = (b, r) => { const c = b.tc.find(x => x.k === 'txt'); return c ? String(r.v[c.id] || '').trim() : ''; };
+const tLocalDT = ms => { const d = new Date(ms); return isNaN(d) ? '' : isoOf(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const TSTC = v => TDONE.test(v || '') ? 'g' : /progress|po done|dispatch/i.test(v || '') ? 'b' : /hold/i.test(v || '') ? 'o' : v ? 'r' : '';
+function tCellHtml(b, r, c, done) {
+  const v = r.v[c.id], a = `data-tc="${c.id}"`;
+  switch (c.k) {
+    case 'chk': return `<label class="tchk"><input type="checkbox" ${a}${v ? ' checked' : ''}><i></i></label>`;
+    case 'num': return `<input type="number" inputmode="decimal" ${a} value="${v == null ? '' : esc(v)}">`;
+    case 'sel': case 'stat': case 'pri': { const opts = c.o.slice(); if (v && !opts.includes(v)) opts.push(v);
+      const cl = c.k === 'stat' ? TSTC(v) : c.k === 'pri' ? ({ High: 'r', Medium: 'o', Low: 'g' })[v] || '' : '';
+      return `<select ${a} class="tsel ${cl ? 'c-' + cl : ''}"><option value="">—</option>${opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`; }
+    case 'who': return `<input type="text" list="tWhoList" ${a} value="${esc(v || '')}" placeholder="Name" autocomplete="off">`;
+    case 'start': case 'end': case 'date': { const late = c.k === 'end' && v && !done && v < todayISO();
+      return `<input type="date" ${a} value="${esc(v || '')}"${late ? ' class="late"' : ''}>`; }
+    case 'rem': { const rung = r.ok && r.ok[c.id];
+      return `<span class="trem${v && !rung && !done ? ' on' : ''}"><input type="datetime-local" ${a} value="${v ? tLocalDT(v) : ''}"><b>${c.a === 'n' ? '🔔' : '⏰'}</b></span>`; }
+    case 'since': { if (done) return '<span class="tsince ok">✓ Done</span>'; const n = tSince(b, r);
+      return `<span class="tsince${n >= 3 ? ' hi' : n >= 1 ? ' mid' : ''}">${n <= 0 ? 'Today' : n + ' day' + (n === 1 ? '' : 's')}</span>`; }
+    default: return `<textarea rows="1" ${a} placeholder="${c === b.tc[0] ? 'Type…' : ''}">${esc(v || '')}</textarea>`;
+  }
+}
+function tRender(el, b) {
+  tTrail(b);
+  const done = new Set(b.tr.filter(r => tRowDone(b, r)).map(r => r.id)), nd = done.size, nr = b.tr.filter(r => !r.h && (done.has(r.id) || Object.keys(r.v).length)).length;
+  if (SECC[b.sc]) el.style.setProperty('--sa', SECC[b.sc]); else el.style.removeProperty('--sa');
+  if (b.sp) el.style.setProperty('--sp', b.sp + '%'); else el.style.removeProperty('--sp');
+  el.classList.toggle('col', !!b.col); el.classList.toggle('solid', (b.sp || 0) >= 55);
+  const al = [b.dt ? (b.da === 'a' ? '⏰ ' : '🔔 ') + fmt12(b.dt) : '', b.dt2 ? '🏁 ' + fmt12(b.dt2) : ''].filter(Boolean).join(' · ');
+  el.innerHTML = `<div class="thd"><button class="stg" type="button" data-ta="fold" aria-label="Hide or show the table" title="Hide / Show">▾</button><input class="tnm" data-tn="1" value="${esc(b.text)}" placeholder="Table name, e.g. SHIFT JOBS" aria-label="Table name">
+    <span class="tcount">${nr ? `<i title="${nr - nd} pending, ${nd} done">${nd}/${nr}<span class="tcl"> done</span></i>` : ''}${al ? `<b class="tal">${al}</b>` : ''}</span>
+    <button class="ic" type="button" data-ta="share" aria-label="Share on WhatsApp" title="Share on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg></button><button class="ic" type="button" data-ta="opts" aria-label="Colour, alarms and more" title="Colour, alarms, more">🎨</button><button class="ic" type="button" data-ta="del" aria-label="Delete table" title="Delete table">✕</button></div>
+    <div class="tbody"><div class="tscroll"><table class="tgrid" style="min-width:${tMinW(b)}px">${tColgroup(b)}<thead><tr><th class="tno">#</th>${b.tc.map(c => `<th class="k-${c.k}${c.vh ? ' vh' : ''}" data-th="${c.id}"><div class="thc"><span class="thg" data-cdrag="1" title="Drag to move this column" aria-label="Drag to move column">⠿</span><span class="trz" data-crz="1" title="Drag to change the column width" aria-hidden="true"></span><span class="thi">${TK[c.k][0]}</span>${c.vh ? `<span class="thv" data-ta="cmenu" title="${esc(c.n)}">${esc(c.n)}</span>` : `<input class="thn" data-hn="${c.id}" value="${esc(c.n)}" aria-label="Column name" size="4">`}<button type="button" class="thm" data-ta="cmenu" aria-label="Column options" title="Column options">▾</button></div></th>`).join('')}<th class="tplus"><button type="button" data-ta="cadd" title="Add a column" aria-label="Add a column">＋</button></th></tr></thead>
+    <tbody>${tRowsHtml(b, done)}</tbody></table></div></div>`;
+  el._sig = JSON.stringify(b);
+  el.querySelectorAll('textarea').forEach(tAuto);
+  el.querySelectorAll('.thn').forEach(i => { i.size = Math.max(4, Math.min(22, i.value.length + 1)); });
+}
+/* the table fits the diary page: each column gets a share of the width by its kind, and only very many columns make it scroll sideways */
+const TW = { txt: 3, who: 2, stat: 1.6, sel: 1.6, pri: 1.3, chk: 0.9, start: 1.9, end: 1.9, date: 1.9, since: 1.3, rem: 2.6, num: 1.1 };
+const TMINW = { txt: 84, who: 72, stat: 74, sel: 74, pri: 64, chk: 44, start: 100, end: 100, date: 100, since: 62, rem: 146, num: 52 };
+function tColgroup(b) { const tot = b.tc.reduce((s, c, i) => s + (c.w ? 0 : TW[c.k] * (i === 0 && c.k === 'txt' ? 1.4 : 1)), 0) || 1;
+  return `<colgroup><col style="width:30px">${b.tc.map((c, i) => `<col style="width:${c.w ? c.w + 'px' : (TW[c.k] * (i === 0 && c.k === 'txt' ? 1.4 : 1) / tot * 100).toFixed(3) + '%'}">`).join('')}<col style="width:44px"></colgroup>`; }
+const tMinW = b => 74 + b.tc.reduce((s, c) => s + (c.w || TMINW[c.k]), 0);
+/* drag the right edge of a column header to make it wider or narrower */
+function tColResize(el, z, e) {
+  const b = tBlock(el); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const th = z.closest('[data-th]'), c = b.tc.find(x => x.id === th.dataset.th); if (!c) return;
+  const ci = b.tc.indexOf(c), col = el.querySelectorAll('colgroup col')[ci + 1], tbl = el.querySelector('.tgrid'), x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+  try { z.setPointerCapture(e.pointerId); } catch (_) {} el.classList.add('crz');
+  let w = w0; const base = tMinW(b) - (c.w || TMINW[c.k]);
+  const mv = ev => { w = Math.round(Math.max(40, Math.min(900, w0 + ev.clientX - x0))); col.style.width = w + 'px'; tbl.style.minWidth = (base + w) + 'px'; };
+  const up = () => { z.removeEventListener('pointermove', mv); z.removeEventListener('pointerup', up); z.removeEventListener('pointercancel', up); el.classList.remove('crz');
+    if (Math.abs(w - w0) < 3) return; begin(); c.w = w; commit(); tRender(el, b); };
+  z.addEventListener('pointermove', mv); z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
+}
+/* there is always one empty row at the bottom: writing in it makes the next one */
+function tTrail(b) { const l = b.tr[b.tr.length - 1]; if (!l || !tIsEmpty(l)) b.tr.push(Object.assign({ id: uid().slice(0, 10), at: Date.now(), v: {} }, l && !l.h && l.lv ? { lv: l.lv } : {})); }
+/* ---- sub-tasks and merged cells inside a table ----
+   row.lv 1..3 = sub-task level under the row above, row.fold = its sub-tasks hidden,
+   row.h = heading row (one wide cell), row.m = { colId: span } merged cells */
+function tTree(b) {
+  const par = new Map(), kids = new Map(), stack = [];
+  b.tr.forEach(r => { const lv = r.h ? 0 : (r.lv || 0); while (stack.length && (stack[stack.length - 1].lv || 0) >= lv) stack.pop();
+    const p = stack[stack.length - 1]; if (p && lv > 0) { par.set(r.id, p); if (!kids.has(p.id)) kids.set(p.id, []); kids.get(p.id).push(r); }
+    if (r.h) stack.length = 0; else stack.push(r); });
+  return { par, kids };
+}
+/* a row together with all its sub-tasks: [start, end) */
+function tSpan(b, i) { const lv = b.tr[i].h ? -1 : (b.tr[i].lv || 0); let e = i + 1; if (lv >= 0) while (e < b.tr.length && !b.tr[e].h && (b.tr[e].lv || 0) > lv) e++; return [i, e]; }
+const tIsEmpty = r => !r.h && !Object.keys(r.v).length;
+function tRowsHtml(b, done) {
+  const { par, kids } = tTree(b), hid = new Set(), num = [], N = b.tc.length; let out = '';
+  b.tr.forEach((r, i) => {
+    const empty = tIsEmpty(r) && i === b.tr.length - 1, p = par.get(r.id);
+    if (p && (hid.has(p.id) || p.fold)) { hid.add(r.id); return; }
+    const lv = r.h ? 0 : (p ? r.lv || 0 : 0); let no = '';
+    if (r.h) num.length = 0; else if (!empty) { num.length = lv + 1; for (let k = 0; k < lv; k++) if (!num[k]) num[k] = 1; num[lv] = (num[lv] || 0) + 1; no = num.join('.'); }
+    const del = empty ? '' : `<button type="button" data-ta="rdel" aria-label="Delete row" title="Delete row">✕</button>`;
+    const kd0 = kids.get(r.id), pg = kd0 ? `<span class="tprog${kd0.every(k => done.has(k.id)) ? ' ok' : ''}">${kd0.filter(k => done.has(k.id)).length}/${kd0.length}</span>` : '';
+    const tno = `<td class="tno"${empty ? ' data-ta="rnew" title="New row" role="button"' : ' data-ta="rmenu" title="Row options: sub-task, merge, heading, move · double tap with the pen: new row below" role="button" tabindex="0"'}>${empty ? '＋' : r.h ? '▭' : no}${pg}</td>`;
+    if (r.h) { const c0 = b.tc[0];
+      out += `<tr data-tr="${r.id}" class="thrw">${tno}<td class="k-h" colspan="${N}"><textarea rows="1" data-tc="${c0.id}" data-hd="1" placeholder="Heading">${esc(r.v[c0.id] == null ? '' : String(r.v[c0.id]))}</textarea></td><td class="tx">${del}</td></tr>`; return; }
+    const kd = kids.get(r.id), isD = done.has(r.id); let cells = '';
+    for (let ci = 0; ci < N; ci++) { const c = b.tc[ci], sp = Math.max(1, Math.min((r.m && r.m[c.id]) || 1, N - ci));
+      let cell = empty && c.k === 'since' ? '' : tCellHtml(b, r, c, isD);
+      if (ci === 0 && (lv || kd)) cell = `<div class="tfc">${lv ? '<span class="tsub">↳</span>' : ''}${kd ? `<button type="button" class="tfold" data-ta="rfold" aria-expanded="${!r.fold}" title="${r.fold ? 'Show' : 'Hide'} sub-tasks">${r.fold ? '▸' : '▾'}</button>` : ''}<div class="tfcx">${cell}</div></div>`;
+      cells += `<td class="k-${c.k}${sp > 1 ? ' merged' : ''}"${sp > 1 ? ` colspan="${sp}"` : ''}${ci === 0 && lv ? ` style="--tlv:${lv}"` : ''}>${cell}</td>`; ci += sp - 1; }
+    out += `<tr data-tr="${r.id}" class="${isD ? 'done' : ''}${empty ? ' tnew' : ''}${lv ? ' tsr' : ''}">${tno}${cells}<td class="tx">${del}</td></tr>`;
+  });
+  return out;
+}
+function tRowMenu(el, b, a) {
+  const tr = a.closest('[data-tr]'), i = b.tr.findIndex(x => x.id === tr.dataset.tr); if (i < 0) return; const r = b.tr[i];
+  const prev = (() => { for (let k = i - 1; k >= 0; k--) if (!b.tr[k].h) return b.tr[k]; else return null; return null; })();
+  const lv = r.lv || 0, canIn = !r.h && prev && lv <= (prev.lv || 0) && lv < 3, canOut = !r.h && lv > 0;
+  const mergedAny = r.m && Object.keys(r.m).length;
+  tPop(el, a, `<div class="tph">ROW ${esc(a.textContent.trim())}</div>
+    <div class="trm">${r.h ? '' : `<button type="button" data-rm2="in"${canIn ? '' : ' disabled'}>↳ Make Sub-task</button><button type="button" data-rm2="out"${canOut ? '' : ' disabled'}>⇤ Main Task</button><button type="button" data-rm2="addsub">＋ Add Sub-task</button>`}
+    <button type="button" data-rm2="below">＋ Row Below</button>
+    ${r.h ? '' : `<button type="button" data-rm2="merge">⬌ Merge Cells</button>${mergedAny ? '<button type="button" data-rm2="unmerge">⬍ Unmerge</button>' : ''}`}
+    <button type="button" data-rm2="head">${r.h ? '▤ Back To Normal Row' : '▭ Make Heading Row'}</button>
+    <button type="button" data-rm2="up">↑ Move Up</button><button type="button" data-rm2="down">↓ Move Down</button>
+    <button type="button" data-rm2="del" class="tdanger">🗑️ Delete${tSpan(b, i)[1] - i > 1 ? ' With Sub-tasks' : ''}</button></div>`, (ev, p) => {
+    const x = ev.target.closest('[data-rm2]'); if (!x || x.disabled) return; const k = x.dataset.rm2;
+    if (k === 'merge') { tMergePick(el, b, r, a); return; }
+    p.remove(); begin(); const [s, e] = tSpan(b, i); let focusId = null;
+    if (k === 'in') b.tr.slice(s, e).forEach(y => { y.lv = Math.min(3, (y.lv || 0) + 1); });
+    else if (k === 'out') b.tr.slice(s, e).forEach(y => { y.lv = Math.max(0, (y.lv || 0) - 1); if (!y.lv) delete y.lv; });
+    else if (k === 'addsub' || k === 'below') { const n = { id: uid().slice(0, 10), at: Date.now(), v: {} }; const nl = k === 'addsub' ? Math.min(3, lv + 1) : (r.h ? 0 : lv); if (nl) n.lv = nl;
+      if (k === 'addsub') delete r.fold; b.tr.splice(e, 0, n); focusId = n.id; }
+    else if (k === 'unmerge') delete r.m;
+    else if (k === 'head') { if (r.h) delete r.h; else { r.h = 1; delete r.lv; delete r.m; delete r.fold; } }
+    else if (k === 'up' || k === 'down') { const blk = b.tr.slice(s, e), my = r.h ? -1 : lv;
+      if (k === 'up') { let j = s - 1; while (j >= 0 && !b.tr[j].h && (b.tr[j].lv || 0) > Math.max(my, 0)) j--; if (j < 0 || (!b.tr[j].h && my >= 0 && (b.tr[j].lv || 0) < my)) { commit(); return; } b.tr.splice(s, e - s); b.tr.splice(j, 0, ...blk); }
+      else { if (e >= b.tr.length || tIsEmpty(b.tr[e]) && e === b.tr.length - 1) { commit(); return; } const nx = b.tr[e]; if (!nx.h && my >= 0 && (nx.lv || 0) < my) { commit(); return; } const [, e2] = tSpan(b, e); b.tr.splice(s, e - s); b.tr.splice(e2 - (e - s), 0, ...blk); } }
+    else if (k === 'del') { b.tr.splice(s, e - s); toast('Row deleted', 'Undo', undo); }
+    tRender(el, b); commit(); syncNativeRem(true);
+    if (focusId) { const f = el.querySelector(`[data-tr="${focusId}"] [data-tc]`); if (f) f.focus(); }
+  });
+}
+/* ⬌ pick the cells to join: tap the first and the last column */
+function tMergePick(el, b, r, a) {
+  let s0 = null;
+  const draw = p => { p.innerHTML = `<div class="tph">⬌ MERGE CELLS · tap the first and the last column</div><div class="tmc">${b.tc.map((c, ci) => `<button type="button" data-mc="${ci}" class="${s0 === ci ? 'on' : ''}">${TK[c.k][0]} ${esc(c.n)}</button>`).join('')}</div><small class="tchint">The merged cell keeps the first column's value.</small>`; };
+  const p = tPop(el, a, '', ev => { const x = ev.target.closest('[data-mc]'); if (!x) return; const ci = +x.dataset.mc;
+    if (s0 === null) { s0 = ci; draw(p); return; }
+    const lo = Math.min(s0, ci), hi = Math.max(s0, ci); p.remove(); if (hi === lo) return;
+    begin(); r.m = r.m || {}; Object.keys(r.m).forEach(k => { const x2 = b.tc.findIndex(c => c.id === k); if (x2 >= lo && x2 <= hi) delete r.m[k]; });
+    r.m[b.tc[lo].id] = hi - lo + 1; tRender(el, b); commit(); toast(`Merged ${hi - lo + 1} cells`); });
+  draw(p);
+}
+
+const tAuto = ta => { ta.style.height = '0px'; ta.style.height = Math.max(30, ta.scrollHeight) + 'px'; };
+function tWhoList() { let dl = document.getElementById('tWhoList'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'tWhoList'; document.body.appendChild(dl); }
+  const n = new Set(knownNames()); if (cur) cur.blocks.forEach(b => { if (b.type === 'table') b.tc.forEach(c => { if (c.k === 'who') b.tr.forEach(r => { if (r.v[c.id]) n.add(r.v[c.id]); }); }); });
+  dl.innerHTML = [...n].sort().map(x => `<option value="${esc(x)}">`).join(''); }
+function makeTableEl(b) {
+  const el = document.createElement('div'); el.className = 'blk tblblk'; el.dataset.id = b.id;
+  /* the table handles its own typing and taps; the diary's line editing must not see them */
+  ['keydown', 'keyup', 'input', 'beforeinput', 'paste', 'focusin', 'focusout', 'click', 'dblclick', 'pointerdown', 'pointerup', 'touchstart', 'contextmenu'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
+  el.addEventListener('focusin', () => tWhoList());
+  el.addEventListener('input', e => tInput(el, e.target, false));
+  el.addEventListener('change', e => tInput(el, e.target, true));
+  el.addEventListener('keydown', e => { const t = e.target;
+    if (e.key === 'Enter' && (e.altKey || e.shiftKey) && t.matches('textarea[data-tc]')) { e.preventDefault(); const a0 = t.selectionStart, b0 = t.selectionEnd; t.setRangeText('\n', a0, b0, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey && t.matches('textarea[data-tc],input[data-tc]')) { e.preventDefault(); tNextRow(el, t); }
+    else if (e.key === 'Enter' && t.matches('.thn,.tnm')) { e.preventDefault(); t.blur(); }
+    else if (e.key === 'Tab' && t.matches('[data-tc]') && !t.dataset.hd) { const b = tBlock(el), tr = t.closest('[data-tr]'), i = b ? b.tr.findIndex(x => x.id === tr.dataset.tr) : -1; if (i < 0 || t.dataset.tc !== b.tc[0].id) return;
+      const r = b.tr[i], lv = r.lv || 0; let prev = null; for (let k = i - 1; k >= 0; k--) { if (b.tr[k].h) break; prev = b.tr[k]; break; }
+      if (!e.shiftKey && !(prev && lv <= (prev.lv || 0) && lv < 3)) return; if (e.shiftKey && !lv) return;
+      e.preventDefault(); begin(); const [s0, e0] = tSpan(b, i); b.tr.slice(s0, e0).forEach(y => { y.lv = Math.max(0, Math.min(3, (y.lv || 0) + (e.shiftKey ? -1 : 1))); if (!y.lv) delete y.lv; });
+      tRender(el, b); commit(); const f = el.querySelector(`[data-tr="${r.id}"] [data-tc="${b.tc[0].id}"]`); if (f) f.focus(); }
+    else if (e.key === 'Enter' && e.target.matches('.tno')) { e.preventDefault(); tRowMenu(el, tBlock(el), e.target); } });
+  el.addEventListener('click', e => tClick(el, e));
+  el.addEventListener('pointerdown', e => { const g = e.target.closest('[data-cdrag]'); if (g) { tColDrag(el, g, e); return; } const z = e.target.closest('[data-crz]'); if (z) tColResize(el, z, e); });
+  let lastTap = { t: 0, r: '' };
+  el.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; const tr = e.target.closest('tbody tr[data-tr]'); if (!tr) return;
+    if (e.pointerType === 'touch' && !e.target.closest('.tno')) return;
+    const now = Date.now(); if (lastTap.r === tr.dataset.tr && now - lastTap.t < 380) { lastTap = { t: 0, r: '' }; const b = tBlock(el); if (!b) return; const i = b.tr.findIndex(x => x.id === tr.dataset.tr); if (i >= 0 && !tIsEmpty(b.tr[i])) { e.preventDefault(); tAddBelow(el, b, i); } return; }
+    lastTap = { t: now, r: tr.dataset.tr }; });
+  return el;
+}
+/* ⠿ drag a column header left or right to put it before / after another column */
+function tColDrag(el, g, e) {
+  const b = tBlock(el); if (!b) return; e.preventDefault();
+  const src = g.closest('[data-th]').dataset.th, sc = el.querySelector('.tscroll'); let tgt = null, side = 0, raf = 0, lastX = e.clientX;
+  const ths = () => [...el.querySelectorAll('th[data-th]')];
+  const si = b.tc.findIndex(c => c.id === src) + 2;
+  el.classList.add('cdrag'); el.querySelectorAll(`th[data-th="${src}"], tbody td:nth-child(${si})`).forEach(x => x.classList.add('dsrc'));
+  try { g.setPointerCapture(e.pointerId); } catch (_) {}
+  const mark = x => { lastX = x; ths().forEach(t => t.classList.remove('dl', 'dr')); tgt = null;
+    for (const t of ths()) { const r = t.getBoundingClientRect(); if (x >= r.left && x <= r.right) { side = x < r.left + r.width / 2 ? -1 : 1; tgt = t.dataset.th; if (tgt !== src) t.classList.add(side < 0 ? 'dl' : 'dr'); break; } } };
+  /* near the edge of a table that scrolls sideways: keep scrolling */
+  const auto = () => { const r = sc.getBoundingClientRect(); const d = lastX < r.left + 40 ? -12 : lastX > r.right - 40 ? 12 : 0; if (d) { sc.scrollLeft += d; mark(lastX); } raf = requestAnimationFrame(auto); };
+  raf = requestAnimationFrame(auto);
+  const mv = ev => mark(ev.clientX);
+  const up = () => { cancelAnimationFrame(raf); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+    el.classList.remove('cdrag'); el.querySelectorAll('.dsrc,.dl,.dr').forEach(x => x.classList.remove('dsrc', 'dl', 'dr'));
+    if (!tgt || tgt === src) return;
+    const c = b.tc.find(x => x.id === src); begin(); b.tc.splice(b.tc.indexOf(c), 1); let j = b.tc.findIndex(x => x.id === tgt); if (side > 0) j++; b.tc.splice(j, 0, c); commit();
+    const keep = sc.scrollLeft; tRender(el, b); const s2 = el.querySelector('.tscroll'); if (s2) s2.scrollLeft = keep; };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+}
+function tBlock(el) { return cur && cur.blocks.find(x => x.id === el.dataset.id); }
+function tInput(el, t, changed) {
+  const b = tBlock(el); if (!b) return;
+  if (t.dataset.tn) { if (b.text !== t.value) { b.text = t.value.slice(0, 80); el._sig = JSON.stringify(b); onEdit(); } return; }
+  if (t.dataset.hn) { const c = b.tc.find(x => x.id === t.dataset.hn); if (c && c.n !== t.value) { c.n = t.value.slice(0, 40); t.size = Math.max(4, Math.min(22, t.value.length + 1)); el._sig = JSON.stringify(b); onEdit(); } return; }
+  const cid = t.dataset.tc, tr = t.closest('[data-tr]'); if (!cid || !tr) return;
+  const r = b.tr.find(x => x.id === tr.dataset.tr), c = b.tc.find(x => x.id === cid); if (!r || !c) return;
+  const wasNew = r === b.tr[b.tr.length - 1];
+  let v;
+  if (c.k === 'chk') v = t.checked;
+  else if (c.k === 'num') v = t.value === '' ? null : Number(t.value);
+  else if (c.k === 'rem') { const ms = t.value ? new Date(t.value).getTime() : 0; v = ms || null; if (r.ok) { delete r.ok[cid]; if (!Object.keys(r.ok).length) delete r.ok; } }
+  else v = t.value;
+  if (v === null || v === '' || v === false || (typeof v === 'number' && !Number.isFinite(v))) delete r.v[cid]; else r.v[cid] = typeof v === 'string' ? v.slice(0, 500) : v;
+  if (t.tagName === 'TEXTAREA') tAuto(t);
+  const wasDone = tr.classList.contains('done'), isDone = tRowDone(b, r);
+  /* writing in the empty bottom row: it becomes a real row and a new empty row appears below (the caret stays where you type) */
+  if (wasNew && Object.keys(r.v).length) { const pos = t.selectionStart != null ? t.selectionStart : null; tRender(el, b); el._sig = JSON.stringify(b); onEdit();
+    const f = el.querySelector(`[data-tr="${r.id}"] [data-tc="${cid}"]`); if (f) { f.focus(); try { if (pos != null) f.setSelectionRange(pos, pos); } catch (_) {} } return; }
+  if (changed && (c.k !== 'txt' && c.k !== 'who' && c.k !== 'num' || wasDone !== isDone)) { begin(); tRender(el, b); if (c.k === 'rem' && v) toast((c.a === 'n' ? '🔔 Reminder' : '⏰ Alarm') + ' set for ' + new Date(v).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })); syncNativeRem(true); }
+  else { el._sig = JSON.stringify(b); onEdit(); }
+}
+function tNextRow(el, t) {
+  const b = tBlock(el), tr = t.closest('[data-tr]'); if (!b || !tr) return;
+  const i = b.tr.findIndex(x => x.id === tr.dataset.tr), cid = t.dataset.tc; if (i < 0) return;
+  const r = b.tr[i]; if (tIsEmpty(r)) return;   // already on the empty bottom row
+  tAddBelow(el, b, i, cid);
+}
+/* a new row right under this row (after its sub-tasks), same level, caret in the same column */
+function tAddBelow(el, b, i, cid) {
+  const r = b.tr[i], [, e] = tSpan(b, i), nx = b.tr[e];
+  let id;
+  if (nx && tIsEmpty(nx) && (nx.lv || 0) === (r.h ? 0 : r.lv || 0)) id = nx.id;
+  else { begin(); const n = Object.assign({ id: uid().slice(0, 10), at: Date.now(), v: {} }, !r.h && r.lv ? { lv: r.lv } : {}); b.tr.splice(e, 0, n); id = n.id; tRender(el, b); commit(); }
+  const f = el.querySelector(`[data-tr="${id}"] [data-tc="${cid || b.tc[0].id}"]`) || el.querySelector(`[data-tr="${id}"] [data-tc]`); if (f) f.focus();
+}
+function tPop(el, anchor, html, onClick) {
+  document.querySelectorAll('.tpop').forEach(x => x.remove());
+  const p = document.createElement('div'); p.className = 'tpop scp'; p.innerHTML = html;
+  ['pointerdown', 'click', 'input', 'change', 'keydown'].forEach(t => p.addEventListener(t, e => e.stopPropagation()));
+  p.addEventListener('click', e => onClick(e, p));
+  el.appendChild(p);
+  const er = el.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  p.style.top = (ar.bottom - er.top + 4) + 'px';
+  const w = Math.min(340, er.width - 8); p.style.width = w + 'px';
+  p.style.left = Math.max(4, Math.min(er.width - w - 4, ar.left - er.left + ar.width / 2 - w / 2)) + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!p.contains(e.target)) { p.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
+  return p;
+}
+function tClick(el, e) {
+  const a = e.target.closest('[data-ta]'); if (!a) return; const b = tBlock(el); if (!b) return; const k = a.dataset.ta;
+  if (k === 'rmenu') { tRowMenu(el, b, a); return; }
+  if (k === 'rnew') { const f = a.closest('tr').querySelector('[data-tc]'); if (f) f.focus(); return; }
+  if (k === 'vh') { const c = b.tc.find(x => x.id === a.dataset.cid); if (!c) return; begin(); if (c.vh) delete c.vh; else c.vh = 1; commit(); document.querySelectorAll('.tpop').forEach(x => x.remove()); tRender(el, b); return; }
+  if (k === 'rfold') { const r = b.tr.find(x => x.id === a.closest('[data-tr]').dataset.tr); if (!r) return; begin(); if (r.fold) delete r.fold; else r.fold = 1; tRender(el, b); commit(); return; }
+  if (k === 'fold') { begin(); if (b.col) delete b.col; else b.col = 1; tRender(el, b); commit(); return; }
+  if (k === 'rdel') { const rid = a.closest('[data-tr]').dataset.tr, ri = b.tr.findIndex(r => r.id === rid); if (ri < 0) return; begin(); const [s0, e0] = tSpan(b, ri); b.tr.splice(s0, e0 - s0); tRender(el, b); commit(); syncNativeRem(true); toast('Row deleted', 'Undo', undo); return; }
+  if (k === 'cadd') {
+    tPop(el, a, `<div class="tph">＋ ADD A COLUMN</div><div class="tctypes">${TK_ORDER.map(k2 => `<button type="button" data-cadd="${k2}"><b>${TK[k2][0]} ${TK[k2][1]}</b><small>${esc(TK[k2][2])}</small></button>`).join('')}</div>`, (ev, p) => {
+      const x = ev.target.closest('[data-cadd]'); if (!x) return; if (b.tc.length >= 30) { toast('A table can have up to 30 columns'); return; }
+      begin(); const c = tCol(TK[x.dataset.cadd][1], x.dataset.cadd); b.tc.push(c); p.remove(); tRender(el, b); commit(); syncNativeRem(true);
+      const sc = el.querySelector('.tscroll'); if (sc) sc.scrollLeft = sc.scrollWidth;
+      const h = el.querySelector(`[data-hn="${c.id}"]`); if (h) { h.focus(); h.select(); } });
+    return; }
+  if (k === 'cmenu') { const cid = a.closest('[data-th]').dataset.th, c = b.tc.find(x => x.id === cid); if (!c) return; const ci = b.tc.indexOf(c);
+    tPop(el, a, `<div class="tph">${TK[c.k][0]} ${esc(c.n).toUpperCase()}</div>
+      <label class="tpl">Name<input data-cnm value="${esc(c.n)}" maxlength="40"></label>
+      <label class="tpl">Type<select data-cty>${TK_ORDER.map(k2 => `<option value="${k2}"${k2 === c.k ? ' selected' : ''}>${TK[k2][0]} ${TK[k2][1]}</option>`).join('')}</select></label>
+      ${['sel', 'stat', 'pri'].includes(c.k) ? `<label class="tpl">Choices (comma between)<input data-cop value="${esc(c.o.join(', '))}"></label>` : ''}
+      ${c.k === 'rem' ? `<div class="sp3"><button type="button" data-cal="a" class="${c.a !== 'n' ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-cal="n" class="${c.a === 'n' ? 'on' : ''}">🔔 Notification</button></div>` : ''}
+      <small class="tchint">${esc(TK[c.k][2])}</small>
+      <div class="sp3"><button type="button" data-ta="vh" data-cid="${c.id}" class="${c.vh ? 'on' : ''}">↕ Vertical Name</button>${c.w ? `<button type="button" data-cwr="1">↔ Auto Width</button>` : ''}</div>
+      <div class="sp3"><button type="button" data-cmv="-1"${ci ? '' : ' disabled'}>← Left</button><button type="button" data-cmv="1"${ci < b.tc.length - 1 ? '' : ' disabled'}>Right →</button><button type="button" data-cdel class="tdanger">🗑️ Delete</button></div>`, (ev, p) => {
+      const x = ev.target.closest('button'); if (!x) return;
+      if (x.dataset.ta === 'vh') { ev.stopPropagation(); begin(); if (c.vh) delete c.vh; else c.vh = 1; commit(); p.remove(); tRender(el, b); return; }
+      if (x.dataset.cwr) { begin(); delete c.w; commit(); p.remove(); tRender(el, b); return; }
+      if (x.dataset.cal) { begin(); c.a = x.dataset.cal; commit(); p.remove(); tRender(el, b); syncNativeRem(true); return; }
+      if (x.dataset.cmv) { const j = ci + +x.dataset.cmv; begin(); b.tc.splice(ci, 1); b.tc.splice(j, 0, c); commit(); p.remove(); tRender(el, b); return; }
+      if (x.hasAttribute('data-cdel')) { if (b.tc.length <= 1) { toast('Keep at least one column'); return; } begin(); b.tc.splice(ci, 1); b.tr.forEach(r => { delete r.v[c.id]; if (r.ok) delete r.ok[c.id]; }); commit(); p.remove(); tRender(el, b); syncNativeRem(true); toast(`Column "${c.n}" deleted`, 'Undo', undo); } });
+    const P = el.querySelector('.tpop');
+    P.addEventListener('change', ev => { const t = ev.target;
+      if (t.hasAttribute('data-cty')) { begin(); const old = c.n === TK[c.k][1], nc = tCol(old ? TK[t.value][1] : c.n, t.value); nc.id = c.id; b.tc[ci] = nc;
+        b.tr.forEach(r => { const v = r.v[c.id]; if (v == null) return; const ok = nc.k === 'chk' ? typeof v === 'boolean' : nc.k === 'num' || nc.k === 'rem' ? typeof v === 'number' : typeof v === 'string'; if (!ok) delete r.v[c.id]; });
+        commit(); P.remove(); tRender(el, b); syncNativeRem(true); }
+      if (t.hasAttribute('data-cnm')) { const v = t.value.trim().slice(0, 40); if (!v) return; begin(); c.n = v; commit(); tRender(el, b); return; }
+      if (t.hasAttribute('data-cop')) { const o = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 20); if (!o.length) return; begin(); c.o = o; commit(); tRender(el, b); } });
+    return; }
+  if (k === 'opts') { tOpts(el, b, a); return; }
+  if (k === 'share') { openOut('https://wa.me/?text=' + encodeURIComponent(tblText(b))); return; }
+  if (k === 'del') { const n = b.tr.filter(r => Object.keys(r.v).length).length;
+    confirmDlg('Delete this table?', `"${b.text || 'Table'}"${n ? ` and its ${n} row${n === 1 ? '' : 's'}` : ''} will be removed from this page. You can undo right after.`, 'Delete', true).then(ok => { if (!ok) return;
+    begin(); cur.blocks = cur.blocks.filter(x => x.id !== b.id); ensureTrailing(); renderBlocks(true); commit(); syncNativeRem(true); toast('Table deleted', 'Undo', undo); }); }
+}
+/* 🎨: same as a section: colour, background, ⏰ default start and 🏁 closing alarms, plus wrap and save as template */
+function tOpts(el, b, a) {
+  const linked = b.tt && templates.find(t => t.id === b.tt && t.cols);
+  tPop(el, a, Object.keys(SECC).map(k => `<button type="button" data-sc="${k}" class="${b.sc === k ? 'on' : ''}" style="background:${SECC[k]}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('') + `<button type="button" class="sdef${!b.sc ? ' on' : ''}" data-sc="">Default</button>`
+    + `<div class="sfill"><span>Background</span><div class="sp3">${[['Light', 13], ['Medium', 35], ['Solid', 100]].map(([l, v]) => `<button type="button" data-spp="${v}" class="${(b.sp || 13) === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`
+    + `<div class="sdal"><span>⏰ Start Alarm · one alarm listing the pending rows</span><div class="sdr"><input type="time" class="tdt" value="${esc(b.dt || '')}" aria-label="Start alarm time"><select class="tda" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da === 'a' || !b.dt ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt && b.da !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt ? '<button type="button" data-tdx="1">✕</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="1" class="${b.da === 'a' || !b.dt ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="1" class="${b.da === 'a' || !b.dt ? '' : 'on'}">🔔 Notification</button></div></div>`
+    + `<div class="sdal sdal2"><span>🏁 Closing / Status Alarm</span><div class="sdr"><input type="time" class="tdt2" value="${esc(b.dt2 || '')}" aria-label="Closing alarm time"><select class="tda2" hidden aria-hidden="true" tabindex="-1"><option value="a"${b.da2 === 'a' || !b.dt2 ? ' selected' : ''}>⏰ Full Screen Alarm</option><option value="n"${b.dt2 && b.da2 !== 'a' ? ' selected' : ''}>🔔 Notification</option></select>${b.dt2 ? '<button type="button" data-tdx="2">✕</button>' : ''}</div><div class="sdty" role="group" aria-label="Alert type"><button type="button" data-al="a" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? 'on' : ''}">⏰ Full Screen Alarm</button><button type="button" data-al="n" data-w="2" class="${b.da2 === 'a' || !b.dt2 ? '' : 'on'}">🔔 Notification</button></div></div>`
+    + `<div class="sp3"><button type="button" data-tmv="-1">↑ Move Up</button><button type="button" data-tmv="1">↓ Move Down</button></div>`
+    + `<button type="button" class="ssv" data-tsv="1">${linked ? '💾 Update Template "' + esc(linked.name) + '"' : '💾 Save Table As Template'}</button>`, (ev, p) => {
+    const x = ev.target.closest('button'); if (!x) return; const d = x.dataset;
+    if (d.al) { const sel = p.querySelector(d.w === '2' ? '.tda2' : '.tda'); sel.value = d.al; x.parentNode.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x));
+      if (!p.querySelector(d.w === '2' ? '.tdt2' : '.tdt').value) { toast('Now pick the time'); return; } sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (d.sc !== undefined) { begin(); if (d.sc) b.sc = d.sc; else delete b.sc; commit(); p.remove(); tRender(el, b); return; }
+    if (d.spp) { begin(); if (+d.spp === 13) delete b.sp; else b.sp = +d.spp; commit(); p.remove(); tRender(el, b); return; }
+    if (d.tdx) { begin(); if (d.tdx === '1') { delete b.dt; delete b.da; } else { delete b.dt2; delete b.da2; } commit(); p.remove(); tRender(el, b); syncNativeRem(true); toast('Alarm removed'); return; }
+    if (d.twr) { begin(); if (b.tw) delete b.tw; else b.tw = 1; commit(); p.remove(); tRender(el, b); return; }
+    if (d.tmv) { p.remove(); begin(); const i = cur.blocks.indexOf(b); let j = i + +d.tmv; if (j < 0 || j >= cur.blocks.length) return;
+      cur.blocks.splice(i, 1); cur.blocks.splice(j, 0, b); ensureTrailing(); renderBlocks(true); commit(); setTimeout(() => { const y = elMap.get(b.id); if (y) y.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60); return; }
+    if (d.tsv) { p.remove(); const name = (b.text || 'Table').trim() || 'Table', cols = sanTCols(b.tc);
+      const extra = t => { ['dt', 'da', 'dt2', 'da2', 'sc'].forEach(k => { if (b[k]) t[k] = b[k]; else delete t[k]; }); };
+      if (linked) { linked.name = name; linked.cols = cols; extra(linked); linked.updated = Date.now(); }
+      else { const t = { id: uid(), name, items: [], kind: 'tbl', cols, created: Date.now(), updated: Date.now() }; extra(t); templates.push(t); begin(); b.tt = t.id; commit(); }
+      saveTemplates(); toast(`💾 Saved. Add it on any day from 📋 Templates.`); }
+  });
+  const P = el.querySelector('.tpop');
+  P.addEventListener('change', ev => { const t = ev.target; if (!t.matches('.tdt,.tda,.tdt2,.tda2')) return; const two = t.matches('.tdt2,.tda2');
+    const tm = P.querySelector(two ? '.tdt2' : '.tdt').value, al = P.querySelector(two ? '.tda2' : '.tda').value; if (!/^\d{2}:\d{2}$/.test(tm)) return;
+    begin(); if (two) { b.dt2 = tm; if (al === 'a') b.da2 = 'a'; else delete b.da2; delete b.ok2; } else { b.dt = tm; if (al === 'a') b.da = 'a'; else delete b.da; delete b.ok1; } commit();
+    const past = remMs(cur.date, tm) <= Date.now(); tRender(el, b); syncNativeRem(true);
+    toast(`${two ? '🏁 Closing' : '⏰ Start'} ${al === 'a' ? 'alarm' : 'reminder'} ${fmt12(tm)} for "${(b.text || 'table').trim().slice(0, 24)}"` + (past ? ' · that time has passed on this page' : '')); });
+}
+/* ➕ toolbar: a new table box at the writing spot, like a section */
+function addTable() {
+  begin(); setMode('text');
+  const b = { id: uid(), type: 'table', text: '', tc: [tCol('Column 1', 'txt'), tCol('Column 2', 'txt'), tCol('Column 3', 'txt')], tr: [] }; tTrail(b);
+  cur.blocks.splice(outsideCard(cur.blocks, insertAt()), 0, b);
+  ensureTrailing(); renderBlocks(true); commit();
+  setTimeout(() => { const el = elMap.get(b.id); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const n = el.querySelector('.tnm'); if (n) n.focus(); }, 80);
+}
+/* the table's own ⏰ start / 🏁 closing alarm: one alarm listing its pending rows */
+const tPend = b => b.tr.filter(r => !r.h && Object.keys(r.v).length && !tRowDone(b, r));
+function tblGroupAlarms(fn) {
+  pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; pp.blocks.forEach(b => { if (b.type !== 'table') return;
+    [[b.dt, b.da, 1, b.ok1], [b.dt2, b.da2, 2, b.ok2]].forEach(([tm, da, n, ok]) => { if (!tm || ok) return; fn(pp, b, remMs(pp.date, tm), n, da === 'a'); });
+    if (b.sz) fn(pp, b, b.sz, 3, true); }); });
+}
+function showTblGroup(p, b, n, alarm) {
+  const box = $('#remind'), card = document.createElement('div'); card.className = 'rmc';
+  if (alarm && !(window.OwhNative && OwhNative.setReminders)) alarmStart();
+  const pend = tPend(b), wc = b.tc.find(x => x.k === 'who');
+  card.innerHTML = `<b>${n === 2 ? '🏁 Closing / Status' : '⏰ Start'} · 📊 ${esc(b.text || 'Table')} — ${pend.length} pending</b><div>${pend.slice(0, 6).map(r => '☐ ' + esc(tblRowName(b, r)) + (wc && r.v[wc.id] ? ' · 👤 ' + esc(r.v[wc.id]) : '')).join('<br>')}${pend.length > 6 ? `<br>+${pend.length - 6} more` : ''}</div><button class="pri" type="button" data-rm="open">Open</button><button type="button" data-rm="snooze">Snooze 10 min</button><button type="button" data-rm="x">Dismiss</button>`;
+  card.addEventListener('click', e => { const a = e.target.closest('[data-rm]'); if (!a) return; alarmStop(); const k = a.dataset.rm;
+    if (k === 'open') gotoPage(p.id, b.id);
+    else if (k === 'snooze') { b.sz = Date.now() + 10 * 60000; tblSave(p, b); syncNativeRem(true); }
+    card.remove(); });
+  box.appendChild(card);
+}
+function tVal(b, r, c) {
+  const v = r.v[c.id]; if (c.k === 'since') return tRowDone(b, r) ? 'Done' : (n => n <= 0 ? 'Today' : n + ' day' + (n === 1 ? '' : 's'))(tSince(b, r));
+  if (v == null || v === '') return ''; if (c.k === 'chk') return v ? '✓' : ''; if (c.k === 'rem') return new Date(v).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  if (/^(start|end|date)$/.test(c.k)) return shortDate(v); return String(v);
+}
+function tblText(b) {
+  const first = b.tc.find(c => c.k === 'txt') || b.tc[0], rest = b.tc.filter(c => c !== first && c.k !== 'chk');
+  const pend = tPend(b), dn = b.tr.filter(r => tRowDone(b, r)).length, num = [];
+  const lines = b.tr.filter(r => r.h ? String(r.v[b.tc[0].id] || '').trim() : Object.keys(r.v).length).map(r => {
+    if (r.h) { num.length = 0; return `\n*▭ ${String(r.v[b.tc[0].id]).trim().toUpperCase()}*`; }
+    const lv = r.lv || 0; num.length = lv + 1; for (let k = 0; k < lv; k++) if (!num[k]) num[k] = 1; num[lv] = (num[lv] || 0) + 1;
+    const pad = '    '.repeat(lv);
+    return `${pad}${lv ? '↳ ' : ''}${num.join('.')}. ${tRowDone(b, r) ? '✅ ' : ''}*${tVal(b, r, first) || '—'}*` + rest.map(c => { if (c.k === 'since' && tRowDone(b, r)) return ''; const x = tVal(b, r, c); return x ? `\n${pad}    ${TK[c.k][0]} ${c.n}: ${x}` : ''; }).join(''); });
+  return `📊 *${(b.text || 'Table').toUpperCase()}* · ${shortDate(cur.date)}\n${pend.length} pending · ${dn} done\n\n` + lines.join('\n').replace(/^\n+/, '') + '\n\n_Sent from My Diary · ourworldhive.com_';
+}
+/* ---- column editor: for a table template (tpl) or for one table on a page (table) ---- */
+function openTblCols(o) {
+  const src = o.table || o.tpl, W = { name: o.table ? o.table.text : (o.tpl ? o.tpl.name : (o.name || '')), cols: JSON.parse(JSON.stringify(src ? (o.table ? src.tc : src.cols) : o.cols || [])) };
+  const isNew = !o.table && !o.tpl;
+  const linked = o.table && o.table.tt && templates.find(t => t.id === o.table.tt && t.cols);
+  const draw = () => {
+    const P = $('.panel', modal), y = P.scrollTop;
+    P.innerHTML = '<div class="msh-grab"></div>' + sheetHead('📊', '#e3f6ea', o.table ? 'Table Columns' : isNew ? 'New Table Template' : 'Edit Table Template', o.table ? 'Changes only this table' : 'Columns every new table gets') +
+      `<div class="scard"><label class="dl" for="tcName">${o.table ? 'TABLE NAME' : 'TEMPLATE NAME'}</label><input id="tcName" class="tcin" value="${esc(W.name)}" placeholder="e.g. Shift Jobs, Material Follow-up" maxlength="80"></div>
+      <div class="scard"><div class="dl">COLUMNS (left to right)</div><div class="tclist">${W.cols.map((c, i) => `<div class="tcrow" data-ci="${i}">
+        <span class="tcic">${TK[c.k][0]}</span><input class="tcin" data-cn="${i}" value="${esc(c.n)}" maxlength="40" aria-label="Column name">
+        <select data-ck="${i}" aria-label="Column type">${TK_ORDER.map(k => `<option value="${k}"${k === c.k ? ' selected' : ''}>${TK[k][0]} ${TK[k][1]}</option>`).join('')}</select>
+        <span class="tcbt"><button type="button" data-cm="up" aria-label="Move left">↑</button><button type="button" data-cm="down" aria-label="Move right">↓</button><button type="button" data-cm="del" aria-label="Remove column">✕</button></span>
+        ${['sel', 'stat', 'pri'].includes(c.k) ? `<input class="tcin tcop" data-co="${i}" value="${esc(c.o.join(', '))}" placeholder="Choices, separated by commas">` : ''}
+        ${c.k === 'rem' ? `<div class="tcop"><button type="button" data-ca="${i}:a" aria-pressed="${c.a !== 'n'}">⏰ Alarm (rings)</button><button type="button" data-ca="${i}:n" aria-pressed="${c.a === 'n'}">🔔 Notification</button></div>` : ''}
+        <small class="tchint">${esc(TK[c.k][2])}</small></div>`).join('')}</div></div>
+      <div class="scard"><div class="dl">＋ ADD A COLUMN · tap a type</div><div class="tctypes">${TK_ORDER.map(k => `<button type="button" data-cadd="${k}"><b>${TK[k][0]} ${TK[k][1]}</b><small>${esc(TK[k][2])}</small></button>`).join('')}</div>
+      <p class="hint">Best for jobs: Job ✏️ · Assignee 👤 · Status 🚦 · Start 🟢 · Target 🏁 · Pending Since 🕓 · Reminder ⏰. Status "Done" (or a ticked checkbox) closes the row.</p></div>
+      ${linked ? `<label class="tcupd"><input type="checkbox" id="tcUpd" checked> Also update the template "${esc(linked.name)}"</label>` : ''}
+      <div class="sbtns"><button class="sbtn" type="button" data-cx="cancel">Cancel</button><button class="sbtn pri" type="button" data-cx="ok">${isNew ? 'Save Template' : 'Save'}</button></div>`;
+    P.scrollTop = y;
+  };
+  openSheet('<div></div>'); draw();
+  const P = $('.panel', modal);
+  P.addEventListener('input', e => { const t = e.target;
+    if (t.id === 'tcName') W.name = t.value;
+    else if (t.dataset.cn) W.cols[+t.dataset.cn].n = t.value;
+    else if (t.dataset.co) W.cols[+t.dataset.co].o = t.value.split(',').map(x => x.trim()).filter(Boolean); });
+  P.addEventListener('change', e => { const t = e.target; if (!t.dataset.ck) return; const c = W.cols[+t.dataset.ck], old = c.n === TK[c.k][1];
+    const nc = tCol(old ? TK[t.value][1] : c.n, t.value); nc.id = c.id; W.cols[+t.dataset.ck] = nc; draw(); });
+  P.addEventListener('click', e => {
+    const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
+    if (d.cadd) { if (W.cols.length >= 30) { toast('A table can have up to 30 columns'); return; } W.cols.push(tCol(TK[d.cadd][1], d.cadd)); draw(); const P2 = $('.panel', modal); const rows = P2.querySelectorAll('.tcrow'); const lr = rows[rows.length - 1]; if (lr) { lr.scrollIntoView({ block: 'center' }); lr.classList.add('flash'); } return; }
+    if (d.ca) { const [i, a] = d.ca.split(':'); W.cols[+i].a = a; draw(); return; }
+    if (d.cm) { const i = +x.closest('[data-ci]').dataset.ci;
+      if (d.cm === 'del') { if (W.cols.length <= 1) { toast('Keep at least one column'); return; } W.cols.splice(i, 1); }
+      else { const j = d.cm === 'up' ? i - 1 : i + 1; if (j < 0 || j >= W.cols.length) return; [W.cols[i], W.cols[j]] = [W.cols[j], W.cols[i]]; }
+      draw(); return; }
+    if (d.cx === 'cancel') { closeModal(); return; }
+    if (d.cx === 'ok') {
+      const name = W.name.trim() || 'Table', cols = sanTCols(W.cols); if (!cols.length) { toast('Add at least one column'); return; }
+      if (o.table) {
+        const b = getBlock(o.table.id) || o.table; begin(); b.text = name.slice(0, 80); b.tc = cols; b.tr = sanTRows(b.tr, cols);
+        const el = elMap.get(b.id); if (el) tRender(el, b); commit();
+        const upd = $('#tcUpd'); if (linked && upd && upd.checked) { linked.cols = cols.map(c => Object.assign({}, c)); linked.name = name; linked.updated = Date.now(); saveTemplates(); }
+        syncNativeRem(true); closeModal(); toast('Columns saved'); return;
+      }
+      if (o.tpl) { o.tpl.name = name; o.tpl.cols = cols; o.tpl.updated = Date.now(); }
+      else templates.push({ id: uid(), name, items: [], kind: 'tbl', cols, created: Date.now(), updated: Date.now() });
+      saveTemplates(); closeModal(); renderTemplates(); toast(isNew ? `📊 "${name}" saved. Tap ＋ Add to put it on a day.` : 'Table template saved');
+    }
+  });
+}
+function newTblTemplate() {
+  openSheet(sheetHead('📊', '#e3f6ea', 'New Table Template', 'Pick a starting point. You can change every column after.') +
+    `<div class="tpres">${Object.keys(TPRESET).map(k => `<button type="button" data-tpre="${k}"><b>${TPRESET[k][0]}</b><small>${esc(TPRESET[k][1])}</small><span>${TPRESET[k][2].map(c => TK[c[1]][0] + ' ' + esc(c[0])).join(' · ')}</span></button>`).join('')}</div>`);
+  $('.panel', modal).addEventListener('click', e => { const x = e.target.closest('[data-tpre]'); if (!x) return; const p = TPRESET[x.dataset.tpre];
+    closeModal(); setTimeout(() => openTblCols({ name: p[0].replace(/^\S+\s/, ''), cols: p[2].map(c => tCol(c[0], c[1], c[2])) }), 50); });
+}
+function applyTblTemplate(tid, date) {
+  const t = templates.find(x => x.id === tid && x.cols); if (!t) return;
+  closeTemplates();
+  if (date && date !== cur.date) openDate(date);
+  begin(); setMode('text');
+  const b = { id: uid(), type: 'table', text: t.name, tt: t.id, tc: t.cols.map(c => Object.assign({}, c, c.o ? { o: c.o.slice() } : {})), tr: [] }; tTrail(b);
+  ['dt', 'da', 'dt2', 'da2', 'sc'].forEach(k => { if (t[k]) b[k] = t[k]; });
+  /* lands at the end of the page, before the empty writing line */
+  let i = cur.blocks.length; const lb = cur.blocks[i - 1]; if (lb && lb.type === 'text' && !lb.se && !lb.tph && !lb.text.trim()) i--;
+  cur.blocks.splice(i, 0, b); ensureTrailing(); renderBlocks(true); commit();
+  setTimeout(() => { const el = elMap.get(b.id); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); } }, 80);
+  toast(`📊 "${t.name}" added to ${dayShort(cur.date)}`);
+}
+/* reminders inside tables: every row's ⏰ cell */
+function tblRems(fn) {
+  pages.forEach(p => { const pp = (cur && p.id === cur.id) ? cur : p; pp.blocks.forEach(b => { if (b.type !== 'table') return;
+    b.tc.forEach(c => { if (c.k !== 'rem') return; b.tr.forEach(r => { const at = Number(r.v[c.id]); if (at && !tRowDone(b, r)) fn(pp, b, r, c, at); }); }); }); });
+}
+function tblFind(nid) { const m = /^tb~([^~]+)~([^~]+)~([^~]+)$/.exec(nid); if (!m) return null;
+  for (const p of pages.values()) { const pp = (cur && p.id === cur.id) ? cur : p, b = pp.blocks.find(x => x.id === m[1] && x.type === 'table'); if (!b) continue;
+    const r = b.tr.find(x => x.id === m[2]), c = b.tc.find(x => x.id === m[3]); if (r && c) return { p: pp, b, r, c }; } return null; }
+function tblSave(p, b) { p.updated = Date.now(); dirty.add(p.id); queueSave(); if (cur && p.id === cur.id) { const el = elMap.get(b.id); if (el) tRender(el, b); } }
+function tblDone(p, b, r) { const st = b.tc.find(c => c.k === 'stat');
+  if (st) r.v[st.id] = st.o.find(o => TDONE.test(o)) || 'Done'; else { const ck = b.tc.find(c => c.k === 'chk'); if (ck) r.v[ck.id] = true; } tblSave(p, b); }
+function tblRowName(b, r) { return (tFirstTxt(b, r) || 'Row ' + (b.tr.indexOf(r) + 1)); }
+function showTblReminder(p, b, r, c) {
+  const box = $('#remind'), card = document.createElement('div'); card.className = 'rmc';
+  const isA = c.a !== 'n'; if (isA && !(window.OwhNative && OwhNative.setReminders)) alarmStart();
+  const who = b.tc.find(x => x.k === 'who'), wn = who ? r.v[who.id] : '';
+  card.innerHTML = `<b>${isA ? '⏰ Alarm' : '🔔 Reminder'} · 📊 ${esc(b.text)}</b><div>${esc(tblRowName(b, r))}${wn ? ' · 👤 ' + esc(wn) : ''}</div><button class="pri" type="button" data-rm="open">Open</button><button type="button" data-rm="done">✔ Done</button><button type="button" data-rm="snooze">Snooze 10 min</button>`;
+  card.addEventListener('click', e => { const a = e.target.closest('[data-rm]'); if (!a) return; alarmStop(); const k = a.dataset.rm;
+    if (k === 'open') gotoPage(p.id, b.id);
+    else if (k === 'done') tblDone(p, b, r);
+    else if (k === 'snooze') { r.v[c.id] = Date.now() + 10 * 60000; if (r.ok) delete r.ok[c.id]; tblSave(p, b); syncNativeRem(true); }
+    card.remove(); });
+  box.appendChild(card);
+  if (S.notify && 'Notification' in window && Notification.permission === 'granted' && document.hidden) {
+    const opts = { body: b.text + ': ' + tblRowName(b, r), tag: 'tb-' + r.id + c.id };
+    try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => reg ? reg.showNotification('🔔 My Diary reminder', opts) : new Notification('🔔 My Diary reminder', opts)).catch(() => {}); else new Notification('🔔 My Diary reminder', opts); } catch (_) {}
+  }
+}
 
 /* =====================================================================
    Handwriting -> text pad
@@ -4652,7 +5386,7 @@ function dayHTML(m, inter) {
     return `<div class="drow${t.done ? ' done' : ''}${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}${cm}</div></div>`;
   };
   /* Pending today / Earlier pending / Overdue: send just that list on WhatsApp or by mail */
-  const shb = g => inter && ['td', 'er', 'od'].includes(g.key) && g.items.length ? `<span class="gsh"><button type="button" data-gsh="wa|${g.key}" aria-label="Send ${esc(g.title)} on WhatsApp">🟢 WhatsApp</button><button type="button" data-gsh="mail|${g.key}" aria-label="Send ${esc(g.title)} by mail">✉️ Mail</button></span>` : '';
+  const shb = g => inter && ['td', 'er', 'od'].includes(g.key) && g.items.length ? `<span class="gsh"><button type="button" data-gsh="wa|${g.key}" aria-label="Send ${esc(g.title)} on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg> WhatsApp</button><button type="button" data-gsh="mail|${g.key}" aria-label="Send ${esc(g.title)} by mail">✉️ Mail</button></span>` : '';
   const cards = m.groups.map(g => `<section class="dg g-${g.key}"><h3>${g.icon} ${esc(g.title)} <small>(${g.items.length})</small>${shb(g)}</h3>${g.items.map(row).join('')}</section>`);
   if (m.missed.length) cards.push(`<section class="dg g-mr"><h3>🔁 Missed repeats <small>(${m.missed.reduce((n, g) => n + g.count, 0)})</small></h3>${m.missed.map(g => `<div class="drow"><span class="cb">☐</span><div class="dt"><span>${esc(g.text)}</span><div class="dm">missed ${g.count} time${g.count === 1 ? '' : 's'}, oldest ${esc(shortDate(g.oldest))}${g.rep ? ' · ' + esc(g.rep) : ''}${g.who ? ' · ' + esc(g.who) : ''}</div></div></div>`).join('')}</section>`);
   if (!cards.length) return stats + '<p class="empty">Nothing to show for this day. Add tasks in the diary and they appear here.</p>';
@@ -4738,7 +5472,7 @@ function cardsHTML(m, inter) {
     const meta = cardMeta(m, t).map(esc).join(' · '), cm = cardCm(t);
     return `<div class="drow${t.ind ? ' sub' : ''}"${t.ind ? ` style="margin-left:${t.ind * 22}px"` : ''}>${cb}<div class="dt">${txt}${meta ? `<div class="dm">${meta}</div>` : ''}${cm ? `<div class="dm2">💬 ${esc(cm)}</div>` : ''}</div></div>`;
   };
-  return head + '<div class="dgs pcards">' + m.cards.map((c, i) => `<section class="dg pcard"><h3>${c.icon} ${esc(c.title)} <small>(${c.n})</small></h3>${cardItems(c).map(row).join('')}${inter ? `<div class="cfoot"><button type="button" data-csh="txt|${i}" aria-label="Send ${esc(c.title)} as text on WhatsApp">🟢 WhatsApp Text</button><button type="button" class="img" data-csh="img|${i}" aria-label="Send ${esc(c.title)} as a picture on WhatsApp">🖼 Image</button><button type="button" class="cp" data-csh="cp|${i}" aria-label="Copy ${esc(c.title)}">📋 Copy</button></div>` : ''}</section>`).join('') + '</div>';
+  return head + '<div class="dgs pcards">' + m.cards.map((c, i) => `<section class="dg pcard"><h3>${c.icon} ${esc(c.title)} <small>(${c.n})</small></h3>${cardItems(c).map(row).join('')}${inter ? `<div class="cfoot"><button type="button" data-csh="txt|${i}" aria-label="Send ${esc(c.title)} as text on WhatsApp"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.1C8.5 14.9 5 16.6 3 20c.6-5.6 3.8-10.4 11-11.4V5z" fill="currentColor"/></svg> WhatsApp Text</button><button type="button" class="img" data-csh="img|${i}" aria-label="Send ${esc(c.title)} as a picture on WhatsApp">🖼 Image</button><button type="button" class="cp" data-csh="cp|${i}" aria-label="Copy ${esc(c.title)}">📋 Copy</button></div>` : ''}</section>`).join('') + '</div>';
 }
 function cardText(m, c) {
   const L = [`*${c.icon} ${c.title.toUpperCase()}*  ·  ${CARD_SCOPE[m.scope]} (${c.n})`, dayFull(m.date), ''];
@@ -5359,6 +6093,7 @@ document.addEventListener('focusin', e => { const t = e.target; if (t.closest &&
 document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !a.closest || !(a.closest('#sheet') || a.closest('#fmtbar'))) document.body.classList.remove('edit'); }, 250));
 $('#bTask').onclick = addTask;
 $('#bSection').onclick = addSection;
+$('#bTable').onclick = addTable;
 $('#bUndo').onclick = undo;
 $('#bRedo').onclick = redo;
 $('#bSearch').onclick = openSearch;
@@ -6587,7 +7322,6 @@ async function start(){
     if(booted&&booted!==u.uid){ location.reload(); return; }
     if(booted) return;
     booted=u.uid; OWH.uid=u.uid; OWH.name=u.name; OWH.email=u.email||''; $('owhGate').hidden=true;
-    try{ if(String(u.email||'').toLowerCase()===OWNER_EMAIL && !/[?&]stable=1/.test(location.search)){ localStorage.setItem('owh-diary-beta','1'); location.replace('diary-app-beta.html'+location.search+location.hash); return; } }catch(_){}
     if(A.mode==='firebase') OWH.cloud=Cloud(A.db,u.uid); else badge('off','Test mode: this device only');
     window.OWH_BOOT(u.uid);
     if(A.mode==='firebase') Admin(A.db,u);

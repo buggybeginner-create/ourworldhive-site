@@ -8,12 +8,12 @@ await D('c1','ICICI Credit Card ..5001 bill',23010,d3,'5001');await D('c2','ICIC
 await D('e1','Electricity',1800,d3,undefined,true,'bill');await D('e2','Electricity Bill',1800,d3,undefined,true,'bill');
 await D('k1','LIC Premium',7100,m+'-05',undefined,true,'insurance');
 await new Promise(r=>setTimeout(r,500));
-S.tab='dues';S.bcm=m.slice(5);render();
+S.tab='dues';S.bsec='bills';S.bcm=m.slice(5);render();
 const before=document.querySelectorAll('[data-a="bxo"]').length;
 const pre=S.dues.length;
 await new Promise(r=>setTimeout(r,8500));
 const post=S.dues.map(d=>d.id).sort();
-S.tab='dues';render();
+S.tab='dues';S.bsec='bills';render();
 const cards=[...document.querySelectorAll('[data-a="bxo"]')].map(e=>e.innerText.replace(/\\n/g,' | '));
 const q0=document.querySelector('[data-a="bxo"]');q0&&q0.click();
 await new Promise(r=>setTimeout(r,300));

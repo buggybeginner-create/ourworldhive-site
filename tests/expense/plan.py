@@ -19,7 +19,7 @@ await new Promise(r=>setTimeout(r,800));
 const P=planCalc();
 return {dues:S.dues.map(d=>[d.title,d.due,d.paid,d.type]),before:before.has,left:P.left,bt:P.bt,st:P.st,inv:P.inv,items:P.items.map(i=>i.n+':'+i.a+(i.est?'~':'')),
  added:S.tx.filter(x=>x.amount===250).map(x=>[x.cat,x.type,x.date,x.src]),
- card:(document.body.innerText.match(/Next Month Plan[\\s\\S]{0,330}/)||[''])[0],bad:/NaN|undefined/.test(document.getElementById('app').innerText)}}"""
+ card:(document.body.innerText.match(/Savings Forecast[\\s\\S]{0,330}/)||[''])[0],bad:/NaN|undefined/.test(document.getElementById('app').innerText)}}"""
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     p=b.new_page(viewport={'width':390,'height':900});errs=[]

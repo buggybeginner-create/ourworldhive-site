@@ -214,7 +214,7 @@ a.orblink:focus-visible{ outline:2px solid var(--sx-gold); outline-offset:6px; }
 </section>
 
 <section id="sApp" hidden>
-  <div class="bar4"><div class="tabs4" role="tablist"><button role="tab" id="tP" aria-selected="true">Posts and pages</button><button role="tab" id="tG" aria-selected="false">Gallery</button><button role="tab" id="tX" aria-selected="false">Games</button><button role="tab" id="tM" aria-selected="false">Header buttons</button><button role="tab" id="tI" aria-selected="false">Hive Apps</button><button role="tab" id="tS" aria-selected="false">Site settings</button><button role="tab" id="tA" aria-selected="false">Admins</button><button role="tab" id="tV" aria-selected="false">Visitors</button><button role="tab" id="tE" aria-selected="false">Earnings</button><button role="tab" id="tR" aria-selected="false">Prices</button><button role="tab" id="tC" aria-selected="false">Messages</button><button role="tab" id="tB" aria-selected="false">Backup</button></div>
+  <div class="bar4"><div class="tabs4" role="tablist"><button role="tab" id="tP" aria-selected="true">Posts and pages</button><button role="tab" id="tG" aria-selected="false">Gallery</button><button role="tab" id="tX" aria-selected="false">Games</button><button role="tab" id="tM" aria-selected="false">Header buttons</button><button role="tab" id="tI" aria-selected="false">Hive Apps</button><button role="tab" id="tS" aria-selected="false">Site settings</button><button role="tab" id="tA" aria-selected="false">Admins</button><button role="tab" id="tV" aria-selected="false">Visitors</button><button role="tab" id="tE" aria-selected="false">Earnings</button><button role="tab" id="tR" aria-selected="false">Prices</button><button role="tab" id="tC" aria-selected="false">Messages</button><button role="tab" id="tH" aria-selected="false">Access</button><button role="tab" id="tB" aria-selected="false">Backup</button></div>
     <div class="who"><span id="whoName"></span><button class="sb" id="sOut" type="button">Sign out</button></div></div>
 
   <div id="vP">
@@ -333,6 +333,12 @@ a.orblink:focus-visible{ outline:2px solid var(--sx-gold); outline-offset:6px; }
     <div class="box"><h2>Prices and discounts for all apps</h2><p>Pick an app and a currency, change the prices, add a discount if you like, then press Save. The new prices go live in every app at once and the online payment uses them by itself. No code change needed. Only your login (superadmin) can do this.</p>
       <div id="prE">Loading...</div></div>
   </div>
+  <div id="vH" hidden>
+    <h2 style="margin-top:18px">Hands-On Hub access</h2>
+    <p>People who asked to open a locked trainer. One approval opens every trainer that needs approval. If you remove access, an open trainer closes at once.</p>
+    <div class="row"><select id="hoFilter" class="sb"><option value="pending">Waiting</option><option value="ok">Approved</option><option value="no">Not approved</option><option value="">All</option></select><button class="sb" id="hoReload" type="button">Refresh</button></div>
+    <p class="msg4" id="hoMsg"></p><div id="hoList"></div>
+  </div>
   <div id="vC" hidden>
     <div class="box"><h2>Messages from users</h2><p>Feature requests, problems and questions sent from inside the apps (Contact us). A copy is also e-mailed to you.</p>
       <div class="row"><label class="chk">Show <select id="cmFilter"><option value="new" selected>new only</option><option value="all">all</option><option value="done">done</option></select></label><button class="sb" id="cmReload" type="button">Refresh</button></div>
@@ -434,7 +440,7 @@ function gate(){
     return db.collection('roles').doc(me.uid).set({role:'admin',name:me.displayName||String(me.email||'Owner').split('@')[0]}).then(function(){ return true; }).catch(function(){ return false; });
   }).then(function(ok){
     show('sNo',!ok); show('sApp',ok);
-    if(!ok){ $('uidBox').textContent=me.uid; } else { try{ localStorage.setItem('owh_owner','1'); }catch(e){} $('whoName').textContent=me.displayName||me.email||''; loadAll(); }
+    if(!ok){ $('uidBox').textContent=me.uid; } else { try{ localStorage.setItem('owh_owner','1'); }catch(e){} $('whoName').textContent=me.displayName||me.email||''; loadAll(); if(location.hash==='#access')$('tH').click(); else hoLoad(); }
   }).catch(function(e){ show('sNo',true); $('uidBox').textContent=me.uid; say('uMsg',friendly(e),'err'); });
 }
 $('gG').onclick=function(){ say('gErr',''); auth.signInWithPopup((function(){var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p})()).catch(function(e){ say('gErr',friendly(e),'err'); }); };
@@ -445,7 +451,7 @@ $('uAgain').onclick=function(){ say('uMsg','Checking\u2026'); gate(); };
 $('uOut').onclick=$('sOut').onclick=function(){ auth.signOut(); };
 
 /* ---------- tabs ---------- */
-var TABS=[['tP','vP'],['tG','vG'],['tX','vX'],['tM','vM'],['tI','vI'],['tS','vS'],['tA','vA'],['tV','vV'],['tE','vE'],['tR','vR'],['tC','vC'],['tB','vB']];
+var TABS=[['tP','vP'],['tG','vG'],['tX','vX'],['tM','vM'],['tI','vI'],['tS','vS'],['tA','vA'],['tV','vV'],['tE','vE'],['tR','vR'],['tC','vC'],['tH','vH'],['tB','vB']];
 TABS.forEach(function(t,i){ $(t[0]).onclick=function(){ TABS.forEach(function(u,k){ $(u[0]).setAttribute('aria-selected',String(k===i)); $(u[1]).hidden=k!==i; }); }; });
 
 
@@ -474,6 +480,16 @@ function cmLoad(){ say('cmMsg','Loading...'); var f=$('cmFilter').value;
        +'<p style="white-space:pre-wrap;margin:8px 0">'+esc(x.msg||'')+'</p><div style="font-size:13px;opacity:.8">From: '+esc(x.name||'')+' '+esc(x.email||'')+'<br>Reply to: '+esc(x.reply||'')+'</div>'
        +'<div class="row" style="margin-top:8px">'+(done?'':'<button class="sb gold" data-cm="done" data-id="'+esc(d.id)+'" type="button">Mark done</button>')+'<button class="sb" data-cm="del" data-id="'+esc(d.id)+'" type="button">Delete</button></div></div>'; });
     $('cmList').innerHTML=h||'<p>No messages here.</p>'; say('cmMsg',''); }).catch(function(e){ say('cmMsg',e&&e.code==='permission-denied'?'Firestore rules are not updated yet. Paste the new rules block (contact_msgs) in Firebase and refresh.':'Could not load.','err'); }); }
+/* ---------- Hands-On Hub access requests (ho_access) ---------- */
+function hoLoad(){ var f=$('hoFilter').value; say('hoMsg','Loading...');
+  db.collection('ho_access').orderBy('ts','desc').limit(500).get().then(function(q){ var h='',w=0,n=0; q.forEach(function(d){ var x=d.data(); if(x.st==='pending')w++; if(f&&x.st!==f)return; n++; var id=esc(d.id);
+      h+='<div class="box" style="margin:10px 0"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>'+esc(x.name||'')+'</b><span class="tag4">'+(x.st==='ok'?'Approved':x.st==='pending'?'Waiting':'Not approved')+'</span><span style="opacity:.7;font-size:13px">'+new Date(x.ts||0).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+'</span></div>'
+       +'<p style="margin:8px 0;overflow-wrap:anywhere">'+esc(x.email||'')+'<br>'+esc(x.plant||'')+(x.why?'<br>'+esc(x.why):'')+'</p>'
+       +'<div class="row">'+(x.st!=='ok'?'<button class="sb gold" data-ho="ok" data-id="'+id+'" type="button">Approve</button>':'')+(x.st!=='no'?'<button class="sb" data-ho="no" data-id="'+id+'" type="button">'+(x.st==='ok'?'Remove access':'Do not approve')+'</button>':'')+'<button class="sb" data-ho="del" data-id="'+id+'" type="button">Delete</button></div></div>'; });
+    $('hoList').innerHTML=h||'<p>Nobody in this list.</p>'; $('tH').textContent='Access'+(w?' ('+w+')':''); say('hoMsg',''); }).catch(function(e){ say('hoMsg',e&&e.code==='permission-denied'?'Firestore rules are not updated yet (ho_access).':'Could not load.','err'); }); }
+$('tH').addEventListener('click',hoLoad); $('hoReload').onclick=hoLoad; $('hoFilter').onchange=hoLoad;
+$('hoList').addEventListener('click',function(e){ var b=e.target.closest('[data-ho]'); if(!b)return; var ref=db.collection('ho_access').doc(b.dataset.id),k=b.dataset.ho;
+  var p=k==='del'?(confirm('Delete this entry? The person can then send a new request.')?ref.delete():null):ref.update({st:k,at:Date.now()}); if(p)p.then(hoLoad).catch(function(){ say('hoMsg','Could not change it.','err'); }); });
 $('tC').addEventListener('click',function(){ if(!cmLoaded) cmLoad(); }); $('cmReload').onclick=cmLoad; $('cmFilter').onchange=cmLoad;
 $('cmList').addEventListener('click',function(e){ var b=e.target.closest('[data-cm]'); if(!b)return; var ref=db.collection('contact_msgs').doc(b.dataset.id);
   var p=b.dataset.cm==='del'?(confirm('Delete this message?')?ref.delete():null):ref.update({status:'done'}); if(p)p.then(cmLoad).catch(function(){ say('cmMsg','Could not change it.','err'); }); });

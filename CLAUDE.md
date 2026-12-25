@@ -22,3 +22,8 @@
 - **What's New notes (all apps):** every Update pill/card shows the newest lines for its page from `updates.json`
   (`{"page.html":[{"d":"YYYY-MM-DD","t":"few words"},…]}`, newest first, keep 3–5 per page). Add a line there with EVERY app update.
 - **Plant Screens (screenshare.html):** change `var PS_VER='…'` on EVERY edit; update card comes from owh-pwa.js + updates.json. Firestore block "PLANT SCREENS" (ps_users, ps_plants) is in firestore.rules.
+- **Raw Mill DCS Trainer (raw-mill-sim.html):** the page here is only the gate. The trainer itself (drawing data, logic, SCADA) is NOT in this public repo and must never be
+  committed: the owner uploads raw-mill-trainer.owh (gzip JSON {app,html,data}) from Settings > Upload trainer file; it is stored in Firestore ho_apps/rawmill/parts.
+- **owh-gate.js:** reusable access gate (Firestore ho_access). Requests are approved in Studio > Access; one approval opens every trainer that uses the gate.
+  The owner also sees a Requests button inside raw-mill-sim.html (owner account only). Android wrapper: android-rawmill/, built by .github/workflows/rawmill-app.yml into the release `rawmill-app`;
+  it shows a notification on the owner's phone for new requests (Watch.java). Page changes reach the app without a new APK.

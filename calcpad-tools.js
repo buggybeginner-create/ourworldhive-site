@@ -1,13 +1,13 @@
 /* CalcPad: tabs inside Calc — CALC (normal/scientific), UNITS (standard + custom, free),
    INSTRUMENT (4-20 mA, calibration, RTD, thermocouple) and FINANCE (EMI table, SIP, FD/RD) — full version.
-   (c) DUKEKRRISH. Uses helpers from calcpad.html: $, esc, LS, S, IN, fmtN, toast, licensed, isOwner, needPaid, CUR, drawRows, touch, HIST, saveHist, uid, Cloud. */
+   DIGITAL (free): Hex/Bin/Dec, Hex <-> REAL, PLC analog card. (c) DUKEKRRISH. Uses helpers from calcpad.html: $, esc, LS, S, IN, fmtN, toast, licensed, isOwner, needPaid, CUR, drawRows, touch, HIST, saveHist, uid, Cloud. */
 (function(){
 'use strict';
 var g=function(id){return document.getElementById(id)};
-var SUBS=[['calc','Calc'],['unit','Units'],['inst','Instrument'],['fin','Finance']];
+var SUBS=[['calc','Calc'],['unit','Units'],['dig','Digital'],['inst','I&C'],['fin','Finance']];
 var SUB=LS.get('owh_cp_cx','calc');if(!SUBS.some(function(s){return s[0]===SUB}))SUB='calc';
 function full(){try{return licensed()||isOwner()}catch(e){return false}}
-function num(s){s=String(s==null?'':s).trim();if(!s)return NaN;var n=Number(s.replace(/,/g,''));if(isFinite(n))return n;
+function num(s){s=String(s==null?'':s).trim();if(!s)return NaN;var hm=s.match(/^(16|8|2)#([0-9a-f_]+)$/i);if(hm)return parseInt(hm[2].replace(/_/g,''),+hm[1]);var n=Number(s.replace(/,/g,''));if(isFinite(n))return n;
  try{var v=run(s.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-'),cCtx());return typeof v==='number'?v:NaN}catch(e){return NaN}}
 function f(v,d){if(typeof v!=='number'||!isFinite(v))return '—';if(d===undefined)return fmtN(v);
  return v.toLocaleString(S.ind?'en-IN':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
@@ -18,7 +18,7 @@ function m(v){return CUR$+f(Math.round(v),0)}
 function copy(t){try{navigator.clipboard.writeText(t).then(function(){toast('Copied')},function(){toast('Could not copy')})}catch(e){toast('Could not copy')}}
 function toHist(title,lines,out){if(!full())return needPaid('Saving to History');HIST.push({id:uid(),k:'calc',title:title,rows:lines,out:out,labels:[],ts:Date.now(),upd:Date.now()});saveHist();try{Cloud.sync()}catch(e){}toast('Saved in History')}
 function toSheet(line){var last=CUR.rows.length&&!CUR.rows[CUR.rows.length-1].trim()?CUR.rows.length-1:CUR.rows.length;CUR.rows[last]=line;drawRows();touch();toast('Added to Sheet row '+(last+1))}
-function fld(id,label,val,extra){return '<label class="cxf"><span>'+label+'</span><input type="text" inputmode="decimal" id="'+id+'" value="'+esc(val)+'"'+(extra||'')+'></label>'}
+function fld(id,label,val,extra){return '<label class="cxf"><span>'+label+'</span><input type="text" id="'+id+'" value="'+esc(val)+'"'+(extra||'')+'></label>'}
 function sel(id,label,opts,val){return '<label class="cxf"><span>'+label+'</span><select id="'+id+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(val)?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></label>'}
 function chips(name,list,cur){return '<div class="chips cxch">'+list.map(function(c){return '<button class="chip'+(c[0]===cur?' on':'')+'" data-cxc="'+name+'" data-cxv="'+esc(c[0])+'" type="button">'+esc(c[1])+'</button>'}).join('')+'</div>'}
 function acts(id){return '<div class="row cxa"><button class="btn sm" data-cxa="copy" data-cxid="'+id+'" type="button">Copy</button><button class="btn sm" data-cxa="hist" data-cxid="'+id+'" type="button">Save to History</button><button class="btn sm" data-cxa="sheet" data-cxid="'+id+'" type="button">→ Sheet</button></div>'}
@@ -26,7 +26,7 @@ var OUT={};/* id -> {title,lines,out,sheet} */
 
 /* ============ STYLE ============ */
 var css=document.createElement('style');css.textContent=
-'.csub{display:flex;margin-bottom:10px;position:sticky;top:-10px;z-index:4}.csub .btn{flex:1}'+
+'.csub{display:flex;margin-bottom:10px;position:sticky;top:-10px;z-index:4}.csub .btn{flex:1;min-width:0;padding-left:2px;padding-right:2px;font-size:11px;letter-spacing:0}'+'.cxbits{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:6px}.cxbits button{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:3px 0;font:700 13px var(--mono);color:var(--mut)}.cxbits button.on{background:var(--p);color:#fff;border-color:var(--p)}.cxbits button small{display:block;font:600 9px system-ui;opacity:.75}.cxv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.cxv b{font:700 14px var(--mono);word-break:break-all}.cxv .btn{padding:4px 8px}'+
 '.cxp[hidden]{display:none}.cxp{animation:fi .18s}'+
 '.cxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}'+
 '.cxf{display:flex;flex-direction:column;gap:3px;min-width:0}.cxf span{font-size:11.5px;color:var(--mut);font-weight:600}.cxf input,.cxf select{width:100%;font:15px var(--mono);border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px}'+
@@ -45,12 +45,12 @@ function build(){var t=g('t-calc');if(!t||g('csub'))return;
  var bar=document.createElement('div');bar.className='seg mini csub';bar.id='csub';
  bar.innerHTML=SUBS.map(function(s){return '<button class="btn" type="button" data-cxs="'+s[0]+'">'+s[1]+'</button>'}).join('');
  t.appendChild(bar);t.appendChild(wrap);
- ['unit','inst','fin'].forEach(function(k){var d=document.createElement('div');d.id='cx-'+k;d.className='cxp';d.hidden=true;t.appendChild(d)});
+ ['unit','dig','inst','fin'].forEach(function(k){var d=document.createElement('div');d.id='cx-'+k;d.className='cxp';d.hidden=true;t.appendChild(d)});
  t.addEventListener('click',onClick);t.addEventListener('input',onInput);t.addEventListener('change',onInput);
  show(SUB,true)}
 function show(k,first){SUB=k;LS.set('owh_cp_cx',k);SUBS.forEach(function(s){var p=g('cx-'+s[0]);if(p)p.hidden=s[0]!==k});
  [].forEach.call(document.querySelectorAll('#csub .btn'),function(b){b.classList.toggle('on',b.dataset.cxs===k)});
- if(k==='unit')drawUnits();if(k==='inst')drawInst();if(k==='fin')drawFin();if(!first){var v=g('view');if(v)v.scrollTop=0}}
+ if(k==='unit')drawUnits();if(k==='dig')drawDig();if(k==='inst')drawInst();if(k==='fin')drawFin();if(!first){var v=g('view');if(v)v.scrollTop=0}}
 
 /* ============ UNITS ============ */
 var UC=[
@@ -117,6 +117,58 @@ function mergeUnits(x){if(!x||typeof x!=='object')return;var d=UL();(x.cats||[])
 /* ============ PAID LOCK ============ */
 function lockBox(what,list){return '<div class="card cxlk"><h3>'+what+'</h3><div style="font-size:30px">🔒</div><div class="mut">'+what+' is in the full version.</div><ul>'+list.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul><div><button class="btn g" type="button" data-a="buy">Get full version</button></div></div>'}
 
+
+/* ============ DIGITAL (free): bases, Hex <-> REAL (float), PLC analog card ============ */
+var D=LS.get('owh_cp_dig',{t:'base',bin:'dec',bv:'100',bw:'16',bs:0,rm:'hex',rv:'42C80000',rp:'32',ro:'ABCD',card:'s7',rlo:'0',rhi:'27648',asig:'4-20',alrv:'0',aurv:'100',aunit:'%',am:'cnt',av:'13824'});
+function saveD(){LS.set('owh_cp_dig',D)}
+var CARDS=[['s7','Siemens S7: 27648',0,27648],['sch','Schneider: 10000',0,10000],['mq','Mitsubishi Q: 4000',0,4000],['mqh','Mitsubishi hi-res: 32000',0,32000],['b12','12 bit: 4095',0,4095],['b15','15 bit: 32767',0,32767],['b16','16 bit: 65535',0,65535],['cus','Custom range',null,null]];
+function drawDig(){var p=g('cx-dig');
+ p.innerHTML='<div class="card">'+chips('dtab',[['base','Hex / Bin / Dec'],['real','Hex ↔ REAL'],['ai','PLC analog']],D.t)+'<div id="dbody"></div></div>';
+ var b=g('dbody');
+ if(D.t==='base')b.innerHTML='<div class="cxg">'+sel('d_bin','I have',[['dec','Decimal'],['hex','Hex'],['bin','Binary'],['oct','Octal']],D.bin)+'<label class="cxf"><span>Type here</span><input type="text" id="d_bv" autocapitalize="characters" spellcheck="false" value="'+esc(D.bv)+'"></label>'+sel('d_bw','Word size',[['8','8 bit (BYTE)'],['16','16 bit (INT)'],['32','32 bit (DINT)']],D.bw)+sel('d_bs','Decimal',[[0,'Unsigned'],[1,'Signed (±)']],D.bs)+'</div><div id="d_out"></div><h3 style="margin-top:10px">Bits <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">(tap a bit to change it)</span></h3><div id="d_bits"></div>'+acts('dig');
+ else if(D.t==='real')b.innerHTML='<div class="cxg">'+sel('d_rm','I have',[['hex','Hex'],['reg','Two registers'],['val','Value']],D.rm)+'<label class="cxf"><span>Type here</span><input type="text" id="d_rv" autocapitalize="characters" spellcheck="false" value="'+esc(D.rv)+'"></label>'+sel('d_rp','Type',[['32','REAL (32 bit)'],['64','LREAL (64 bit)']],D.rp)+sel('d_ro','Byte order',[['ABCD','ABCD (normal)'],['CDAB','CDAB (word swap)'],['BADC','BADC (byte swap)'],['DCBA','DCBA (little endian)']],D.ro)+'</div><div class="cxr"><div class="l" id="d_rl"></div><div class="v" id="d_rr">—</div></div><div id="d_out"></div><div class="cxn">Hex like 42C80000. Two registers: both 16-bit words, like 17096 0. If the value looks wrong, try another byte order — DCS and Modbus devices differ.</div>'+acts('dig');
+ else b.innerHTML='<div class="cxg">'+sel('d_card','Card / raw range',CARDS.map(function(c){return [c[0],c[1]]}),D.card)+fld('d_rlo','Raw low (count)',D.rlo)+fld('d_rhi','Raw high (count)',D.rhi)+sel('d_asig','Signal',Object.keys(SIG).map(function(k){return [k,k+' '+SIG[k][2]]}),D.asig)+fld('d_alrv','Range low (LRV)',D.alrv)+fld('d_aurv','Range high (URV)',D.aurv)+'<label class="cxf"><span>Unit</span><input type="text" id="d_aunit" value="'+esc(D.aunit)+'"></label></div>'+chips('dam',[['cnt','I have count'],['sig','I have signal'],['val','I have value']],D.am)+'<div class="cxg">'+fld('d_av','Type here',D.av)+'</div><div class="cxk" id="d_out"></div><h3 style="margin-top:10px">Check points</h3><div class="cxt cxns" id="d_tab"></div><div class="cxn">Count can be decimal or hex (16#2547 or 0x2547). Ranges differ by card and setting — check your card manual. Custom lets you type any raw range.</div>'+acts('dig');
+ calcDig()}
+function readD(){['bin','bv','bw','bs','rm','rv','rp','ro','card','rlo','rhi','asig','alrv','aurv','aunit','av'].forEach(function(k){var e=g('d_'+k);if(e)D[k]=e.value});D.bs=+D.bs;saveD()}
+function parseBase(s,base){s=String(s).trim().replace(/[\s_]/g,'');var neg=false;if(s[0]==='-'){neg=true;s=s.slice(1)}
+ s=s.replace(/^(16|8|2)#/,'');if(base===16)s=s.replace(/^0x/i,'').replace(/h$/i,'');if(base===2)s=s.replace(/^0b/i,'');if(base===8)s=s.replace(/^0o/i,'');
+ var ok={16:/^[0-9a-f]+$/i,2:/^[01]+$/,8:/^[0-7]+$/,10:/^[0-9]+$/}[base];if(!s||!ok.test(s))return NaN;var v=parseInt(s,base);return neg?-v:v}
+function grp(s,n){var o='';for(var i=0;i<s.length;i++){if(i&&(s.length-i)%n===0)o+=' ';o+=s[i]}return o}
+function hx(v,w){return v.toString(16).toUpperCase().padStart(w/4,'0')}
+function bytesOrd(hex,ord){/* hex = big-endian bytes ABCD.. ; returns bytes reordered for a 4 or 8 byte word */var b=hex.match(/../g);if(!b)return hex;var n=b.length,out=[];
+ for(var k=0;k<n;k+=4){var A=b[k],B=b[k+1],C=b[k+2],Dd=b[k+3];out.push(ord==='ABCD'?[A,B,C,Dd]:ord==='CDAB'?[C,Dd,A,B]:ord==='BADC'?[B,A,Dd,C]:[Dd,C,B,A])}
+ if(n===8&&(ord==='CDAB'||ord==='DCBA')){/* for 64 bit, swap the two 32-bit halves as well */out.reverse()}
+ return [].concat.apply([],out).join('')}
+function calcDig(){readD();var o=g('d_out');if(!o)return;
+ if(D.t==='base'){var w=+D.bw,base={dec:10,hex:16,bin:2,oct:8}[D.bin],raw=parseBase(D.bv,base),M=Math.pow(2,w);
+  if(!isFinite(raw)){o.innerHTML='<div class="cxn" style="color:var(--red)">Not a valid '+({dec:'decimal',hex:'hex',bin:'binary',oct:'octal'}[D.bin])+' number.</div>';g('d_bits').innerHTML='';return}
+  var over=raw>=M||raw<-M/2,u=((raw%M)+M)%M,s=u>=M/2?u-M:u;
+  var rows=[['Decimal (unsigned)',String(u)],['Decimal (signed)',String(s)],['Hex',grp(hx(u,w),4)],['Binary',grp(u.toString(2).padStart(w,'0'),4)],['Octal',u.toString(8)]];
+  if(w>=16){var hi=Math.floor(u/65536),lo=u%65536;if(w===32)rows.push(['Two words (high, low)',hi+', '+lo]);rows.push(['BCD (if valid)',/^[0-9]+$/.test(hx(u,w))?String(+hx(u,w)):'— not BCD'])}
+  o.innerHTML=(over?'<div class="cxn" style="color:var(--red)">Number is bigger than '+w+' bit — cut to the last '+w+' bits.</div>':'')+rows.map(function(r){return '<div class="cxv"><span>'+r[0]+'</span><b>'+esc(r[1])+'</b><button class="btn sm" type="button" data-cxa="dcp" data-cxt="'+esc(r[1].replace(/ /g,''))+'">Copy</button></div>'}).join('');
+  var bits='';for(var i=w-1;i>=0;i--){var on=Math.floor(u/Math.pow(2,i))%2===1;bits+='<button type="button" class="'+(on?'on':'')+'" data-cxa="dbit" data-cxi="'+i+'">'+(on?1:0)+'<small>'+i+'</small></button>'}
+  g('d_bits').innerHTML='<div class="cxbits">'+bits+'</div>';
+  OUT.dig={title:'Number '+D.bv+' ('+D.bin+', '+w+' bit)',lines:rows.map(function(r){return r[0]+': '+r[1]}),out:hx(u,w),sheet:String(u),u:u,w:w}}
+ else if(D.t==='real'){var L=+D.rp/8,buf=new DataView(new ArrayBuffer(8)),be='',val,err='',ord=D.ro,s2=String(D.rv).trim();
+  if(D.rm==='val'){val=num(s2);if(!isFinite(val)&&!/^nan$/i.test(s2))err='Type a number';else{if(L===4)buf.setFloat32(0,val);else buf.setFloat64(0,val);for(var k=0;k<L;k++)be+=buf.getUint8(k).toString(16).padStart(2,'0');be=be.toUpperCase()}}
+  else{var hex;if(D.rm==='reg'){var regs=s2.split(/[\s,;]+/).filter(Boolean).map(function(x){return parseBase(x,/^0x/i.test(x)?16:10)});if(regs.length!==L/2||regs.some(function(r){return !(r>=-32768&&r<=65535)}))err='Type '+(L/2)+' registers (0 – 65535 each)';else hex=regs.map(function(r){return hx((r+65536)%65536,16)}).join('')}
+   else{hex=s2.replace(/^0x/i,'').replace(/^16#/,'').replace(/[\s_:-]/g,'');if(!/^[0-9a-f]+$/i.test(hex)||hex.length>L*2)err='Type up to '+(L*2)+' hex digits';else hex=hex.toUpperCase().padStart(L*2,'0')}
+   if(!err){be=bytesOrd(hex,ord);/* input order -> big endian: same swap is its own inverse for ABCD/CDAB/BADC/DCBA on 32 bit */for(var k2=0;k2<L;k2++)buf.setUint8(k2,parseInt(be.substr(k2*2,2),16));val=L===4?buf.getFloat32(0):buf.getFloat64(0)}}
+  if(err){g('d_rl').textContent='';g('d_rr').textContent='—';o.innerHTML='<div class="cxn" style="color:var(--red)">'+err+'</div>';return}
+  var vs=isNaN(val)?'NaN (not a number)':!isFinite(val)?(val>0?'+':'−')+'Infinity':Number(val.toPrecision(L===4?9:17)).toString();
+  g('d_rl').textContent=D.rm==='val'?'Hex ('+ord+')':'Value';g('d_rr').textContent=D.rm==='val'?grp(bytesOrd(be,ord),4):vs;
+  var bits=parseInt(be.substr(0,8),16).toString(2).padStart(32,'0'),eb=L===4?8:11,sgn=bits[0],ex=L===4?parseInt(bits.substr(1,8),2):parseInt((parseInt(be.substr(0,4),16)>>>4&0x7FF).toString(2),2);
+  var rows2=['ABCD','CDAB','BADC','DCBA'].map(function(od){var h=bytesOrd(be,od);var regs=h.match(/..../g).map(function(x){return parseInt(x,16)}).join(', ');return '<div class="cxv"><span>'+od+(od===ord?' ★':'')+'</span><b>'+grp(h,4)+'<br><small class="mut">registers: '+regs+'</small></b><button class="btn sm" type="button" data-cxa="dcp" data-cxt="'+h+'">Copy</button></div>'}).join('');
+  o.innerHTML='<div class="cxk"><div><small>Value</small><b>'+esc(vs)+'</b></div><div><small>Sign</small><b>'+(sgn==='1'?'− (1)':'+ (0)')+'</b></div><div><small>Exponent</small><b>'+ex+' (2^'+(ex-(L===4?127:1023))+')</b></div></div><h3 style="margin-top:10px">Same value in each byte order</h3>'+rows2;
+  OUT.dig={title:(L===4?'REAL':'LREAL')+' '+vs,lines:['Value '+vs,'Hex ABCD '+be,'Hex CDAB '+bytesOrd(be,'CDAB'),'Hex BADC '+bytesOrd(be,'BADC'),'Hex DCBA '+bytesOrd(be,'DCBA')],out:vs,sheet:isFinite(val)?String(val):''}}
+ else{var c=CARDS.find(function(x){return x[0]===D.card});if(c&&c[2]!==null&&(g('d_rlo').value!==String(c[2])||g('d_rhi').value!==String(c[3]))&&D._card!==D.card){D.rlo=String(c[2]);D.rhi=String(c[3]);g('d_rlo').value=D.rlo;g('d_rhi').value=D.rhi}D._card=D.card;saveD();
+  var R0=num(D.rlo),R1=num(D.rhi),s3=SIG[D.asig]||SIG['4-20'],L0=num(D.alrv),L1=num(D.aurv),u3=D.aunit||'',x=num(D.av);if(D.am==='cnt'&&/^(16#|0x)/i.test(String(D.av).trim())){if(!/^0x/i.test(String(D.av).trim())||true)x=x>32767&&x<65536?x-65536:x}if(D.am==='cnt'&&/^0x/i.test(String(D.av).trim()))x=parseInt(String(D.av).trim(),16),x=x>32767&&x<65536?x-65536:x;
+  if(!isFinite(R0)||!isFinite(R1)||R0===R1||!isFinite(L0)||!isFinite(L1)||L0===L1){o.innerHTML='<div><small>Check</small><b>Ranges</b></div>';g('d_tab').innerHTML='';return}
+  var pc=D.am==='cnt'?(x-R0)/(R1-R0)*100:D.am==='sig'?(x-s3[0])/(s3[1]-s3[0])*100:(x-L0)/(L1-L0)*100,cnt=R0+(R1-R0)*pc/100,sg=s3[0]+(s3[1]-s3[0])*pc/100,vv=L0+(L1-L0)*pc/100;
+  o.innerHTML='<div><small>Count</small><b>'+f(Math.round(cnt),0)+'</b></div><div><small>Signal</small><b>'+f(sg,3)+' '+s3[2]+'</b></div><div><small>Value</small><b>'+sig(vv)+' '+esc(u3)+'</b></div><div><small>%</small><b>'+f(pc,2)+' %</b></div>'+(pc<-0.01||pc>100.01?'<div><small>Note</small><b style="color:var(--red)">Out of range</b></div>':'');
+  g('d_tab').innerHTML='<table><tr><th>%</th><th>Count</th><th>Signal '+s3[2]+'</th><th>Value '+esc(u3)+'</th></tr>'+[0,25,50,75,100].map(function(q){return '<tr><td>'+q+'</td><td>'+f(Math.round(R0+(R1-R0)*q/100),0)+'</td><td>'+f(s3[0]+(s3[1]-s3[0])*q/100,3)+'</td><td>'+sig(L0+(L1-L0)*q/100)+'</td></tr>'}).join('')+'</table>';
+  OUT.dig={title:'Analog card '+f(R0,0)+'–'+f(R1,0)+' = '+sig(L0)+' to '+sig(L1)+' '+u3,lines:['Raw '+R0+' to '+R1+', signal '+D.asig+' '+s3[2]+', range '+sig(L0)+' to '+sig(L1)+' '+u3,'Count '+Math.round(cnt)+' = '+f(sg,3)+' '+s3[2]+' = '+sig(vv)+' '+u3+' = '+f(pc,2)+' %'],out:sig(vv)+' '+u3,sheet:isFinite(vv)?String(Number(vv.toPrecision(12))):''}}}
+
 /* ============ INSTRUMENT ============ */
 var I=LS.get('owh_cp_inst',{t:'ma',sig:'4-20',lrv:'0',urv:'10',unit:'bar',sq:0,in:'12',mode:'ma',tol:'0.25',rd:{},rt:'pt100',rv:'100',rm:'t',tc:'K',tv:'4.096',tm:'mv',cj:'0'});
 function saveI(){LS.set('owh_cp_inst',I)}
@@ -142,7 +194,7 @@ function calcInst(){readI();var o=g('i_out');if(!o)return;
    OUT.inst={title:'Scaling '+I.sig+' '+su+' = '+sig(L)+' to '+sig(H)+' '+u,lines:['Range '+sig(L)+' to '+sig(H)+' '+u+(I.sq?' (square root)':''),'Signal '+f(sv,3)+' '+su+' = '+sig(pv)+' '+u+' = '+f(pc,2)+' %'],out:sig(pv)+' '+u,sheet:isFinite(pv)?String(Number(pv.toPrecision(12))):''}}
   else{var tol=num(I.tol),rows='',worst=0,ok=true,any=false,lines=['Range '+sig(L)+' to '+sig(H)+' '+u+', signal '+I.sig+' '+su+', allowed ±'+I.tol+' %'];
    pts.forEach(function(q){var exp=pc2s(q),rd=I.rd[q]!==undefined?I.rd[q]:'',r=num(rd),e=isFinite(r)?(r-exp)/(hi-lo)*100:NaN,pass=isFinite(e)?Math.abs(e)<=tol+1e-9:null;if(isFinite(e)){any=true;if(Math.abs(e)>Math.abs(worst))worst=e;if(!pass)ok=false;lines.push(q+'%: '+sig(pc2pv(q))+' '+u+' expect '+f(exp,3)+' read '+f(r,3)+' '+su+' error '+f(e,2)+'% '+(pass?'PASS':'FAIL'))}
-    rows+='<tr class="'+(pass===null?'':pass?'pass':'fail')+'"><td>'+q+' %<br><small class="mut">'+sig(pc2pv(q))+' '+esc(u)+'</small></td><td>'+f(exp,3)+'</td><td><input type="text" inputmode="decimal" data-cxrd="'+q+'" value="'+esc(rd)+'" aria-label="Reading at '+q+' %"></td><td>'+(isFinite(e)?f(e,2):'—')+'</td><td>'+(pass===null?'':pass?'PASS':'FAIL')+'</td></tr>'});
+    rows+='<tr class="'+(pass===null?'':pass?'pass':'fail')+'"><td>'+q+' %<br><small class="mut">'+sig(pc2pv(q))+' '+esc(u)+'</small></td><td>'+f(exp,3)+'</td><td><input type="text" data-cxrd="'+q+'" value="'+esc(rd)+'" aria-label="Reading at '+q+' %"></td><td>'+(isFinite(e)?f(e,2):'—')+'</td><td>'+(pass===null?'':pass?'PASS':'FAIL')+'</td></tr>'});
    if(!document.activeElement||!document.activeElement.dataset||document.activeElement.dataset.cxrd===undefined)g('i_tab').innerHTML='<table><tr><th>Point</th><th>Expect '+su+'</th><th>Read '+su+'</th><th>Error %</th><th>Result</th></tr>'+rows+'</table>';
    else{/* typing: update only the cells, keep focus */var tr=g('i_tab').querySelectorAll('tr');pts.forEach(function(q,i){var r=num(I.rd[q]),exp=pc2s(q),e=isFinite(r)?(r-exp)/(hi-lo)*100:NaN,pass=isFinite(e)?Math.abs(e)<=tol+1e-9:null,row=tr[i+1];if(!row)return;row.className=pass===null?'':pass?'pass':'fail';row.cells[1].textContent=f(exp,3);row.cells[3].textContent=isFinite(e)?f(e,2):'—';row.cells[4].textContent=pass===null?'':pass?'PASS':'FAIL'})}
    o.innerHTML='<div><small>Worst error</small><b>'+(any?f(worst,2)+' %':'—')+'</b></div><div><small>Result</small><b style="color:'+(any?(ok?'var(--grn)':'var(--red)'):'inherit')+'">'+(any?(ok?'PASS':'FAIL'):'—')+'</b></div>';
@@ -211,7 +263,7 @@ function calcFin(){['P','r','y','ex','sip','lump','sr','sy','st','fd','fr','fy',
 /* ============ EVENTS ============ */
 function onClick(e){var b=e.target.closest('[data-cxs],[data-cxc],[data-cxa]');if(!b)return;
  if(b.dataset.cxs){show(b.dataset.cxs);return}
- if(b.dataset.cxc){var v=b.dataset.cxv,n=b.dataset.cxc;if(n==='ucat'){U.c=v;U.a=null;U.b=null;LS.set('owh_cp_uv',U);drawUnits()}else if(n==='itab'){I.t=v;saveI();drawInst()}else if(n==='imode'){readI();var s=SIG[I.sig]||SIG['4-20'],o=OUT.inst;I.mode=v;I.in=v==='ma'?'12':v==='pc'?'50':String(num(I.lrv)+(num(I.urv)-num(I.lrv))/2);saveI();drawInst()}else if(n==='ftab'){FN2.t=v;saveF();drawFin()}else if(n==='fview'){FN2.view=v;saveF();drawFin()}return}
+ if(b.dataset.cxc){var v=b.dataset.cxv,n=b.dataset.cxc;if(n==='ucat'){U.c=v;U.a=null;U.b=null;LS.set('owh_cp_uv',U);drawUnits()}else if(n==='itab'){I.t=v;saveI();drawInst()}else if(n==='imode'){readI();var s=SIG[I.sig]||SIG['4-20'],o=OUT.inst;I.mode=v;I.in=v==='ma'?'12':v==='pc'?'50':String(num(I.lrv)+(num(I.urv)-num(I.lrv))/2);saveI();drawInst()}else if(n==='ftab'){FN2.t=v;saveF();drawFin()}else if(n==='dtab'){D.t=v;saveD();drawDig()}else if(n==='dam'){readD();D.am=v;D.av=v==='cnt'?String(Math.round((num(D.rlo)+num(D.rhi))/2)):v==='sig'?String(((SIG[D.asig]||SIG['4-20'])[0]+(SIG[D.asig]||SIG['4-20'])[1])/2):String((num(D.alrv)+num(D.aurv))/2);saveD();drawDig()}else if(n==='fview'){FN2.view=v;saveF();drawFin()}return}
  var a=b.dataset.cxa,id=b.dataset.cxid,O=OUT[id];
  if(a==='copy'&&O){copy(O.title+'\n'+O.lines.join('\n'));return}
  if(a==='hist'&&O){toHist(O.title,O.lines,O.out);return}
@@ -222,16 +274,19 @@ function onClick(e){var b=e.target.closest('[data-cxs],[data-cxc],[data-cxa]');i
  if(a==='uopen'){U.c=b.dataset.cxk;U.a=null;U.b=null;drawUnits();return}
  if(a==='udel'||a==='udelc'||a==='udelu'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';setTimeout(function(){if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},2500);return}
   var d=UL();if(a==='udel')d.add[b.dataset.cxk].splice(+b.dataset.cxi,1);else if(a==='udelc'){d.cats=d.cats.filter(function(c){return c.id!==b.dataset.cxk})}else{var c=d.cats.find(function(x){return x.id===b.dataset.cxk});if(c)c.units.splice(+b.dataset.cxi,1)}saveUL(d);drawUnits();toast('Deleted');return}
+ if(a==='dcp'){copy(b.dataset.cxt);return}
+ if(a==='dbit'&&OUT.dig&&OUT.dig.w){var w=OUT.dig.w,u=OUT.dig.u,bit=Math.pow(2,+b.dataset.cxi);u=Math.floor(u/bit)%2?u-bit:u+bit;D.bv=D.bin==='hex'?hx(u,w):D.bin==='bin'?u.toString(2):D.bin==='oct'?u.toString(8):String(D.bs&&u>=Math.pow(2,w)/2?u-Math.pow(2,w):u);saveD();g('d_bv').value=D.bv;calcDig();return}
  if(a==='calclr'){I.rd={};saveI();drawInst();return}}
-function onInput(e){var t=e.target;if(!t.closest)return;
+function onInput(e){var t=e.target;if(!t.closest)return;if(e.type==='change'&&t.tagName==='INPUT')return;
  if(t.closest('#cx-unit')&&(t.id==='uv'||t.id==='ua'||t.id==='ub')){calcUnits();return}
  if(t.dataset&&t.dataset.cxrd!==undefined){I.rd[t.dataset.cxrd]=t.value;saveI();calcInst();return}
  if(t.closest('#cx-inst')){if(e.type==='change'&&t.tagName==='SELECT'){readI();drawInst();return}calcInst();return}
+ if(t.closest('#cx-dig')){if(e.type==='change'&&t.tagName==='SELECT'&&(t.id==='d_rm'||t.id==='d_rp')){readD();D.rv=D.rm==='val'?'100':D.rm==='reg'?(D.rp==='32'?'17096 0':'16473 0 0 0'):(D.rp==='32'?'42C80000':'4059000000000000');saveD();drawDig();return}if(e.type==='change'&&t.id==='d_card'){readD();D._card=null;calcDig();return}if(t.id==='d_rlo'||t.id==='d_rhi'){D.card='cus';D._card='cus';var cs=g('d_card');if(cs)cs.value='cus'}calcDig();return}
  if(t.closest('#cx-fin'))calcFin()}
 
 /* swipe inside Calc: move between the small tabs first, then to the next big tab */
 function swipe(dir){var i=SUBS.findIndex(function(s){return s[0]===SUB})+dir;if(i<0||i>=SUBS.length)return false;show(SUBS[i][0]);return true}
-window.CPX={swipe:swipe,mergeUnits:mergeUnits,show:show,tcE:tcE,tcT:tcT,rtdR:rtdR,rtdT:rtdT};
+window.CPX={swipe:swipe,drawDig:drawDig,mergeUnits:mergeUnits,show:show,tcE:tcE,tcT:tcT,rtdR:rtdR,rtdT:rtdT};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 /* redraw locked tabs when plan changes (sign in / payment) */
 var lastFull=null;setInterval(function(){var fl=full();if(lastFull!==null&&fl!==lastFull){if(SUB==='inst')drawInst();if(SUB==='fin')drawFin()}lastFull=fl},2000);

@@ -410,6 +410,8 @@ public class MainActivity extends Activity {
             PmAlarm.save(MainActivity.this, json);
             try { if (new JSONObject(json).optBoolean("on") && Build.VERSION.SDK_INT >= 33) askNotify(); } catch (Exception ignored) { }
         }
+        @JavascriptInterface public void pmNotify(final String title, final String body, final String hash) { PmAlarm.info(MainActivity.this, title, body, hash); }
+        @JavascriptInterface public boolean canNotify() { return notifOk(); }
         @JavascriptInterface public void testAlarm() { ui.post(new Runnable() { public void run() { PmAlarm.ring(MainActivity.this, true); } }); }
         @JavascriptInterface public String alertStatus() {
             try { JSONObject o = new JSONObject(); o.put("notif", notifOk()); o.put("exact", PmAlarm.exactOk(MainActivity.this)); o.put("batt", battOk()); o.put("oem", oemStrict()); o.put("full", fullOk()); return o.toString(); } catch (Exception e) { return "{}"; }

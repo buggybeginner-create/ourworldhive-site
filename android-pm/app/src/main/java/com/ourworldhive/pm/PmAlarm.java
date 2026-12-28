@@ -112,6 +112,26 @@ public class PmAlarm extends BroadcastReceiver {
         nm.createNotificationChannel(al);
     }
 
+    /** A normal (quiet) notification, e.g. "New join request". Tapping it opens PM Tracker at the given page part. */
+    static final String CHI = "pm_info1";
+    static void info(Context c, String title, String body, String hash) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(CHI, "PM updates", NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setDescription("Join requests and other updates");
+                nm.createNotificationChannel(ch);
+            }
+            Intent open = new Intent(c, MainActivity.class).setAction("pm.info").putExtra("hash", hash == null ? "" : hash).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(c, 31, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHI) : new Notification.Builder(c);
+            b.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(body)
+             .setStyle(new Notification.BigTextStyle().bigText(body)).setColor(0xFF0F766E).setAutoCancel(true).setContentIntent(pi);
+            nm.notify(5000 + (int) (System.currentTimeMillis() % 1000), b.build());
+        } catch (Exception ignored) { }
+    }
+
     static void silence(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(NID);

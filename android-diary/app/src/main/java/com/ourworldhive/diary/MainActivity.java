@@ -405,6 +405,8 @@ public class MainActivity extends Activity {
                   Toast.makeText(MainActivity.this, "Turn ON Autostart and set Battery saver to No restrictions.", Toast.LENGTH_LONG).show(); }
             catch (Exception e) { Toast.makeText(MainActivity.this, "Open Settings › Apps › My Diary › Battery.", Toast.LENGTH_LONG).show(); }
         } }); }
+        /** ✔ Dismiss All in the diary: clear every My Diary alarm / reminder notification from the phone */
+        @JavascriptInterface public void clearAlerts() { try { NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE); if (nm != null) nm.cancelAll(); } catch (Exception ignored) { } }
         @JavascriptInterface public String takeEvents() { return RemindReceiver.takeEvents(MainActivity.this); }
         /** a task tapped on the group alarm screen: the page opens it once */
         @JavascriptInterface public String takeOpen() { String v = RemindReceiver.sp(MainActivity.this).getString("open", ""); RemindReceiver.sp(MainActivity.this).edit().remove("open").apply(); return v; }

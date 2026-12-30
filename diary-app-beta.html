@@ -363,6 +363,7 @@ table.jt table.sub td{display:table-cell;float:none}
 .cmi small{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font:600 12px var(--sans)}
 .cmi small button{border:0;background:transparent;color:var(--muted);font-size:15px;min-width:36px;min-height:32px}
 #remind{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:130;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 24px))}
+.rhb.rdn,.btn.rdn{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important;font-weight:800}
 .rmbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f172a;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:700 13px var(--sans)}
 .rmbar button{border:0;border-radius:10px;background:#22c55e;color:#06210f;font:800 13px var(--sans);padding:9px 14px;cursor:pointer}
 #remind{max-height:calc(100vh - 120px);overflow-y:auto;overscroll-behavior:contain}
@@ -1245,7 +1246,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-29.b21';
+const APP_VER = '2026-12-30.b22';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -4233,14 +4234,22 @@ function renderCarry() {
     const r = rules.get(rid), first = items[0], since = first.b.occ || first.p.date, age = Math.max(0, dd(since, today));
     return `<div class="cg"><div class="cgh"><div class="cm"><b>${esc(r.text)}</b>
       <div class="cmeta${age >= 3 ? ' old' : ''}">🔁 ${esc(ruleDesc(r))} · missed ${items.length} time${items.length === 1 ? '' : 's'} · oldest ${esc(dayShort(since))}</div></div>
-      <div class="cact"><button class="rhb" type="button" data-rh-toggle="g:${rid}">Review dates ${openHist.has('g:' + rid) ? '▴' : '▾'}</button> <button class="rhb" type="button" data-c="skipall" data-rid="${rid}">Skip all missed</button></div></div>
+      <div class="cact"><button class="rhb" type="button" data-rh-toggle="g:${rid}">Review dates ${openHist.has('g:' + rid) ? '▴' : '▾'}</button> <button class="rhb rdn" type="button" data-c="doneall" data-rid="${rid}" title="Mark every missed date of this job completed" aria-label="Mark all missed dates of ${esc(r.text)} completed">✔ Done</button> <button class="rhb" type="button" data-c="skipall" data-rid="${rid}">Skip all missed</button></div></div>
       ${openHist.has('g:' + rid) ? histHTML(rid, true) : ''}</div>`;
   };
   const repCard = groups.size ? `<div class="carrycard carryrep"><div class="carryhead"><b>🔁 Missed repeats (${groups.size} task${groups.size === 1 ? '' : 's'}, ${rep.length} date${rep.length === 1 ? '' : 's'})</b>
-      <button class="btn" type="button" data-c="togglerep">${carryRepOpen ? 'Hide list' : 'Show list'}</button></div>
+      <button class="btn rdn" type="button" data-c="doneallrep" title="Mark every missed repeat completed">✔ All Done</button><button class="btn" type="button" data-c="togglerep">${carryRepOpen ? 'Hide list' : 'Show list'}</button></div>
       ${carryRepOpen ? [...groups.entries()].map(grow).join('') : '<p class="hint">A repeating task shows on its own due day. Dates you missed are kept here, one line per task, not on every day.</p>'}</div>` : '';
   carry.innerHTML = oneCard + repCard + (dn.length ? doneCard(dn, cur.date) : '');
   applySize();
+}
+/* ✔ quick complete: every missed date of one repeat (or of all repeats) is ticked done on its own day */
+function doneMissed(rid) {
+  const items = pendingEarlier(cur.date).filter(x => x.b.rid && x.b.occ && (!rid || x.b.rid === rid) && !x.b.done);
+  if (!items.length) return;
+  const name = rid ? (rules.get(rid) || {}).text || 'this job' : 'all missed repeats';
+  confirmDlg('Mark completed?', `${items.length} missed date${items.length === 1 ? '' : 's'} of ${name} will be ticked done. You can untick any of them later.`, '✔ Mark Done').then(ok => {
+    if (!ok) return; items.forEach(x => setTaskDone(x.p.id, x.b.id, true)); renderCarry(); toast(`✔ ${items.length} missed date${items.length === 1 ? '' : 's'} done`); });
 }
 function skipMissed(rid) {
   const r = rules.get(rid); if (!r) return;
@@ -4260,6 +4269,7 @@ carry.addEventListener('click', e => {
   if (c === 'togglerep') { carryRepOpen = !carryRepOpen; renderCarry(); return; }
   if (c === 'toggledone') { carryDoneOpen = !carryDoneOpen; renderCarry(); return; }
   if (c === 'skipall') { skipMissed(btn.dataset.rid); return; }
+  if (c === 'doneall' || c === 'doneallrep') { doneMissed(c === 'doneall' ? btn.dataset.rid : null); return; }
   if (!b) return;
   if (c === 'done') { setTaskDone(pid, bid, true); renderCarry(); toast('Marked completed', 'Undo', () => { setTaskDone(pid, bid, false); renderCarry(); }); }
   else if (c === 'hide') { b.hid = true; touchOther(p); renderCarry(); toast('Hidden from this list (still counted in the summary)', 'Undo', () => { delete b.hid; touchOther(p); renderCarry(); }); }

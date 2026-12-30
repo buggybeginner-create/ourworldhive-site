@@ -372,6 +372,12 @@ table.jt table.sub td{display:table-cell;float:none}
 .ddpop button small{font:600 11px var(--sans);opacity:.7}
 .ddpop button.on{background:#16a34a;border-color:#16a34a;color:#fff}
 .rhb.rdn,.btn.rdn{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important;font-weight:800}
+.addt textarea{width:100%;box-sizing:border-box;min-height:90px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font:500 15px/1.4 var(--sans);background:var(--paper);color:var(--ink);resize:vertical}
+.addt .dl{margin:12px 0 6px}.addt .aopts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.addt .aopts button{min-height:38px;border:1.5px solid var(--line);border-radius:10px;background:var(--btn);color:var(--ink);font:700 13px var(--sans);padding:0 12px;cursor:pointer}
+.addt .aopts button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+.addt input[type=date],.addt input[type=time]{min-height:38px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:600 14px var(--sans);background:var(--paper);color:var(--ink)}
+.rclip .rcx{opacity:.85;font-size:13px;margin:4px 0 8px;white-space:pre-wrap;max-height:4.5em;overflow:hidden}
 .tour{text-align:center;padding:6px 4px 0}.tour .tico{font-size:44px;line-height:1;margin:6px 0 10px}
 .tour h3{margin:0 0 8px;font:800 20px var(--sans);color:var(--ink)}.tour p{margin:0 auto 14px;max-width:360px;color:var(--muted);font:500 14.5px/1.5 var(--sans)}
 .tour .tdots{display:flex;justify-content:center;gap:6px;margin-bottom:14px}.tour .tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tour .tdots i.on{background:var(--accent);width:22px;border-radius:5px}
@@ -1263,7 +1269,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-30.b24';
+const APP_VER = '2026-12-30.b25';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -6756,6 +6762,7 @@ function openMore() {
       ${R('btns', '🎛️', 'Customize Buttons', '#ece4ff')}
       ${R('wa', '💬', 'Chat With Us On WhatsApp', '#dcfce7')}
       ${R('contact', '✉️', 'Contact Us / Feature Request', '#fff0d9')}
+      ${app ? R('clip', '📋', 'Copied Text Suggestions: ' + (S.clipSuggest ? 'On' : 'Off'), '#e3ecff') : ''}
       ${R('tour', '❓', 'Quick Tour', '#e3ecff')}${R('sample', '✨', 'Add A Sample Page', '#fff0d9')}
       ${R('rate', '⭐', 'Rate My Diary', '#fff7d6')}
       ${R('privacy', '🔒', 'Privacy Policy', '#e6f5ea')}
@@ -6793,6 +6800,7 @@ function openMore() {
     else if (a === 'privacy') window.open('https://ourworldhive.com/privacy.html', '_blank');
     else if (a === 'wa') openOut('https://wa.me/917873519656?text=' + encodeURIComponent('Hi, I am using My Diary. '));
     else if (a === 'tour') openTour(0);
+    else if (a === 'clip') { S.clipSuggest = !S.clipSuggest; saveSettings(); toast(S.clipSuggest ? '📋 On: when you copy text and open My Diary, it offers to add it. OTPs and passwords are never shown.' : '📋 Copied text suggestions are off'); }
     else if (a === 'sample') addSamplePage();
     else if (a === 'rate') { S.rvDone = 1; saveSettings(); if (window.OwhNative && OwhNative.askReview) OwhNative.askReview(); else openOut(PLAY_URL); }
     else if (a === 'signin') { if (window.OWH && OWH.showSignIn) OWH.showSignIn(); }
@@ -7054,6 +7062,51 @@ function maybeAskReview() {
     saveSettings(); card.remove(); });
   box.appendChild(card); S.rvNext = Date.now() + 3 * 864e5; saveSettings();
 }
+/* ---------- 📔 Add To My Diary: text selected / shared in another app, or a copied-text suggestion ---------- */
+function openAddText(text, src) {
+  text = String(text || '').replace(/\r/g, '').trim().slice(0, 3000); if (!text || !cur) return;
+  const t = todayISO(), many = text.split('\n').filter(l => l.trim()).length > 1; let kind = 'task', day = cur.date >= t ? cur.date : t;
+  openSheet(sheetHead('📔', '#e3ecff', 'Add To My Diary', src === 'clip' ? 'From the text you copied' : 'From another app') + `<div class="scard addt">
+    <textarea id="atx" rows="4">${esc(text)}</textarea>
+    <div class="dl">ADD AS</div><div class="aopts" data-g="k"><button type="button" data-v="task" class="on">☑️ Task</button><button type="button" data-v="note">📝 Note</button>${many ? '<button type="button" data-v="lines">☰ Each Line A Task</button>' : ''}</div>
+    <div class="dl">DAY</div><div class="aopts" data-g="d"><button type="button" data-v="${t}" class="${day === t ? 'on' : ''}">Today</button><button type="button" data-v="${addDays(t, 1)}">Tomorrow</button>${day !== t ? `<button type="button" data-v="${day}" class="on">${esc(dayShort(day))}</button>` : ''}<input type="date" id="atdt" value="${day}" aria-label="Pick a day"></div>
+    <div class="dl">⏰ ALARM · optional</div><input type="time" id="attm" aria-label="Alarm time"></div>
+    <div class="sbtns"><button class="sbtn" type="button" data-ax="no">Cancel</button><button class="sbtn pri" type="button" data-ax="ok">＋ Add</button></div>`);
+  const P = $('.panel', modal);
+  P.addEventListener('click', e => { const b = e.target.closest('.aopts button'); if (b) { const g = b.parentNode.dataset.g; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (g === 'k') kind = b.dataset.v; else { day = b.dataset.v; $('#atdt', P).value = day; } return; }
+    const x = e.target.closest('[data-ax]'); if (!x) return; if (x.dataset.ax === 'no') { closeModal(); return; }
+    const txt = $('#atx', P).value.trim(); if (!txt) { toast('Nothing to add'); return; } const tm = $('#attm', P).value; closeModal();
+    if (day !== cur.date) openDate(day);
+    begin(); setMode('text'); const n = Date.now(), rem = /^\d{2}:\d{2}$/.test(tm) ? remMs(day, tm) : 0;
+    const mk = tx => Object.assign({ id: uid(), type: 'task', text: tx.slice(0, 2000), done: false, at: n }, rem ? { rem, ra: 'a' } : {});
+    const add = kind === 'note' ? [{ id: uid(), type: 'text', text: txt }] : kind === 'lines' ? txt.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 60).map(mk) : [mk(txt.replace(/\s*\n\s*/g, ' '))];
+    let i = cur.blocks.length; const lb = cur.blocks[i - 1]; if (lb && lb.type === 'text' && !lb.text.trim() && !lb.se && !lb.tph) i--;
+    cur.blocks.splice(i, 0, ...add); ensureTrailing(); renderBlocks(true); commit(); if (rem) syncNativeRem(true);
+    setTimeout(() => { const e2 = elMap.get(add[0].id); if (e2) { e2.scrollIntoView({ block: 'center', behavior: 'smooth' }); e2.classList.add('flash'); setTimeout(() => e2.classList.remove('flash'), 1600); } }, 80);
+    toast(`📔 Added ${add.length > 1 ? add.length + ' tasks' : kind === 'note' ? 'a note' : 'a task'} to ${day === todayISO() ? 'today' : dayShort(day)}${rem ? ' · ⏰ ' + fmt12(tm) : ''}`); });
+  $('#atdt', P).addEventListener('change', e => { if (e.target.value) { day = e.target.value; P.querySelectorAll('[data-g="d"] button').forEach(x => x.classList.toggle('on', x.dataset.v === day)); } });
+}
+window.owhIncoming = () => { try { if (!cur || !(window.OwhNative && OwhNative.takeIncoming)) return; const x = OwhNative.takeIncoming(); if (x) openAddText(x, 'share'); } catch (_) {} };
+/* copied text: never OTPs, passwords, card / account numbers, links only, or the same text twice */
+const clipHash = x => { let h = 0; for (let i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) | 0; return String(h); };
+function clipOk(x) {
+  if (x.length < 3 || x.length > 3000) return false;
+  if (/\b(otp|one[\s-]?time|password|passcode|pass code|\bpin\b|cvv|verification code|security code|login code)\b/i.test(x)) return false;
+  if (/^\s*\d{3,8}\s*$/.test(x) || /\b\d{12,19}\b/.test(x.replace(/[\s-]/g, '')) && x.replace(/\D/g, '').length >= x.replace(/\s/g, '').length * .7) return false;
+  if (/^\s*https?:\/\/\S+\s*$/.test(x)) return false;
+  return true;
+}
+window.owhClip = () => { try {
+  if (!S.clipSuggest || !cur || !(window.OwhNative && OwhNative.takeClip)) return;
+  const x = String(OwhNative.takeClip() || '').trim(); if (!x || !clipOk(x)) return;
+  const h = clipHash(x), seen = Array.isArray(S.clipSeen) ? S.clipSeen : []; if (seen.includes(h)) return;
+  S.clipSeen = seen.concat(h).slice(-40); saveSettings();
+  const box = $('#remind'); box.querySelectorAll('.rclip').forEach(c => c.remove());
+  const card = document.createElement('div'); card.className = 'rmc rclip';
+  card.innerHTML = `<b>📋 Add Copied Text?</b><div class="rcx">${esc(x.length > 140 ? x.slice(0, 140) + '…' : x)}</div><button class="pri" type="button" data-cp="add">＋ Add To Diary</button><button type="button" data-cp="x">✕</button>`;
+  card.addEventListener('click', e => { const a = e.target.closest('[data-cp]'); if (!a) return; card.remove(); if (a.dataset.cp === 'add') openAddText(x, 'clip'); });
+  box.appendChild(card); setTimeout(() => card.remove(), 20000);
+} catch (_) {} };
 async function boot(uid) {
   try {
   Store.uid = uid; loadUserSettings(uid); try { applyLook(); } catch (_) {}
@@ -7098,8 +7151,9 @@ async function boot(uid) {
   };
   if (window.OWH && OWH.cloud) OWH.cloud.start(window.OWH_APP);
   try { if (uid !== 'guest' && localStorage.getItem('owh-diary-merge') === '1') await mergeGuest(); } catch (_) {}
-  setTimeout(() => { try { if (!S.tourDone) { if (pages.size <= 1 && (!cur || isBlank(cur))) openTour(); else { S.tourDone = 1; saveSettings(); } } } catch (_) {} }, 1400);
+  setTimeout(() => { try { if (!S.tourDone) { if (pages.size <= 1 && (!cur || isBlank(cur))) { if (modal.hidden) openTour(); } else { S.tourDone = 1; saveSettings(); } } } catch (_) {} }, 1400);
   setTimeout(() => { try { maybeAskReview(); } catch (_) {} }, 25000);
+  setTimeout(() => { window.owhIncoming(); window.owhClip(); }, 900);
   if (Store.kind !== 'idb') toast('Using basic storage. Export backups regularly.');
   await bkInit();
   setTimeout(checkReminders, 1500);

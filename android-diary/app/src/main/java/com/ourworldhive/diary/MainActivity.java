@@ -65,8 +65,32 @@ public class MainActivity extends Activity {
     private PlayBilling play;
     private boolean darkBars, asked;
 
-    private void keepOpen(Intent i) { String t = i == null ? null : i.getStringExtra("openTask"); if (t != null && !t.isEmpty()) RemindReceiver.sp(this).edit().putString("open", t).apply(); }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); keepOpen(i); }
+    private void keepOpen(Intent i) {
+        String t = i == null ? null : i.getStringExtra("openTask"); if (t != null && !t.isEmpty()) RemindReceiver.sp(this).edit().putString("open", t).apply();
+        /* text selected in another app ("Add To My Diary") or shared to My Diary: the page takes it once */
+        if (i == null || i.getAction() == null) return;
+        CharSequence x = null;
+        if (Intent.ACTION_PROCESS_TEXT.equals(i.getAction())) x = i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+        else if (Intent.ACTION_SEND.equals(i.getAction())) { x = i.getCharSequenceExtra(Intent.EXTRA_TEXT); CharSequence sub = i.getCharSequenceExtra(Intent.EXTRA_SUBJECT); if (x == null) x = sub; else if (sub != null && !x.toString().contains(sub)) x = sub + "\n" + x; }
+        if (x != null && x.toString().trim().length() > 0) { RemindReceiver.sp(this).edit().putString("incoming", x.toString().trim()).apply(); i.setAction(null); }
+    }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); keepOpen(i); if (web != null) web.evaluateJavascript("try{window.owhIncoming&&owhIncoming()}catch(e){}", null); }
+    /* 📋 copied-text suggestion (only when the user turned it on in the diary): read once when My Diary comes to the front */
+    private String lastClip = "";
+    @Override public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (!has) return;
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                android.content.ClipDescription d = cm.getPrimaryClipDescription();
+                boolean sensitive = d != null && Build.VERSION.SDK_INT >= 24 && d.getExtras() != null && d.getExtras().getBoolean("android.content.extra.IS_SENSITIVE", false);
+                CharSequence c = sensitive ? null : cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                lastClip = c == null ? "" : c.toString();
+            }
+        } catch (Exception ignored) { }
+        if (web != null) web.evaluateJavascript("try{window.owhClip&&owhClip()}catch(e){}", null);
+    }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         keepOpen(getIntent());
@@ -409,6 +433,10 @@ public class MainActivity extends Activity {
                   Toast.makeText(MainActivity.this, "Turn ON Autostart and set Battery saver to No restrictions.", Toast.LENGTH_LONG).show(); }
             catch (Exception e) { Toast.makeText(MainActivity.this, "Open Settings › Apps › My Diary › Battery.", Toast.LENGTH_LONG).show(); }
         } }); }
+        /** text from "Add To My Diary" / Share, taken once */
+        @JavascriptInterface public String takeIncoming() { String v = RemindReceiver.sp(MainActivity.this).getString("incoming", ""); RemindReceiver.sp(MainActivity.this).edit().remove("incoming").apply(); return v; }
+        /** the copied text read when the app came to the front (empty if none, or marked sensitive like a password) */
+        @JavascriptInterface public String takeClip() { String v = lastClip; lastClip = ""; return v; }
         /** ⭐ Rate the app: Google Play's own rating card inside the app (falls back to the Play Store page) */
         @JavascriptInterface public void askReview() { ui.post(new Runnable() { public void run() {
             try {

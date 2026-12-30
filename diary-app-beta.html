@@ -363,6 +363,14 @@ table.jt table.sub td{display:table-cell;float:none}
 .cmi small{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font:600 12px var(--sans)}
 .cmi small button{border:0;background:transparent;color:var(--muted);font-size:15px;min-width:36px;min-height:32px}
 #remind{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:130;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 24px))}
+.chipx.dnd:empty{display:none}.chipx.dnd{font:700 11px var(--sans);color:#15803d;background:#dcfce7;border-radius:9px;padding:2px 7px;white-space:nowrap;align-self:center}
+:root[data-theme=dark] .chipx.dnd{background:#14532d;color:#bbf7d0}
+:root[data-theme=dark] .ddpop{background:#1d2534;color:#fff}
+.ddpop{position:absolute;z-index:60;left:36px;top:calc(100% - 4px);background:#fff;border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:10px;min-width:230px;font:600 13px var(--sans);color:var(--ink)}
+.ddpop>div{display:flex;gap:8px;margin-top:8px}
+.ddpop button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);border-radius:11px;background:var(--btn);color:var(--ink);font:800 13px var(--sans);padding:9px 6px;cursor:pointer}
+.ddpop button small{font:600 11px var(--sans);opacity:.7}
+.ddpop button.on{background:#16a34a;border-color:#16a34a;color:#fff}
 .rhb.rdn,.btn.rdn{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important;font-weight:800}
 .rmbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f172a;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:700 13px var(--sans)}
 .rmbar button{border:0;border-radius:10px;background:#22c55e;color:#06210f;font:800 13px var(--sans);padding:9px 14px;cursor:pointer}
@@ -799,7 +807,7 @@ body{background:var(--desk)}
   .trow>.chipx:not(:empty),.trow>.rep,.trow>.who,.trow>.tgl{margin-top:0!important}
   /* no empty 💬 line under every task: the comment icon shows only when there are comments (add one from the task's 💬 Comment button) */
   .trow>.cmt:not(.has){display:none}
-  .trow .tt{min-width:calc(100% - 130px)}.task.haskids .trow .tt{min-width:calc(100% - 160px)}
+  .trow .tt{min-width:calc(100% - 130px)}.task.haskids .trow .tt{min-width:calc(100% - 160px)}.task.done .trow .tt{min-width:calc(100% - 175px)}.task.done .trow>.chipx.dnd{margin-top:4px!important}
   .trow>.cmt{min-width:30px;height:28px;margin:0;padding:0 4px;font-size:15px}
   .trow>.rep{height:24px;padding:0 6px;margin-top:2px}
 }
@@ -1246,7 +1254,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-30.b22';
+const APP_VER = '2026-12-30.b23';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -2075,7 +2083,7 @@ function makeBlockEl(b) {
     el.innerHTML =
       '<div class="pfw" aria-hidden="true"><i></i></div><span class="pct" aria-hidden="true"></span><div class="pbar" role="slider" aria-label="Task progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
       '<div class="trow">' +
-      '<button class="chk" type="button" role="checkbox" data-act="toggle"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><rect class="box" x="2" y="2" width="22" height="22" rx="7"/><path class="tick" d="M7.5 13.4l3.8 3.8 7.2-7.6"/></svg></button><button class="kfd" type="button" data-act="kfold" aria-label="Hide or show sub-tasks"></button><textarea class="tt" rows="1" data-x="1" aria-label="Task. Type or write with the Pencil" placeholder="New task"></textarea><span class="chipx prog" title="Sub-tasks done"></span><button class="chipx dep" type="button" data-act="details" aria-label="Waits for another task"></button><button class="chipx stt" type="button" data-act="details" aria-label="Stage"></button><button class="chipx due" type="button" data-act="details" aria-label="Due date"></button><button class="rep" type="button" data-act="repeat" aria-label="Repeat settings"><span>🔁</span><span class="rt"> Repeated</span></button><button class="who" type="button" data-act="who" aria-label="Assignee"></button><button class="tgl" type="button" data-act="label" aria-label="Label"></button><span class="tsec" aria-hidden="true"></span><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button><button class="cmt" type="button" data-act="comment" aria-label="Comments">💬<b></b></button>' +
+      '<button class="chk" type="button" role="checkbox" data-act="toggle"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><rect class="box" x="2" y="2" width="22" height="22" rx="7"/><path class="tick" d="M7.5 13.4l3.8 3.8 7.2-7.6"/></svg></button><button class="kfd" type="button" data-act="kfold" aria-label="Hide or show sub-tasks"></button><textarea class="tt" rows="1" data-x="1" aria-label="Task. Type or write with the Pencil" placeholder="New task"></textarea><span class="chipx prog" title="Sub-tasks done"></span><button class="chipx dep" type="button" data-act="details" aria-label="Waits for another task"></button><button class="chipx stt" type="button" data-act="details" aria-label="Stage"></button><button class="chipx due" type="button" data-act="details" aria-label="Due date"></button><button class="rep" type="button" data-act="repeat" aria-label="Repeat settings"><span>🔁</span><span class="rt"> Repeated</span></button><button class="who" type="button" data-act="who" aria-label="Assignee"></button><button class="tgl" type="button" data-act="label" aria-label="Label"></button><span class="chipx dnd" title="Completed on"></span><span class="tsec" aria-hidden="true"></span><button class="lkb" type="button" data-act="openlink" hidden aria-label="Open link">🔗</button><button class="cmt" type="button" data-act="comment" aria-label="Comments">💬<b></b></button>' +
       '</div>' +
       '<div class="topts" role="toolbar" aria-label="Task options">' +
       '<button type="button" class="dh" data-drag="1" aria-label="Drag up or down to move, sideways to make a sub-task" title="Drag to move">⠿ Move</button><button type="button" data-act="outdent">⇤ Main Task</button>' +
@@ -2111,6 +2119,8 @@ function syncBlockEl(el, b) {
   { const ns = !!(b.ns && !b.lv); el.classList.toggle('nsec', ns); const nb = el.querySelector('[data-act="nosec"]'); if (nb) nb.textContent = ns ? '⤒ Back Into Section' : '⤓ Out Of Section'; }
   const done = !!b.done, today = isoOf(new Date());
   el.classList.toggle('done', done);
+  { const dc = el.querySelector('.dnd'); if (dc) { const pd = cur && cur.blocks.includes(b) ? cur.date : ''; const dd0 = done && b.doneAt ? isoOf(new Date(b.doneAt)) : '';
+    dc.textContent = dd0 ? '✔ ' + (dd0 === pd ? clock(b.doneAt) : new Date(dd0 + 'T12:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })) : ''; dc.title = dd0 ? 'Completed ' + dtFull(b.doneAt) : ''; } }
   const c = el.querySelector('.chk');
   c.setAttribute('aria-checked', String(done));
   c.setAttribute('aria-label', done ? 'Mark task as not done' : 'Mark task as done');
@@ -2333,6 +2343,23 @@ function removeAndFocusPrev(id) {
   for (let j = i - 1; j >= 0; j--) if (vis(cur.blocks[j])) { t = cur.blocks[j]; break; }
   if (!t) t = cur.blocks.find(vis) || cur.blocks[0];
   renderBlocks(true); commit(); focusBlock(t.id);
+}
+/* a job ticked on an OLD day's page: completed that day, or today? one tap picks, the card closes by itself */
+function askDoneDay(id, el) {
+  document.querySelectorAll('.ddpop').forEach(x => x.remove());
+  const d = cur.date, t = todayISO(), p = document.createElement('div'); p.className = 'ddpop';
+  p.innerHTML = `<b>✔ Completed On</b><div><button type="button" data-dd="day">📅 That Day<small>${esc(dayShort(d))}</small></button><button type="button" data-dd="today" class="on">☀️ Today<small>${esc(dayShort(t))}</small></button></div>`;
+  const row = (el && el.querySelector('.trow')) || el; (row || document.body).appendChild(p);
+  const close = () => { p.remove(); document.removeEventListener('pointerdown', off, true); };
+  const off = e => { if (!p.contains(e.target)) close(); };
+  setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+  p.addEventListener('click', e => { e.stopPropagation(); const x = e.target.closest('[data-dd]'); if (!x) return; close();
+    toggleTask(id); const b = getBlock(id); if (!b || !b.done) return;
+    if (x.dataset.dd === 'day') { const now = new Date(), at = remMs(d, String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'));
+      const set = bb => { if (bb && bb.done && bb.doneAt && bb.doneAt >= Date.now() - 5000) bb.doneAt = at; };
+      set(b); kidIds(id).forEach(k => set(getBlock(k)));
+      const r = elMap.get(id); if (r) syncBlockEl(r, b); kidIds(id).forEach(k => { const e2 = elMap.get(k), kb = getBlock(k); if (e2 && kb) syncBlockEl(e2, kb); }); commit(); }
+    toast(`✔ Completed ${x.dataset.dd === 'day' ? 'on ' + dayShort(d) : 'today'}`); });
 }
 const moveTimers = {};
 function toggleTask(id) {
@@ -3306,7 +3333,7 @@ els.sheet.addEventListener('click', e => {
   }
   const row = btn.closest('[data-id]'); if (!row) return;
   const id = row.dataset.id, a = btn.dataset.act;
-  if (a === 'toggle') toggleTask(id);
+  if (a === 'toggle') { const tb = getBlock(id); if (tb && !tb.done && cur.date < todayISO()) askDoneDay(id, row); else toggleTask(id); }
   else if (a === 'details') openDetails(id);
   else if (a === 'comment') openComments(cur.id, id);
   else if (a === 'edit') focusBlock(id, false);
@@ -4245,7 +4272,7 @@ function renderCarry() {
 }
 /* ✔ quick complete: every missed date of one repeat (or of all repeats) is ticked done on its own day */
 function doneMissed(rid) {
-  const items = pendingEarlier(cur.date).filter(x => x.b.rid && x.b.occ && (!rid || x.b.rid === rid) && !x.b.done);
+  const items = pendingEarlier(cur.date).filter(x => x.b.rid && rules.get(x.b.rid) && (!rid || x.b.rid === rid) && !x.b.done && x.b.due !== cur.date);
   if (!items.length) return;
   const name = rid ? (rules.get(rid) || {}).text || 'this job' : 'all missed repeats';
   confirmDlg('Mark completed?', `${items.length} missed date${items.length === 1 ? '' : 's'} of ${name} will be ticked done. You can untick any of them later.`, '✔ Mark Done').then(ok => {

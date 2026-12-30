@@ -354,6 +354,10 @@ public class MainActivity extends Activity {
         for (String x : new String[]{"xiaomi", "redmi", "poco", "oppo", "realme", "vivo", "iqoo", "oneplus", "huawei", "honor", "infinix", "tecno", "itel"}) if (m.contains(x)) return true;
         return false;
     }
+    private void openStorePage() {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName()))); }
+        catch (Exception e) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName()))); } catch (Exception ignored) { } }
+    }
     private boolean fullOk() {
         if (Build.VERSION.SDK_INT < 34) return true;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -404,6 +408,13 @@ public class MainActivity extends Activity {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
                   Toast.makeText(MainActivity.this, "Turn ON Autostart and set Battery saver to No restrictions.", Toast.LENGTH_LONG).show(); }
             catch (Exception e) { Toast.makeText(MainActivity.this, "Open Settings › Apps › My Diary › Battery.", Toast.LENGTH_LONG).show(); }
+        } }); }
+        /** ⭐ Rate the app: Google Play's own rating card inside the app (falls back to the Play Store page) */
+        @JavascriptInterface public void askReview() { ui.post(new Runnable() { public void run() {
+            try {
+                final com.google.android.play.core.review.ReviewManager m = com.google.android.play.core.review.ReviewManagerFactory.create(MainActivity.this);
+                m.requestReviewFlow().addOnCompleteListener(t -> { if (t.isSuccessful()) m.launchReviewFlow(MainActivity.this, t.getResult()); else openStorePage(); });
+            } catch (Exception e) { openStorePage(); }
         } }); }
         /** ✔ Dismiss All in the diary: clear every My Diary alarm / reminder notification from the phone */
         @JavascriptInterface public void clearAlerts() { try { NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE); if (nm != null) nm.cancelAll(); } catch (Exception ignored) { } }

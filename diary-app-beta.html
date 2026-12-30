@@ -372,6 +372,9 @@ table.jt table.sub td{display:table-cell;float:none}
 .ddpop button small{font:600 11px var(--sans);opacity:.7}
 .ddpop button.on{background:#16a34a;border-color:#16a34a;color:#fff}
 .rhb.rdn,.btn.rdn{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important;font-weight:800}
+.tour{text-align:center;padding:6px 4px 0}.tour .tico{font-size:44px;line-height:1;margin:6px 0 10px}
+.tour h3{margin:0 0 8px;font:800 20px var(--sans);color:var(--ink)}.tour p{margin:0 auto 14px;max-width:360px;color:var(--muted);font:500 14.5px/1.5 var(--sans)}
+.tour .tdots{display:flex;justify-content:center;gap:6px;margin-bottom:14px}.tour .tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tour .tdots i.on{background:var(--accent);width:22px;border-radius:5px}
 .rmbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f172a;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:700 13px var(--sans)}
 .rmbar button{border:0;border-radius:10px;background:#22c55e;color:#06210f;font:800 13px var(--sans);padding:9px 14px;cursor:pointer}
 #remind{max-height:calc(100vh - 120px);overflow-y:auto;overscroll-behavior:contain}
@@ -769,6 +772,9 @@ body{background:var(--desk)}
 #owhGate .go{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:700 16px var(--sans);margin-top:4px}
 #owhGate .go:disabled{opacity:.6}
 #owhGate .g2{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--btn);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);color:var(--ink);font:600 16px var(--sans);margin:0 0 6px}
+ #owhGate .g3{width:100%;min-height:46px;border:1.5px dashed var(--accent);border-radius:14px;background:transparent;color:var(--accent);font:700 15px var(--sans);margin:4px 0 4px;cursor:pointer}
+#owhGate .gk{border-style:solid;color:var(--muted);border-color:var(--line)}
+#owhGate .gnote{font-size:12.5px;color:var(--muted);line-height:1.4;text-align:center;margin:0 0 6px}
 #owhGate .or{margin:10px 0;text-align:center;color:var(--muted);font-size:14px}
 #owhGate .err{min-height:20px;margin:2px 0 8px;color:var(--danger);font-size:14px}
 #owhGate .alt{margin-top:14px;text-align:center;font-size:14.5px;color:var(--muted)}
@@ -1081,6 +1087,9 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
     <p id="owhS">Sign in to open your diary. Your pages follow you to every device and only you can read them.</p>
     <div class="test" id="owhTest" hidden>Test mode: sign-in and pages stay on this device only. Real login and sync turn on when Firebase is connected.</div>
     <button class="g2" id="owhG" type="button">Continue with Google</button>
+    <button class="g3" id="owhGuest" type="button">✨ Try Without Login</button>
+    <div class="gnote" id="owhGN">No account needed. Pages stay on this phone. Sign in any time later to back up and use on other devices, nothing is lost.</div>
+    <button class="g3 gk" id="owhKeep" type="button" hidden>← Keep Using As Guest</button>
     <div class="or">or use your email</div>
     <label id="owhNW" hidden>Your name<input id="owhN" type="text" autocomplete="name"></label>
     <label>Email<input id="owhE" type="email" autocomplete="email" inputmode="email"></label>
@@ -1254,7 +1263,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-30.b23';
+const APP_VER = '2026-12-30.b24';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -6745,14 +6754,17 @@ function openMore() {
     <div class="msh-list">
       ${app ? R('share', '📣', 'Share My Diary', '#e3ecff') : R('inst', '📲', 'Add to Home Screen', '#e3ecff')}
       ${R('btns', '🎛️', 'Customize Buttons', '#ece4ff')}
+      ${R('wa', '💬', 'Chat With Us On WhatsApp', '#dcfce7')}
       ${R('contact', '✉️', 'Contact Us / Feature Request', '#fff0d9')}
+      ${R('tour', '❓', 'Quick Tour', '#e3ecff')}${R('sample', '✨', 'Add A Sample Page', '#fff0d9')}
+      ${R('rate', '⭐', 'Rate My Diary', '#fff7d6')}
       ${R('privacy', '🔒', 'Privacy Policy', '#e6f5ea')}
     </div>
     <div class="msh-gt">Account</div>
     <div class="msh-list">
       ${(() => { const L = window.OWH_LIC; if (!L || L.owner) return ''; return L.plan === 'paid' ? R('lic', '✅', 'Full Version Active', '#dff3e6') : R('buy', '💎', 'Get Full Version' + (L.left > 0 ? ` · ${L.left} Day${L.left === 1 ? '' : 's'} Free Left` : ''), '#fff0d9'); })()}
       ${window.OWH_PLAY ? R('restore', '♻️', 'Restore Purchase', '#e3ecff') : ''}
-      ${R('out', '🚪', 'Sign Out', '#ece4ff')}
+      ${window.OWH && OWH.guest ? R('signin', '🔐', 'Sign In To Back Up', '#dff3e6') : R('out', '🚪', 'Sign Out', '#ece4ff')}
       ${R('deldata', '🧹', 'Delete My Data', '#fff0d9')}
       ${window.OWH && OWH.cloud ? R('delacc', '⚠️', 'Delete My Account', '#ffe3e3', 1) : ''}
     </div>
@@ -6779,6 +6791,11 @@ function openMore() {
     }
     else if (a === 'share') { if (window.OwhNative && OwhNative.shareText) OwhNative.shareText('My Diary', 'My Diary: a paper-style diary with tasks, sub-tasks, handwriting and reminders. https://ourworldhive.com/diary-app.html'); }
     else if (a === 'privacy') window.open('https://ourworldhive.com/privacy.html', '_blank');
+    else if (a === 'wa') openOut('https://wa.me/917873519656?text=' + encodeURIComponent('Hi, I am using My Diary. '));
+    else if (a === 'tour') openTour(0);
+    else if (a === 'sample') addSamplePage();
+    else if (a === 'rate') { S.rvDone = 1; saveSettings(); if (window.OwhNative && OwhNative.askReview) OwhNative.askReview(); else openOut(PLAY_URL); }
+    else if (a === 'signin') { if (window.OWH && OWH.showSignIn) OWH.showSignIn(); }
     else if (a === 'deldata') openDelData();
     else if (a === 'contact') { (function(){var f=function(){OWHCONTACT.open({app:'My Diary'})};if(window.OWHCONTACT)f();else{var s=document.createElement('script');s.src='owh-contact.js';s.onload=f;document.head.appendChild(s)}})() }
     else if (a === 'out') { if (await confirmDlg('Sign out?', 'Your pages stay saved in your account. Sign in again any time to see them.', 'Sign Out', false, '🚪') && window.OWH) OWH.signOut(); }
@@ -6967,6 +6984,76 @@ window.addEventListener('pagehide', () => { begin(); if (S.autoSave) saveNow(); 
    Boot
    ===================================================================== */
 window.addEventListener('error', e => { if (/ResizeObserver/i.test(e.message || '')) return; try { toast('Error: ' + (e.message || 'something went wrong')); } catch (_) {} });
+/* after a guest signs in: the guest diary (pages, repeats, templates) is copied into the account, then the guest copy is removed */
+async function mergeGuest() {
+  localStorage.removeItem('owh-diary-merge');
+  let gp = [], gr = null, gt = null;
+  try {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('paper-diary-guest', 2);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('pages')) d.createObjectStore('pages', { keyPath: 'id' }); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'k' }); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const get = (st, k) => new Promise(res => { try { const q = k ? db.transaction(st).objectStore(st).get(k) : db.transaction(st).objectStore(st).getAll(); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (_) { res(null); } });
+    gp = (await get('pages')) || []; const r1 = await get('meta', 'rules'); gr = r1 ? r1.v : null; const t1 = await get('meta', 'templates'); gt = t1 ? t1.v : null; db.close();
+  } catch (_) {}
+  try { if (!gp.length) gp = Object.values(JSON.parse(localStorage.getItem('paper-diary-pages-guest') || '{}')); } catch (_) {}
+  try { if (!gr) gr = JSON.parse(localStorage.getItem('paper-diary-rules-guest') || 'null'); if (!gt) gt = JSON.parse(localStorage.getItem('paper-diary-templates-guest') || 'null'); } catch (_) {}
+  let n = 0;
+  for (const raw of gp) { const q = sanitizePage(raw); if (!q || isBlank(q) || pages.has(q.id)) continue; q.updated = Date.now(); pages.set(q.id, q); await Store.put(q); n++; }
+  if (Array.isArray(gr) && gr.length) { mergeRules(gr.map(sanitizeRule).filter(Boolean)); saveRules(); }
+  if (Array.isArray(gt) && gt.length) { mergeTemplates(sanitizeTemplates(gt)); saveTemplates(); }
+  if (n || (gr && gr.length) || (gt && gt.length)) { try { indexedDB.deleteDatabase('paper-diary-guest'); ['pages', 'rules', 'templates'].forEach(k => localStorage.removeItem('paper-diary-' + k + '-guest')); } catch (_) {} }
+  if (cur) openDate(cur.date);
+  if (n) setTimeout(() => toast(`☁️ ${n} page${n === 1 ? '' : 's'} from guest mode saved to your account`), 1500);
+}
+/* ---------- ❓ quick tour (first open) + ✨ sample page ---------- */
+const TOUR = [
+  ['☑️', 'Write Your Jobs', 'Tap <b>☑️ Task</b> and type. Tick the box when done. Old jobs you did not finish show on top as <b>⏳ Pending</b>, with how many days.'],
+  ['📑', 'Sections & Alarms', '<b>📑 Section</b> groups jobs (e.g. MORNING ROUND). In its 🎨 set a <b>⏰ start</b> and <b>🏁 closing</b> alarm: it rings every repeat day with all its jobs.'],
+  ['▦', 'Excel Like Tables', '<b>▦ Table</b>: add columns with ＋ (checkbox, dropdown, person, dates, pending since, reminder). Sub-tasks and merge from the row number.'],
+  ['➦', 'Share & Summary', 'The <b>➦</b> arrow sends a section or table to WhatsApp. <b>📊 Summary</b> shows pending jobs person-wise, ready to share as text or picture.']
+];
+function openTour(i) {
+  i = i || 0; const t = TOUR[i], last = i === TOUR.length - 1;
+  openSheet(`<div class="tour"><div class="tico">${t[0]}</div><h3>${t[1]}</h3><p>${t[2]}</p>
+    <div class="tdots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="sbtns">${last ? `<button class="sbtn" type="button" data-tr="sample">✨ Show A Sample Page</button><button class="sbtn pri" type="button" data-tr="end">Start Writing</button>`
+      : `<button class="sbtn" type="button" data-tr="end">Skip</button><button class="sbtn pri" type="button" data-tr="next">Next →</button>`}</div></div>`);
+  $('.panel', modal).addEventListener('click', e => { const x = e.target.closest('[data-tr]'); if (!x) return; const k = x.dataset.tr;
+    if (k === 'next') { closeModal(); setTimeout(() => openTour(i + 1), 60); return; }
+    S.tourDone = 1; saveSettings(); closeModal(); if (k === 'sample') addSamplePage(); });
+}
+function addSamplePage() {
+  if (!cur) return; begin(); setMode('text');
+  const n = Date.now(), t = (text, x) => Object.assign({ id: uid(), type: 'task', text, done: false, at: n }, x || {});
+  const tc = [tCol('Job', 'txt'), tCol('Assignee', 'who'), tCol('Status', 'stat'), tCol('Target', 'end'), tCol('Pending Since', 'since')];
+  const tb = { id: uid(), type: 'table', text: 'SHUTDOWN JOBS', tc, tr: [
+    { id: uid().slice(0, 10), at: n, v: { [tc[0].id]: 'Kiln inlet seal check', [tc[1].id]: 'Amit', [tc[2].id]: 'In Progress', [tc[3].id]: addDays(cur.date, 2) } },
+    { id: uid().slice(0, 10), at: n, v: { [tc[0].id]: 'Cooler fan bearing', [tc[1].id]: 'Raju', [tc[2].id]: 'Pending' } }] };
+  const add = [
+    { id: uid(), type: 'text', text: '✨ SAMPLE PAGE · delete it any time', fb: true },
+    { id: uid(), type: 'section', text: 'MORNING ROUND', dt: '09:00', da: 'a' },
+    t('Check all running equipment', { who: 'Self', pri: 'h' }), t('Note readings in log sheet'), t('Send day status on WhatsApp', { done: true, doneAt: n }),
+    { id: uid(), type: 'text', text: '', se: 1 }, tb];
+  let i = cur.blocks.length; const lb = cur.blocks[i - 1]; if (lb && lb.type === 'text' && !lb.text.trim() && !lb.se) i--;
+  cur.blocks.splice(i, 0, ...add); ensureTrailing(); renderBlocks(true); commit();
+  setTimeout(() => { const e = elMap.get(add[0].id); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+  toast('✨ Sample added: try ticking a job, the ➦ arrow and the table');
+}
+/* ---------- ⭐ ask for a rating (once, after real use) ---------- */
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ourworldhive.diary';
+function maybeAskReview() {
+  if (S.rvDone || (S.rvNext && Date.now() < S.rvNext)) return;
+  const days = new Set(); let done = 0;
+  pages.forEach(p => p.blocks.forEach(b => { if (b.type === 'task' && b.text.trim()) { days.add(p.date); if (b.done) done++; } }));
+  if (days.size < 4 || done < 8) return;
+  const box = $('#remind'), card = document.createElement('div'); card.className = 'rmc rvc';
+  card.innerHTML = `<b>⭐ Enjoying My Diary?</b><div>A quick rating on Google Play helps other people find it. It takes 10 seconds.</div><button class="pri" type="button" data-rv="rate">⭐ Rate Now</button><button type="button" data-rv="later">Later</button><button type="button" data-rv="never">No Thanks</button>`;
+  card.addEventListener('click', e => { const a = e.target.closest('[data-rv]'); if (!a) return; const k = a.dataset.rv;
+    if (k === 'rate') { S.rvDone = 1; if (window.OwhNative && OwhNative.askReview) OwhNative.askReview(); else openOut(PLAY_URL); }
+    else if (k === 'later') S.rvNext = Date.now() + 7 * 864e5; else S.rvDone = 1;
+    saveSettings(); card.remove(); });
+  box.appendChild(card); S.rvNext = Date.now() + 3 * 864e5; saveSettings();
+}
 async function boot(uid) {
   try {
   Store.uid = uid; loadUserSettings(uid); try { applyLook(); } catch (_) {}
@@ -7010,6 +7097,9 @@ async function boot(uid) {
     }
   };
   if (window.OWH && OWH.cloud) OWH.cloud.start(window.OWH_APP);
+  try { if (uid !== 'guest' && localStorage.getItem('owh-diary-merge') === '1') await mergeGuest(); } catch (_) {}
+  setTimeout(() => { try { if (!S.tourDone) { if (pages.size <= 1 && (!cur || isBlank(cur))) openTour(); else { S.tourDone = 1; saveSettings(); } } } catch (_) {} }, 1400);
+  setTimeout(() => { try { maybeAskReview(); } catch (_) {} }, 25000);
   if (Store.kind !== 'idb') toast('Using basic storage. Export backups regularly.');
   await bkInit();
   setTimeout(checkReminders, 1500);
@@ -7363,8 +7453,17 @@ function friendly(e){
   return M[c]||(e&&e.message)||'Something went wrong.';
 }
 function setReg(v){ reg=v; $('owhNW').hidden=!v; $('owhGo').textContent=v?'Create account':'Sign in'; $('owhT').textContent=v?'Create your diary account':'My Diary'; $('owhQ').textContent=v?'Already have an account?':'New here?'; $('owhW').textContent=v?'Sign in':'Create an account'; $('owhP').setAttribute('autocomplete',v?'new-password':'current-password'); $('owhR').textContent=''; }
+function bootGuest(){
+  if(booted) return; booted='guest'; OWH.uid='guest'; OWH.name='Guest'; OWH.email=''; OWH.guest=true; $('owhGate').hidden=true;
+  try{ localStorage.setItem('owh-diary-guest','1'); }catch(_){}
+  badge('off','Guest: saved on this phone · ⋯ › Sign In to back up');
+  window.OWH_BOOT('guest');
+}
 function wireGate(){
   $('owhW').onclick=function(){ setReg(!reg); };
+  $('owhGuest').onclick=function(){ bootGuest(); };
+  $('owhKeep').onclick=function(){ $('owhGate').hidden=true; };
+  OWH.showSignIn=function(){ $('owhGuest').hidden=true; $('owhGN').hidden=true; $('owhKeep').hidden=false; $('owhS').textContent='Sign in to back up your diary. Everything you wrote as a guest moves into your account.'; $('owhGate').hidden=false; };
   $('owhGo').onclick=function(){
     var e=$('owhE').value.trim(), p=$('owhP').value, n=$('owhN').value.trim(), r=$('owhR'), b=$('owhGo'); r.textContent='';
     if(!e||!p){ r.textContent='Enter your email and password.'; return; }
@@ -7382,6 +7481,7 @@ async function start(){
     try{ var base='https://www.gstatic.com/firebasejs/10.12.2/'; await loadScript(base+'firebase-app-compat.js'); await loadScript(base+'firebase-auth-compat.js'); await loadScript(base+'firebase-firestore-compat.js'); A=Fire(CFG); }
     catch(e){ console.error(e); A=null; }
   }
+  if(!A&&CFG){ var g0=false; try{ g0=localStorage.getItem('owh-diary-guest')==='1'; }catch(_){} if(g0){ bootGuest(); return; } }
   if(!A&&CFG){ /* no internet: ask to retry instead of the old on-device test mode */
     $('owhR').textContent='Could not connect. Check your internet and tap Retry.';
     $('owhGo').textContent='Retry'; $('owhGo').onclick=function(){ location.reload(); }; $('owhG').onclick=function(){ location.reload(); };
@@ -7391,8 +7491,12 @@ async function start(){
   if(A.mode==='demo') $('owhTest').hidden=false;
   OWH.signOut=function(){ if(OWH.cloud) OWH.cloud.flush(); A.signOut().then(function(){ location.reload(); }); };
   A.onAuth(function(u){
-    if(!u){ if(booted){ location.reload(); return; } $('owhGate').hidden=false; return; }
+    if(!u){ if(booted==='guest') return; if(booted){ location.reload(); return; }
+      var gst=false; try{ gst=localStorage.getItem('owh-diary-guest')==='1'; }catch(_){}
+      if(gst){ bootGuest(); return; } $('owhGate').hidden=false; return; }
+    if(booted==='guest'){ try{ localStorage.setItem('owh-diary-merge','1'); localStorage.removeItem('owh-diary-guest'); }catch(_){} location.reload(); return; }
     if(booted&&booted!==u.uid){ location.reload(); return; }
+    try{ localStorage.removeItem('owh-diary-guest'); }catch(_){}
     if(booted) return;
     booted=u.uid; OWH.uid=u.uid; OWH.name=u.name; OWH.email=u.email||''; $('owhGate').hidden=true;
     /* beta is only for the owner's account: anyone else goes back to the normal My Diary */

@@ -490,8 +490,10 @@ body.inkon .pbar{pointer-events:none}
 /* tick box beside a plain line of text: tap it to turn the line into a task */
 .textblk{position:relative}
 .cvt{position:absolute;left:-40px;top:5px;width:24px;height:24px;padding:0;border:2px solid var(--muted);border-radius:7px;background:transparent;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}
-.textblk.has:focus-within .cvt,.textblk.has:hover .cvt{opacity:.7;pointer-events:auto}
-.textblk.has .cvt:hover,.textblk.has .cvt:active{opacity:1;border-color:var(--accent);background:var(--accent-soft)}
+.textblk .cvt{opacity:.3;pointer-events:auto}   /* every written or empty line shows a ☐: one tap makes it a task */
+.textblk:focus-within .cvt,.textblk:hover .cvt{opacity:.75}
+.textblk .cvt:hover,.textblk .cvt:active{opacity:1;border-color:var(--accent);background:var(--accent-soft)}
+.textblk.tppl .cvt{display:none}
 body.inkon .cvt{pointer-events:none}
 .fmtb{min-width:42px;height:42px;padding:0 12px;border:0;border-radius:12px;background:var(--btn);font:600 15px var(--sans);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 .fmtb[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
@@ -1084,6 +1086,19 @@ body.dragmode{user-select:none;-webkit-user-select:none;touch-action:none}body.d
 #tpl .card.tbl{border-left:5px solid #16a34a}
 #tpl .tcolchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #tpl .tcolchips span{padding:4px 10px;border-radius:14px;background:color-mix(in srgb,#16a34a 10%,var(--paper));font:600 12px var(--sans)}
+
+/* compact on computers / tablets: smaller buttons and header, more room to write and read */
+@media(min-width:641px){
+  #toolbar{padding:5px 10px;gap:5px}
+  .tb{height:36px;min-width:36px;padding:0 10px;border-radius:11px;font-size:13px;gap:5px}.tb .e{font-size:16px}
+  #fmtbar{padding:0 10px 5px;gap:4px 6px}
+  #fmtbar button,#fmtbar select{min-height:30px!important;height:30px;font-size:12.5px!important;padding-top:0;padding-bottom:0}
+  #nav{margin-bottom:6px;padding-block:5px;gap:6px}
+  .btn{min-height:34px;padding:0 11px;border-radius:10px;font-size:13px;gap:5px}
+  .pill{min-height:30px;font-size:12px}
+  .sh-dl{display:none}.sh-date{font-size:24px!important;margin-top:0}.sh-title{margin-bottom:0}
+  .topts{height:46px;gap:4px}.topts button{min-height:32px;padding:0 10px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -1269,7 +1284,7 @@ const HL_SIZES = [12, 20, 32];
 const SIZES = [2.4, 3.8, 6.5];      // pen widths in page units (page is 1000 units wide)
 const ERAS = [14, 24, 42];          // eraser radii in page units
 /* Version of this page. Change it on EVERY update of diary-app.html: open apps compare it with the website and show "Update available". */
-const APP_VER = '2026-12-30.b25';
+const APP_VER = '2027-01-02.b26';
 const S = Object.assign({ statuses: ['In progress', 'Waiting for parts', 'Waiting for approval', 'On hold'], labels: [{ t: 'Urgent', c: '#e5484d' }, { t: 'Work', c: '#3e63dd' }, { t: 'Home', c: '#30a46c' }, { t: 'Waiting', c: '#f5a524' }, { t: 'Idea', c: '#8e4ec6' }], notify: false, theme: null, fingerDraw: true, fingerSet: false, color: 'auto', size: 1, penMode: 'text', hlColor: 'hy', shapes: true, padAuto: true, padAs: 'text', penv: 0, carryHidden: false, lang: 'en', onlineOK: false, autoSave: true, autoBackup: true, lastBackup: 0, hadData: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; }
 })());
@@ -2127,7 +2142,7 @@ function syncBlockEl(el, b) {
       let sb = null, th = null; for (const x of cur.blocks) { if (x.id === b.id) break; if (x.type === 'section') sb = x; else if (isSecEnd(x)) { sb = null; if (x.te) th = null; } if (x.type === 'text' && x.tph) th = x; }
       const nm = b.te ? (b.tn || (th ? th.text.replace(/^📋\s*/, '') : '')) : sb ? sb.text : '';
       l.innerHTML = `<span>End Of ${esc(nm.trim().slice(0, 40) || (b.te ? 'Template' : 'Section'))}</span>`; }
-    el.classList.toggle('has', !!(b.text || '').trim()); const sh = el.querySelector('.tshb'); if (sh) sh.hidden = !b.tph; el.classList.toggle('tphb', !!b.tph); }
+    el.classList.toggle('has', !!(b.text || '').trim()); el.classList.toggle('tppl', !!b.tpp); const sh = el.querySelector('.tshb'); if (sh) sh.hidden = !b.tph; el.classList.toggle('tphb', !!b.tph); }
   if (b.type === 'section') { if (SECC[b.sc]) el.style.setProperty('--sa', SECC[b.sc]); else el.style.removeProperty('--sa'); el.classList.toggle('col', !!b.col);
     if (b.sp) el.style.setProperty('--sp', b.sp + '%'); else el.style.removeProperty('--sp'); el.classList.toggle('solid', (b.sp || 0) >= 55); }
   if (b.type !== 'task') return;
@@ -2304,7 +2319,10 @@ function addSection() {
 /* a line of text becomes a task (same words, same style) */
 function textToTask(id) {
   begin();
-  const b = getBlock(id); if (!b || b.type !== 'text' || !b.text.trim()) return false;
+  const b = getBlock(id); if (!b || b.type !== 'text' || b.se || b.tph) return false;
+  if (!b.text.trim()) {   /* an empty line: it becomes an empty task, ready to type */
+    const old0 = elMap.get(id); if (old0) { old0.remove(); elMap.delete(id); }
+    b.type = 'task'; b.done = false; b.text = ''; b.at = Date.now(); ensureTrailing(); renderBlocks(true); commit(); focusBlock(id); return true; }
   const old = elMap.get(id); if (old) { old.remove(); elMap.delete(id); }
   const nl = b.text.indexOf('\n');   // only the first line becomes the task; the rest stays as text below it
   if (nl >= 0) { const rest = b.text.slice(nl + 1); b.text = b.text.slice(0, nl); if (rest.trim()) cur.blocks.splice(cur.blocks.indexOf(b) + 1, 0, { id: uid(), type: 'text', text: rest }); }
@@ -3399,6 +3417,14 @@ els.sheet.addEventListener('keydown', e => {
       else if (!b.text.trim()) exitTask(b.id);
       else { simKeep(b.id); newTaskAfter(b.id); }
     } else if (e.key === 'Backspace' && ta.value === '') { e.preventDefault(); removeAndFocusPrev(b.id); }
+  } else if (e.key === 'Enter' && !e.shiftKey && !e.altKey && b.type === 'text' && !b.se && !b.tph && !b.tpp) {
+    /* Enter in a note starts a NEW line of its own, so every line has its ☐ to turn it into a task (Shift+Enter = new line inside the same note) */
+    e.preventDefault(); begin();
+    const pos = ta.selectionStart, rest = ta.value.slice(ta.selectionEnd);
+    b.text = ta.value.slice(0, pos).replace(/\s+$/, ''); ta.value = b.text; row.classList.toggle('has', !!b.text.trim()); autosize(ta);
+    const n = { id: uid(), type: 'text', text: rest.replace(/^\s+/, '') }; if (b.lv) n.lv = b.lv;
+    cur.blocks.splice(cur.blocks.indexOf(b) + 1, 0, n); ensureTrailing(); renderBlocks(true); commit();
+    const ne = elMap.get(n.id), nt = ne && ne.querySelector('textarea'); if (nt) { nt.focus(); try { nt.setSelectionRange(0, 0); } catch (_) {} }
   } else if (e.key === 'Backspace' && ta.value === '' && cur.blocks.length > 1 && cur.blocks[cur.blocks.length - 1].id !== b.id) {
     e.preventDefault(); removeAndFocusPrev(b.id);
   }

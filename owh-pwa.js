@@ -103,3 +103,18 @@ function updWatch(){
 })();
 /* every app and game gets the Update Available pill */
 (function(){try{if(window.__owhUpd||document.querySelector('script[src*="owh-update.js"]'))return;var s=document.createElement('script');s.src='owh-update.js';s.async=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
+/* Install and user counter for every app page (Firestore dl/{page}: installs, users). Your own visits are not counted.
+   Counts are shown only to the site owner unless Studio turns "Show to everyone" on. */
+(function(){try{
+  if(window.__owhDl)return;window.__owhDl=1;
+  if(localStorage.getItem('owh_owner')==='1'||navigator.doNotTrack==='1')return;
+  var pg=(location.pathname.split('/').pop()||'index.html').replace(/\.html$/,'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,60)||'index';
+  var P='ourworldhive',K='AIzaSyArH7k1zB2ByRDEEqd5v6yHUbs5uWDMWwM',R='projects/'+P+'/databases/(default)/documents';
+  function bump(f){fetch('https://firestore.googleapis.com/v1/'+R+':commit?key='+K,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+    body:JSON.stringify({writes:[{update:{name:R+'/dl/'+pg,fields:{}},updateMask:{fieldPaths:[]},updateTransforms:[{fieldPath:f,increment:{integerValue:'1'}}]}]})}).catch(function(){})}
+  var uk='owhu_'+pg,ik='owhi_'+pg;
+  if(!localStorage.getItem(uk)){localStorage.setItem(uk,'1');bump('users')}
+  function inst(){try{if(localStorage.getItem(ik))return;localStorage.setItem(ik,'1')}catch(e){return}bump('installs')}
+  window.addEventListener('appinstalled',inst);
+  if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)inst();
+}catch(e){}})();

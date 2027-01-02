@@ -345,6 +345,9 @@ a.orblink:focus-visible{ outline:2px solid var(--sx-gold); outline-offset:6px; }
       <p class="msg4" id="cmMsg" role="status"></p><div id="cmList"></div></div>
   </div>
   <div id="vV" hidden>
+    <div class="box"><h2>App installs and users</h2><p>How many people installed each app, and how many different browsers opened it. Your own visits are not counted. These numbers show under each app on the Hive Apps page only for you, unless you turn on the switch below.</p>
+      <div class="row"><label class="chk"><input type="checkbox" id="dlShow"> Show installs and users to everyone on Hive Apps</label><button class="sb" id="dlReload" type="button">Refresh</button></div>
+      <p class="msg4" id="dlMsg" role="status"></p><div class="vvt"><table><thead><tr><th>App page</th><th>Installs</th><th>Users</th></tr></thead><tbody id="dlL"></tbody></table></div></div>
     <div class="box"><h2>Where your visitors come from</h2><p>Approximate place of each visit (country and city), the page they opened and their device. Your own visits are not counted. No IP addresses are stored.</p>
       <div class="row"><label class="chk">Show <select id="vvRange"><option value="1">last 24 hours</option><option value="7" selected>last 7 days</option><option value="30">last 30 days</option><option value="0">all loaded</option></select></label><button class="sb" id="vvReload" type="button">Refresh</button><button class="sb red" id="vvClear" type="button">Delete all visit records</button><span id="vvMsg" class="msg4"></span></div>
       <div class="vvk" id="vvK"></div>
@@ -525,6 +528,14 @@ function vvMap(L){
   var top=pts.slice().sort(function(a,b){ return b.n-a.n; }).slice(0,6); x.fillStyle='rgba(234,241,255,.85)'; x.font='12px sans-serif'; top.forEach(function(p){ x.fillText(p.nm+' ('+p.n+')',(p.lo+180)/360*W+8,(90-p.la)/180*H-8); });
 }
 $('tV').addEventListener('click',function(){ if(!vvLoaded) vvLoad(); });
+function dlLoad(){ say('dlMsg','Loading\u2026');
+  db.collection('config').doc('dl').get().then(function(d){ $('dlShow').checked=!!(d.exists&&d.data().show); }).catch(function(){});
+  db.collection('dl').get().then(function(q){ var L=q.docs.map(function(d){ var x=d.data(); return [d.id,x.installs||0,x.users||0]; }).sort(function(a,b){ return b[1]-a[1]||b[2]-a[2]; });
+    $('dlL').innerHTML=L.map(function(r){ return '<tr><td><a href="'+esc(r[0])+'.html" target="_blank" rel="noopener">'+esc(r[0])+'</a></td><td>'+r[1].toLocaleString()+'</td><td>'+r[2].toLocaleString()+'</td></tr>'; }).join('')||'<tr><td colspan="3">No counts yet.</td></tr>';
+    say('dlMsg',L.length+' pages'); }).catch(function(e){ say('dlMsg','Could not load: '+(e&&e.message||e)); }); }
+$('tV').addEventListener('click',function(){ dlLoad(); });
+$('dlReload').onclick=dlLoad;
+$('dlShow').onchange=function(){ var on=this.checked; db.collection('config').doc('dl').set({show:on},{merge:true}).then(function(){ say('dlMsg',on?'Now shown to everyone.':'Now shown only to you.'); }).catch(function(e){ say('dlMsg','Could not save: '+(e&&e.message||e)); }); };
 $('vvRange').onchange=vvRender; $('vvReload').onclick=vvLoad;
 $('vvClear').onclick=function(){ if(!confirm('Delete all visit records permanently?')) return; say('vvMsg','Deleting\u2026'); db.collection('visits').get().then(function(q){ var b=db.batch(); q.docs.slice(0,450).forEach(function(d){ b.delete(d.ref); }); return b.commit().then(function(){ return q.size; }); }).then(function(n){ say('vvMsg','Deleted '+Math.min(n,450)+'. '+(n>450?'Press again for more.':'')); vvLoad(); }).catch(function(){ say('vvMsg','Could not delete.'); }); };
 var HM=[['pp','Project Planner'],['pm','PM Tracker'],['ex','Expense Tracker']],HGL=[['highway','Highway Racer 3D'],['runner3d','Hive Runner 3D'],['towerdef','Hive Defense'],['kidballoons','Balloon Pop ABC'],['kidcatch','Fruit Catch'],['kidmath','Magic Math'],['kidanimals','Animal Sounds'],['stack','Stack Tower 3D'],['space','Galaxy Rush 3D'],['pingpong','Table Tennis 3D'],['badminton','Badminton 3D'],['cricket','Cricket 3D'],['tank','Tank Battle 3D'],['snake','Snake 3D'],['hop','Sky Hop 3D'],['penalty','Penalty Shootout 3D'],['hoops','Hoops 3D'],['mole','Mole Smash 3D'],['memory','Memory Match'],['merge','Merge 2048']],hid={mk:'',gm:''};

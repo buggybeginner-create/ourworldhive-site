@@ -232,6 +232,17 @@ html.oc-lock:not(.oc-mob) .crit p{ font-size:12px; white-space:nowrap; overflow:
 html.oc-lock:not(.oc-mob) .crit > div:last-child{ min-width:0; flex:1; }
 html.oc-lock:not(.oc-mob) .crit:first-child p{ white-space:normal; }
 
+/* spotted counter, toast, tap label, share */
+.oc-spot{ position:absolute; top:10px; right:10px; z-index:3; padding:6px 11px; border-radius:999px; background:rgba(5,9,24,.62); color:#ffe29a; font:700 13px var(--sx-d,system-ui); pointer-events:none; }
+.oc-toast{ position:absolute; left:50%; top:54px; transform:translate(-50%,-8px); z-index:4; padding:7px 14px; border-radius:999px; background:linear-gradient(135deg,#ffc857,#ff9f5a); color:#1a1030; font:700 13.5px var(--sx-d,system-ui); opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; white-space:nowrap; }
+.oc-toast.on{ opacity:1; transform:translate(-50%,0); }
+.oc-tip{ position:absolute; z-index:5; width:230px; padding:8px 11px; border-radius:12px; background:rgba(5,9,24,.9); color:#eaf1ff; font:500 12.5px/1.35 var(--sx-b,system-ui); pointer-events:none; opacity:0; transition:opacity .2s; }
+.oc-tip b{ display:block; color:#ffe29a; font-size:13.5px; } .oc-tip small{ color:#a9b8d6; } .oc-tip.on{ opacity:1; }
+.oc-disc{ position:absolute; left:50%; bottom:14px; transform:translate(-50%,12px); z-index:6; width:min(92%,360px); padding:11px 14px; border-radius:14px; background:rgba(5,9,24,.92); border:1.5px solid #ffc857; color:#eaf1ff; font:500 13px/1.4 var(--sx-b,system-ui); opacity:0; transition:opacity .3s, transform .3s; pointer-events:none; }
+.oc-disc b{ display:block; color:#ffc857; font-size:15px; margin-bottom:2px; } .oc-disc.on{ opacity:1; transform:translate(-50%,0); }
+.ob.sh{ background:rgba(37,211,102,.16); border-color:rgba(37,211,102,.45); }
+html.oc-mob .oc-stage{ flex:1 1 48%; min-height:40%; }
+html.oc-mob aside{ flex:0 1 auto; max-height:44%; }
 html.oc-lock .nm{ min-height:30px; padding:0 14px; font-size:12.5px; margin-top:6px; }
 </style><link rel="stylesheet" href="fx.css"><meta name="fx" content="lite"><link rel="stylesheet" href="site-fx.css"></head>
 <body><header class="sx-head"><div class="sx-in"><a class="sx-brand" href="index.html" aria-label="Ourworldhive home"><svg class="sx-logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 2.2 28 9.1v13.8L16 29.8 4 22.9V9.1z" fill="none" stroke="#ffc857" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="16" r="6" fill="none" stroke="#eaf1ff" stroke-width="1.6"/><ellipse cx="16" cy="16" rx="2.6" ry="6" fill="none" stroke="#eaf1ff" stroke-width="1.3"/><path d="M10 16h12" stroke="#eaf1ff" stroke-width="1.3"/></svg><span>Ourworldhive</span></a><nav aria-label="Main"><ul class="sx-nav" id="sxnav"><li><a href="index.html">Home</a></li><li><a href="news.html">News</a></li><li><a class="sx-roll" href="compare.html" aria-label="Compare, Best Picks and Reviews"><span class="sx-drum" aria-hidden="true"><i>Compare</i><i>Best Picks</i><i>Reviews</i><i>Compare</i></span></a></li><li><a href="forum.html">Forum</a></li><li><a href="marketplace.html">Hive Apps</a></li><li><a href="training.html"><svg class="hhi" viewBox="0 0 64 64" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><rect x="14" y="8" width="36" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><rect x="21" y="16" width="22" height="11" rx="2" fill="#ffc857"/><g fill="currentColor"><circle cx="23" cy="37" r="3.5"/><circle cx="32" cy="37" r="3.5"/><circle cx="41" cy="37" r="3.5"/><circle cx="23" cy="47" r="3.5"/><circle cx="32" cy="47" r="3.5"/><circle cx="41" cy="47" r="3.5"/></g></svg>Hands-On Hub</a></li><li><a href="games.html">Games</a></li><li><a href="legends.html">Legends</a></li><li><a href="animeway.html">Anime Way</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="ocean.html" aria-current="page">Ocean</a></li><li><a href="electronics.html">Spark Lab</a></li><li><a href="code-lab.html">Code Lab</a></li><li><a href="blog.html">Blog</a></li><li><a href="about.html">About</a></li></ul></nav><button class="sx-burger" id="sxburger" aria-label="Open menu" aria-expanded="false" aria-controls="sxnav"><span></span><span></span><span></span></button></div></header><main id="main">
@@ -241,7 +252,7 @@ html.oc-lock .nm{ min-height:30px; padding:0 14px; font-size:12.5px; margin-top:
 <div class="oc-grid">
  <div class="oc-stage" id="stage"><canvas id="oc" tabindex="0" aria-label="Diving scene. Drag up and down, scroll, or use the arrow keys to change your depth."></canvas>
   <div class="oc-hud"><b id="hd">0 m</b><span id="hf">0 ft</span><br><span class="zn" id="hz">Sunlight zone</span></div>
-  <div class="oc-hint" id="hint">Drag the diver down</div></div>
+  <div class="oc-hint" id="hint">Drag the diver down</div><div class="oc-spot" id="spot" aria-live="polite">&#x1F420; 0 spotted</div><div class="oc-toast" id="toast"></div><div class="oc-tip" id="tip"></div><div class="oc-disc" id="disc" role="status"></div></div>
  <div class="oc-tabs" id="tabs" role="tablist" aria-label="Information"><button type="button" role="tab" data-t="zone" aria-selected="true">Zone</button><button type="button" role="tab" data-t="near" aria-selected="false">Animals</button><button type="button" role="tab" data-t="sea" aria-selected="false">This sea</button></div>
  <aside>
   <div class="oc-card" id="zcard"></div>
@@ -249,7 +260,7 @@ html.oc-lock .nm{ min-height:30px; padding:0 14px; font-size:12.5px; margin-top:
   <div class="oc-card" id="ncard"><h3>Living things at this depth</h3><div id="near"></div></div>
  </aside>
 </div>
-<div class="oc-ctl"><span class="oc-lv" id="lv" aria-hidden="true">0 m</span><button class="ob" id="bsurf" type="button">Back to the surface</button><label class="sr" for="ds">Depth</label><input type="range" id="ds" min="0" max="100" step="1" value="0"><button class="ob gold" id="bauto" type="button">Auto dive</button></div>
+<div class="oc-ctl"><span class="oc-lv" id="lv" aria-hidden="true">0 m</span><button class="ob" id="bsurf" type="button" aria-label="Back to the surface">&#x2B06; Surface</button><label class="sr" for="ds">Depth</label><input type="range" id="ds" min="0" max="100" step="1" value="0"><button class="ob gold" id="bauto" type="button">Auto dive</button><button class="ob sh" id="bshare" type="button" aria-label="Share your dive">&#x27A6; Share</button></div>
 <p class="note">Depths, temperatures and animal ranges are rounded and approximate. Real life varies by place and season. Animal drawings are simple illustrations.</p>
 <div id="live" class="sr" aria-live="polite"></div>
 </div>
@@ -288,6 +299,15 @@ var SEAS=(window.OWH_SEAS||[]).map(function(a){ return {id:a[0],name:a[1],avg:a[
 var ZONES=[[0,200,'Sunlight zone','Plenty of light. Plants, coral and most ocean life live here.'],[200,1000,'Twilight zone','Only a faint blue glow is left. Many animals make their own light.'],[1000,4000,'Midnight zone','Total darkness and heavy pressure. Life here glows in the dark.'],[4000,6000,'Abyssal zone','Near freezing and always dark. Food drifts down from far above.'],[6000,11000,'Hadal zone','The deepest trenches. Pressure is over 600 times the surface.']];
 /* name, emoji, shape, from m, to m, size px, colour, abundance, glow, fact */
 var CR=[
+ ['Sardines','\uD83D\uDC1F','fish',0,100,12,'#b9cbe0',4,0,'Swim in huge shiny schools to stay safe from hunters.'],
+ ['Pufferfish','\uD83D\uDC21','fish',1,100,30,'#e6c35c',1,0,'Puffs up like a ball when it is scared.'],
+ ['Lionfish','\uD83D\uDC20','fish',1,300,34,'#d9573b',.8,0,'Its long striped spines are venomous.'],
+ ['Moray eel','\uD83D\uDC0D','eel',1,50,70,'#6b8e23',.7,0,'Hides in rocky holes with only its head poking out.'],
+ ['Green sea turtle','\uD83D\uDC22','turtle',0,40,58,'#5c8f3a',.7,0,'Grazes on seagrass. It can live for more than 80 years.'],
+ ['Octopus','\uD83D\uDC19','dumbo',0,150,40,'#c0603e',.8,0,'Has three hearts and can change colour in a blink.'],
+ ['Barracuda','\uD83D\uDC1F','fish',0,100,70,'#9aa8b5',.7,0,'A fast hunter with sharp, fang-like teeth.'],
+ ['Hammerhead shark','\uD83E\uDD88','shark',0,300,110,'#7d8b96',.4,0,'Its wide head helps it find fish hiding in the sand.'],
+ ['Orca','\uD83D\uDC0B','dolphin',0,300,160,'#1d1f24',.3,0,'Also called killer whale. It is actually the biggest dolphin.'],
  ['Clownfish','\uD83D\uDC20','fish',1,15,26,'#ff7a1a',1.4,0,'Lives safely among the stinging tentacles of sea anemones.'],
  ['Sea turtle','\uD83D\uDC22','turtle',0,70,64,'#6aa84f',.7,0,'Can hold its breath for hours and travels thousands of kilometres.'],
  ['Dolphin','\uD83D\uDC2C','dolphin',0,200,86,'#8aa4b8',.8,0,'Clever and social. Uses clicks and whistles to talk and to find fish.'],
@@ -315,7 +335,7 @@ var CR=[
  ['Amphipod','\uD83E\uDD90','crawler',7000,10900,12,'#e8e0d6',3,0,'Tiny shrimp-like animals that live even in the deepest trenches.'],
  ['Xenophyophore','\uD83D\uDC1A','blob',7000,10900,17,'#cdb98f',1.6,0,'A single-celled giant, as big as a fist, on the trench floor.']
 ];
-var MS=[[10,'Coral reefs thrive here'],[40,'Recreational scuba limit'],[200,'Sunlight fades out'],[214,'Free-diving record, about 214 m'],[1000,'No sunlight below this'],[2000,'Sperm whales hunt this deep'],[3800,'The Titanic wreck, about 3,800 m'],[6000,'Hadal zone begins'],[10935,'Challenger Deep, deepest known point']];
+var MS=[[10,'Coral reefs thrive here'],[40,'Recreational scuba limit'],[200,'Sunlight fades out'],[214,'Free-diving record, about 214 m'],[500,'Emperor penguins dive about this deep'],[828,'Burj Khalifa upside down would reach here'],[1000,'No sunlight below this'],[2000,'Sperm whales hunt this deep'],[6000,'Hadal zone begins'],[8849,'Mount Everest upside down would reach here'],[10935,'Challenger Deep, deepest known point']];
 function U(d){ return 60*Math.sqrt(Math.max(0,d)); }
 function Dm(u){ var k=u/60; return k*k; }
 function colAt(d){
@@ -342,6 +362,30 @@ function build(){
   snow=[]; for(var i=0;i<110;i++) snow.push({x:rnd(0,1),y:rnd(0,1),r:rnd(.8,2.2),f:rnd(.3,1)});
   bubbles=[];
 }
+/* ---------- discoveries: real wrecks and history, per sea (depths rounded) ---------- */
+var DISC={
+ atlantic:[[3800,'wreck','\uD83D\uDEA2 Titanic found!','The Titanic sank in April 1912. Its wreck was found in 1985, about 3,800 m deep.']],
+ pacific:[[10900,'sub','\uD83C\uDFC5 Trieste, 1960','Jacques Piccard and Don Walsh reached Challenger Deep in the bathyscaphe Trieste, the first people to get there.']],
+ mediterranean:[[45,'wreck','\uD83C\uDFFA Antikythera wreck','Sponge divers found this ancient Greek shipwreck in 1900. It held the Antikythera mechanism, a geared calculator over 2,000 years old.']],
+ black:[[2000,'wreck','\uD83C\uDFFA Ancient shipwrecks','Deep water here has almost no oxygen, so old wooden ships stay preserved for thousands of years.']]
+};
+var disc=[], chests=[], treasure=0, discBox=0;
+function buildDisc(){ disc=(DISC[sea.id]||[]).filter(function(d){ return d[0]<sea.max; }).map(function(d){ return {d:d[0],k:d[1],t:d[2],p:d[3],x:W*.28,seen:false}; });
+  chests=[]; var n=3; for(var i=0;i<n;i++){ var dd=Math.round(sea.max*(0.12+0.38*i)+rnd(-0.04,0.04)*sea.max); chests.push({d:Math.min(sea.max-3,Math.max(25,dd)),x:rnd(.22,.78),found:false}); }
+  try{ var f=JSON.parse(localStorage.getItem('owh-ocean-gold-'+sea.id)||'[]'); f.forEach(function(i){ if(chests[i]) chests[i].found=true; }); }catch(_){}
+  treasure=chests.filter(function(c){ return c.found; }).length; }
+function bigNote(title,body){ var el=$('disc'); el.innerHTML='<b>'+title+'</b>'+esc(body); el.classList.add('on'); clearTimeout(discBox); discBox=setTimeout(function(){ el.classList.remove('on'); },5200); }
+function drawWreck(x,y,big){ g.save(); g.translate(x,y); var s=big?1.25:1; g.scale(s,s); g.fillStyle='rgba(60,44,30,.95)'; g.beginPath(); g.moveTo(-110,-6); g.lineTo(95,-18); g.lineTo(115,-2); g.lineTo(80,22); g.lineTo(-90,22); g.closePath(); g.fill(); g.fillStyle='rgba(40,30,22,.95)'; g.fillRect(-60,-30,26,26); g.fillRect(-20,-36,26,32); g.fillRect(20,-32,22,28); g.strokeStyle='rgba(120,160,150,.45)'; g.lineWidth=2; g.beginPath(); g.moveTo(-100,4); g.lineTo(100,-8); g.stroke(); g.fillStyle='rgba(90,140,120,.35)'; for(var i=0;i<6;i++){ g.beginPath(); g.arc(-80+i*32,20,8,0,6.28); g.fill(); } g.restore(); }
+function drawSub(x,y){ g.save(); g.translate(x,y); g.fillStyle='#d9dde3'; g.beginPath(); g.ellipse(0,0,60,22,0,0,6.28); g.fill(); g.fillStyle='#8a94a3'; g.beginPath(); g.arc(0,26,16,0,6.28); g.fill(); g.fillStyle='#ffd86b'; g.fillRect(-14,-34,28,14); g.restore(); }
+function drawChest(x,y,found){ g.save(); g.translate(x,y); if(!found) glowDot(0,0,46,'rgba(255,210,90,.55)'); g.fillStyle='#7a4a1c'; g.fillRect(-20,-6,40,22); g.fillStyle=found?'#5a3614':'#8f5a24'; g.beginPath(); g.moveTo(-20,-6); g.quadraticCurveTo(0,-24,20,-6); g.closePath(); g.fill(); g.fillStyle='#ffc857'; g.fillRect(-20,-2,40,3); g.fillRect(-3,-6,6,10); if(found){ g.fillStyle='rgba(255,220,120,.9)'; g.font='700 11px system-ui'; g.textAlign='center'; g.fillText('found',0,30); g.textAlign='left'; } g.restore(); }
+/* ---------- animals spotted on this dive (kept per sea on this device) ---------- */
+var spotted={}, spotTotal=0, toastT=0, tipT=0, maxD=0;
+function spotKey(){ return 'owh-ocean-spot-'+sea.id; }
+function loadSpot(){ spotted={}; try{ var a=JSON.parse(localStorage.getItem(spotKey())||'[]'); a.forEach(function(n){ spotted[n]=1; }); }catch(_){} var u={}; crit.forEach(function(c){ u[c.s[0]]=1; }); spotTotal=Object.keys(u).length; Object.keys(spotted).forEach(function(n){ if(!u[n]) delete spotted[n]; }); showSpot(); }
+function showSpot(){ var n=Object.keys(spotted).length; $('spot').textContent='\uD83D\uDC20 '+n+'/'+spotTotal+'  \uD83D\uDCB0 '+treasure+'/'+chests.length; }
+function toast(t){ var el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove('on'); },2200); }
+function spot(s){ spotted[s[0]]=1; showSpot(); try{ localStorage.setItem(spotKey(),JSON.stringify(Object.keys(spotted))); }catch(_){} var n=Object.keys(spotted).length; toast(n===spotTotal?'\uD83C\uDFC6 All '+spotTotal+' animals spotted in this sea!':'New: '+s[1]+' '+s[0]); }
+function tapAt(px,py){ var best=null, bd=1e9; crit.forEach(function(c){ if(!c._vis) return; var d=Math.hypot(c.x-px,c._sy-py); if(d<Math.max(26,c.sz*.6)&&d<bd){ bd=d; best=c; } }); if(!best) return false; var s=best.s, el=$('tip'); el.innerHTML='<b>'+s[1]+' '+esc(s[0])+'</b>'+esc(s[9])+'<br><small>Lives from '+s[3].toLocaleString()+' to '+s[4].toLocaleString()+' m</small>'; var x=Math.max(8,Math.min(W-238,best.x-115)), y=best._sy>H*.55?best._sy-best.sz*.6-92:best._sy+best.sz*.5+10; el.style.left=x+'px'; el.style.top=Math.max(8,Math.min(H-100,y))+'px'; el.classList.add('on'); $('toast').classList.remove('on'); clearTimeout(tipT); tipT=setTimeout(function(){ el.classList.remove('on'); },3200); if(!spotted[s[0]]){ spotted[s[0]]=1; showSpot(); try{ localStorage.setItem(spotKey(),JSON.stringify(Object.keys(spotted))); }catch(_){} } return true; }
 /* ---------- drawing the animals (simple shapes) ---------- */
 function ell(x,y,rx,ry,rot){ g.beginPath(); g.ellipse(x,y,rx,ry,rot||0,0,6.2832); }
 function glowDot(x,y,r,col){ var gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,6.2832); g.fill(); }
@@ -413,10 +457,16 @@ function frame(now){
   var torchX=dx+dir*70, torchY=dy+Math.sin(0)*0;
   crit.forEach(function(c){
     c.x+=c.sp*(c.s[5]>100?14:36)*dt; if(c.x>W+c.sz*1.2) { c.x=-c.sz*1.2; if(!c.fl) c.d=rnd(c.d0,c.d1); } else if(c.x<-c.sz*1.2){ c.x=W+c.sz*1.2; if(!c.fl) c.d=rnd(c.d0,c.d1); }
-    var sy=dy+(U(c.d)-ud); if(sy<-c.sz*1.5||sy>H+c.sz*1.5) return;
+    var sy=dy+(U(c.d)-ud); c._sy=sy; if(sy<-c.sz*1.5||sy>H+c.sz*1.5){ c._vis=0; return; } c._vis=1;
     var dist=Math.hypot(c.x-torchX,sy-torchY), torch=D>40?Math.max(0,1-dist/260):0;
     drawCreature(c,sy,torch);
+    if(!spotted[c.s[0]]&&c.x>0&&c.x<W&&sy>20&&sy<H-20){ var lit=c.s[8]||Math.exp(-c.d/380)>.25||torch>.35; if(lit&&Math.hypot(c.x-dx,sy-dy)<Math.max(170,W*.42)) spot(c.s); }
   });
+  /* wrecks, history and treasure */
+  disc.forEach(function(o){ var y=dy+(U(o.d)-ud); if(y<-80||y>H+80) return; if(o.k==='sub') drawSub(W*.3,y); else drawWreck(W*.3,y,o.k==='wreck'&&o.d>1000);
+    if(!o.seen&&Math.abs(y-dy)<70){ o.seen=true; bigNote(o.t,o.p); } });
+  chests.forEach(function(c,i){ var y=dy+(U(c.d)-ud)+16; if(y<-60||y>H+60) return; var x=c.x*W; drawChest(x,y,c.found);
+    if(!c.found&&Math.hypot(x-dx,y-dy)<Math.max(120,W*.3)){ c.found=true; treasure++; showSpot(); try{ localStorage.setItem('owh-ocean-gold-'+sea.id,JSON.stringify(chests.map(function(q,j){ return q.found?j:-1; }).filter(function(j){ return j>=0; }))); }catch(_){} toast(treasure===chests.length?'\uD83C\uDFC6 All treasure found in this sea!':'\uD83D\uDCB0 Treasure found! '+treasure+' / '+chests.length); } });
   /* milestone markers on the left edge */
   g.font='600 12.5px Figtree, system-ui, sans-serif'; g.textBaseline='middle'; g.textAlign='left';
   MS.forEach(function(m){ if(m[0]>sea.max) return; var y=dy+(U(m[0])-ud); if(y<8||y>H-8) return; g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=1; g.setLineDash([5,5]); g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); g.setLineDash([]); var tx=m[0].toLocaleString()+' m  '+m[1], tw=g.measureText(tx).width+14, lx=W-tw-8; g.fillStyle='rgba(5,9,24,.62)'; g.beginPath(); g.roundRect?g.roundRect(lx,y-11,tw,22,11):g.rect(lx,y-11,tw,22); g.fill(); g.fillStyle='#ffe29a'; g.fillText(tx,lx+7,y); });
@@ -431,7 +481,7 @@ function frame(now){
   /* darkness vignette deeper down */
   if(D>150){ var va=Math.min(.55,(D-150)/2500); var vg=g.createRadialGradient(dx,dy,60,dx,dy,Math.max(W,H)*.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,6,'+va.toFixed(2)+')'); g.fillStyle=vg; g.fillRect(0,0,W,H); }
   if(ud>=uMax-1&&uMax>0){ g.fillStyle='rgba(5,9,24,.72)'; var msg='Sea floor reached at '+Math.round(sea.max).toLocaleString()+' m'; g.font='700 15px Figtree, system-ui, sans-serif'; var mw=g.measureText(msg).width+28; g.beginPath(); g.roundRect?g.roundRect(W/2-mw/2,H-70,mw,32,16):g.rect(W/2-mw/2,H-70,mw,32); g.fill(); g.fillStyle='#ffd47a'; g.textAlign='center'; g.fillText(msg,W/2,H-54); g.textAlign='left'; }
-  if(now-lastInfo>120){ lastInfo=now; info(D); }
+  if(D>maxD) maxD=D; if(now-lastInfo>120){ lastInfo=now; info(D); }
   requestAnimationFrame(frame);
 }
 /* ---------- text panels ---------- */
@@ -453,7 +503,7 @@ function renderNear(){ var L=info.here||[]; if(!L.length){ $('near').innerHTML='
 function seaCard(){ $('scard').innerHTML='<h2>'+esc(sea.name)+'</h2><p>'+esc(sea.fact)+'</p><div class="stats"><div><b>'+sea.avg.toLocaleString()+' m</b><span>Average depth</span></div><div><b>'+sea.max.toLocaleString()+' m</b><span>Deepest point</span></div></div><p class="note mobnote">Depths, temperatures and animal ranges are rounded and approximate. Real life varies by place and season. Animal drawings are simple illustrations.</p>'; }
 /* ---------- choosing the sea, controls ---------- */
 function choose(id,fromHash){
-  sea=SEAS.filter(function(s){ return s.id===id; })[0]||SEAS[0]; $('osel').value=sea.id; uMax=U(sea.max)-6; ut=ud=0; vy=0; auto=0; $('bauto').textContent='Auto dive'; $('ds').max=Math.round(uMax); $('ds').value=0; info.k=''; lastZone=''; build(); seaCard();
+  sea=SEAS.filter(function(s){ return s.id===id; })[0]||SEAS[0]; $('osel').value=sea.id; uMax=U(sea.max)-6; ut=ud=0; vy=0; auto=0; $('bauto').textContent='Auto dive'; $('ds').max=Math.round(uMax); $('ds').value=0; info.k=''; lastZone=''; build(); buildDisc(); seaCard(); loadSpot(); maxD=0;
   if(!fromHash){ try{ history.replaceState(null,'','#s='+sea.id); }catch(e){} }
   hintOn=true; $('hint').style.opacity=1; $('hint').textContent='Drag the diver down';
 }
@@ -461,15 +511,17 @@ $('osel').innerHTML=SEAS.map(function(s){ return '<option value="'+s.id+'">'+esc
 $('osel').onchange=function(){ choose(this.value); };
 function hideHint(){ if(hintOn){ hintOn=false; $('hint').style.opacity=0; } }
 function setU(v){ ut=Math.max(0,Math.min(uMax,v)); hideHint(); }
-cv.addEventListener('pointerdown',function(e){ dragging={y:e.clientY,u:ut}; auto=0; $('bauto').textContent='Auto dive'; try{ cv.setPointerCapture(e.pointerId); }catch(_){} var r=cv.getBoundingClientRect(); tgtX=Math.max(60,Math.min(W-60,e.clientX-r.left)); cv.focus({preventScroll:true}); });
+cv.addEventListener('pointerdown',function(e){ tap0={x:e.clientX,y:e.clientY,t:performance.now()}; dragging={y:e.clientY,u:ut}; auto=0; $('bauto').textContent='Auto dive'; try{ cv.setPointerCapture(e.pointerId); }catch(_){} var r=cv.getBoundingClientRect(); tgtX=Math.max(60,Math.min(W-60,e.clientX-r.left)); cv.focus({preventScroll:true}); });
 cv.addEventListener('pointermove',function(e){ if(!dragging) return; var r=cv.getBoundingClientRect(), nx=Math.max(60,Math.min(W-60,e.clientX-r.left)); if(nx>tgtX+2) dir=1; else if(nx<tgtX-2) dir=-1; tgtX=nx; setU(dragging.u+(e.clientY-dragging.y)*1.15); });
-function up(){ dragging=null; } cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+var tap0=null; function up(e){ dragging=null; if(tap0&&e&&e.type==='pointerup'&&Math.hypot(e.clientX-tap0.x,e.clientY-tap0.y)<9&&performance.now()-tap0.t<400){ var r=cv.getBoundingClientRect(); tapAt(e.clientX-r.left,e.clientY-r.top); } tap0=null; } cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',function(e){ e.preventDefault(); auto=0; setU(ut+clampN(e.deltaY,-200,200)*.9); },{passive:false});
 function clampN(v,a,b){ return Math.max(a,Math.min(b,v)); }
 cv.addEventListener('keydown',function(e){ var st=e.shiftKey?400:90, k=e.key; if(k==='ArrowDown'){ setU(ut+st); } else if(k==='ArrowUp'){ setU(ut-st); } else if(k==='PageDown'){ setU(ut+700); } else if(k==='PageUp'){ setU(ut-700); } else if(k==='Home'){ setU(0); } else if(k==='End'){ setU(uMax); } else if(k==='ArrowLeft'){ dir=-1; tgtX=Math.max(60,tgtX-40); } else if(k==='ArrowRight'){ dir=1; tgtX=Math.min(W-60,tgtX+40); } else return; e.preventDefault(); });
 $('ds').addEventListener('input',function(){ auto=0; $('bauto').textContent='Auto dive'; setU(+this.value); });
 $('bsurf').onclick=function(){ auto=0; $('bauto').textContent='Auto dive'; setU(0); };
 $('bauto').onclick=function(){ if(auto){ auto=0; this.textContent='Auto dive'; } else { if(ut>=uMax-1) setU(0); auto=1; this.textContent='Pause'; hideHint(); } };
+$('bshare').onclick=function(){ var n=Object.keys(spotted).length, url='https://ourworldhive.com/ocean.html#s='+sea.id, txt='I dived '+Math.round(Math.max(maxD,Dm(ud))).toLocaleString()+' m deep into the '+sea.name+' and spotted '+n+' of '+spotTotal+' sea animals! \uD83E\uDD3F Can you go deeper?';
+  if(navigator.share){ navigator.share({title:'Dive into the ocean | Ourworldhive',text:txt,url:url}).catch(function(){}); } else { window.open('https://wa.me/?text='+encodeURIComponent(txt+' '+url),'_blank','noopener'); } };
 size(); var h0=/[#&]s=([a-z]+)/.exec(location.hash||''); choose(h0?h0[1]:'pacific',true); requestAnimationFrame(function(t){ last=t; frame(t); });
 window.addEventListener('hashchange',function(){ var m=/[#&]s=([a-z]+)/.exec(location.hash||''); if(m&&m[1]!==sea.id) choose(m[1],true); });
 setTimeout(function(){ if(hintOn){ $('hint').textContent='Tap the diver and pull down. Or press Auto dive.'; } },5000);
